@@ -4,6 +4,7 @@
 //!   situation fetch                  one round of the news now (flask fetch)
 //!   situation dispatch               make up today's issue now, if it isn't yet (flask dispatch)
 //!   situation forecast               ask today's question and look for results (flask forecast)
+//!   situation healthcheck            exit 0 when the server's /healthz answers OK (the container's check)
 //!   situation check                  what's loaded: the embedding model, the learned models, the holidays
 //!   situation parity <snapshot.json> [--models DIR] [--out FILE]
 //!                                    one test snapshot through the pipeline, written as
@@ -99,6 +100,11 @@ fn main() -> Result<()> {
                 }
             }
             Ok(())
+        }
+        Some("healthcheck") => {
+            // the container's HEALTHCHECK: the server's /healthz answers OK
+            let ok = http::get_with("http://127.0.0.1:8000/healthz", &[], 4).is_ok();
+            std::process::exit(if ok { 0 } else { 1 })
         }
         Some("check") => {
             init(&args);
