@@ -54,10 +54,43 @@ The references are deterministic: the same under different `PYTHONHASHSEED`s, so
 ## Phases
 
 0. **Measure** (done): the table above; the parity references.
-1. **Skeleton**: axum, `/healthz`, static files and the templates, serving the existing database read-only (the page is already published as JSON into `pages`). Checked: pages identical to Python's.
-2. **The news pipeline**, in order: `text`, `news` (including the learned model), `score`, `geo`, `cluster`, `pipeline` (regroup, tiers), `situations`, `ongoing`, `page.publish`. Each gated by the references.
+1. **Serving** (done, `rust/src/web.rs`, `dispatch.rs`): `/`, `/api/situation` (with its ETag and 304s), `/api/country/<iso>`, `/dispatch`, `/dispatch/<edition>`, `/api/dispatch`, `/healthz`, `/favicon.ico` and static files asked for by their contents, from the existing database, read-only. Checked against the Python server on a copy of the live database: every JSON route the same, the pages' markup the same byte for byte (minijinja escapes as MarkupSafe does), their embedded data the same. The routes that change things (`/api/sync`, `/api/forecast`, `/label`) answer 501 until phases 3 and 4.
+2. **The news pipeline** (done, `rust/src/`): `text`, `news` with the learned model and the embeddings, `score`, `geo`, `cluster`, `pipeline` (store, regroup, carry-over, tiers, tally), `situations`, `ongoing`, `page.publish`. Checked:
+   - the three snapshots, hand rules and production's model: every article's news call, formats, cleaned title and places, every story and the page identical (`cargo test`, `rust/tests/parity.rs`);
+   - one regrouping on a copy of the live database (29 Nov, 1,270 stories, 23 running): every story, id and running-story link, and the page, identical (`parity/dump.py --db` against `situation parity-db`); a second round 20 minutes on, each on its own database, identical; and the Python app's round on the database the port wrote, identical too, so the two can share a database.
 3. **Fetching**: `sources`, `fetch` (RSS, the Google News wires, Wikipedia's In the news and Ongoing), `signals` (GDACS, USGS).
 4. **Dispatch**: `poems`, `dates`, `prints`, `birds`, `papers`, `forecast`, and the POST routes.
 5. **Shadow run, then cutover**: a week beside production on a copy of the database, live feeds, not serving; compare its page and Dispatch with production's; then one deploy. Rolling back is reverting that commit.
 
 Python's features are frozen while the port runs, so nothing has to be written twice.
+
+## Matching Python, where it took care
+
+The thresholds sit on exact numbers, so the port copies CPython 3.11 where it matters (`rust/src/py.rs`):
+
+- Dicts and Counters keep insertion order, and the TF-IDF and cosine sums run in it: the port's maps are `IndexMap`s, so the float sums are the same, bit for bit. `max()` and `most_common()` take the first of the largest; `sorted()` is stable.
+- `round()` rounds the exact binary value half to even (Rust's formatting does the same); `x ** 0.5` and `phi ** 5` are C's `pow()`, so `powf`, not `sqrt` or `powi`. Python 3.12's `sum()` compensates; 3.11's doesn't, so moving the Python app to 3.12 would change the references.
+- Python's `$` also matches before a final newline (`\n?\z` here); `str.split()` and `isspace()` count U+001C–U+001F as space, which Rust's `is_whitespace` doesn't.
+- SQLAlchemy reloads a story once a regrouping lets go of it, so the page sees a story's articles in `story_articles` key order (article id), not the group's: the port reads them that way.
+- New stories get the ids SQLite would give them in SQLAlchemy's order: the new events inserted, then the stories that left the window deleted, then each new running story.
+- Where `situations.py` iterates a Python set, the order follows string hashes, so Python itself isn't fixed there (ties only); the port uses sorted order.
+- The embeddings: numpy sums a text's pieces in f32 and divides by the f32 norm; BLAS orders its dot products its own way, so meaning likeness agrees to about 1e-7, which only matters right at a threshold. None of the checks above hit one.
+
+Not ported: grouping by meaning (`cluster.by_meaning`, switched on by `instance/models/meaning.json`), which isn't deployed; with that file present the port says so and keeps to the rules.
+
+## Memory so far
+
+On the Mac: the Rust server serving pages holds 11.5 MB (the Python one, serving the same database, 98 MB before any regrouping); a full regrouping and publish on the live database peaks at 94 MB, the 30 MB embedding model mapped in included (Python: 202 MB), in 2 s (Python: 8 s).
+
+## Running it
+
+From the repo root (the binary finds `static/`, `templates/` and `data/` there):
+
+```sh
+cargo build --release --manifest-path rust/Cargo.toml
+./rust/target/release/situation serve --port 8000        # instance/situation.db, or SITUATION_INSTANCE=<folder>
+./rust/target/release/situation check                    # the embedding model and the learned models it found
+./rust/target/release/situation parity tests/fixtures/snapshot-2026-10-18.json --out out.json
+uv run python parity/compare.py parity/reference/rules/2026-10-18.json out.json
+cargo test --release --manifest-path rust/Cargo.toml     # the parity tests
+```
