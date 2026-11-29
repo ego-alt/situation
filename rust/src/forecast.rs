@@ -16,7 +16,8 @@ use serde_json::{Value, json};
 
 use crate::db::{self, t};
 use crate::dispatch::{latest, out};
-use crate::http::{self, Failure, Py, fail, s, truthy};
+use crate::http;
+use crate::pyjson::{Failure, Py, fail, float_or_zero, py_str, s, truthy};
 use crate::model::Time;
 use crate::page::iso;
 use crate::pyrandom::Random;
@@ -167,14 +168,6 @@ fn iso_str(at: Time) -> String {
     iso(Some(at)).as_str().unwrap_or("").to_string()
 }
 
-fn py_str(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        Value::Null => "None".into(),
-        other => other.to_string(),
-    }
-}
-
 fn read_market(market: &str) -> Result<Value, Failure> {
     http::get(&format!("{MARKET}{market}"), &[])?.json()
 }
@@ -218,20 +211,8 @@ fn askable_market(m: &Value, start: Time, end: Time) -> Result<bool, Failure> {
         return Ok(false);
     }
     let (Some(made), Some(ends)) = (made, ends) else { return Ok(false) };
-    let volume = number(m.get("volumeNum"))?;
+    let volume = float_or_zero(m.get("volumeNum"))?;
     Ok(made <= start && start + to_answer() <= ends && ends <= end && volume >= MIN_VOLUME)
-}
-
-/// `float(x or 0)`.
-fn number(v: Option<&Value>) -> Result<f64, Failure> {
-    match v {
-        None | Some(Value::Null) => Ok(0.0),
-        Some(Value::String(x)) if x.is_empty() => Ok(0.0),
-        Some(Value::String(x)) => crate::py::strip(x).parse().map_err(|_| fail("ValueError", x.clone())),
-        Some(Value::Number(n)) => Ok(n.as_f64().unwrap_or(0.0)),
-        Some(Value::Bool(b)) => Ok(*b as i64 as f64),
-        Some(_) => Err(fail("TypeError", "float")),
-    }
 }
 
 struct Pick {
@@ -287,7 +268,7 @@ fn eligible(e: &Value, start: Time, end: Time) -> Result<Option<Pick>, Failure> 
             subject: subject.unwrap(),
             closes: time_of(m.at("endDate")?.as_str()),
             crowd,
-            volume: number(m.get("volume1wk"))?,
+            volume: float_or_zero(m.get("volume1wk"))?,
         }))
     }
 }

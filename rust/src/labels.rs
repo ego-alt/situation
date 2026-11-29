@@ -129,9 +129,11 @@ struct Judged {
     story: Value,
 }
 
+type Pool = std::sync::Arc<Vec<Judged>>;
+
 /// A snapshot's stories near the bar, best first (one snapshot kept at a time).
-fn prepared(name: &str) -> Result<std::sync::Arc<Vec<Judged>>> {
-    static CACHE: LazyLock<Mutex<Option<(String, std::sync::Arc<Vec<Judged>>)>>> = LazyLock::new(Default::default);
+fn prepared(name: &str) -> Result<Pool> {
+    static CACHE: LazyLock<Mutex<Option<(String, Pool)>>> = LazyLock::new(Default::default);
     if let Some((n, s)) = CACHE.lock().unwrap().as_ref()
         && n == name
     {
@@ -246,7 +248,7 @@ pub fn record(conn: &Connection, answer: &Value, now: Time) -> Result<(), String
     let snapshot = answer["snapshot"].as_str().unwrap_or("");
     load_snapshot(snapshot).map_err(|e| if NAME.is_match(snapshot) { "not a snapshot name".to_string() } else { e.to_string() })?;
     let (a, b) = if kind == "show" {
-        let Some(story) = answer["story"].as_object().filter(|s| s.get("headline").is_some_and(crate::http::truthy) && s.get("urls").is_some_and(Value::is_array))
+        let Some(story) = answer["story"].as_object().filter(|s| s.get("headline").is_some_and(crate::pyjson::truthy) && s.get("urls").is_some_and(Value::is_array))
         else {
             return Err("incomplete question".into());
         };

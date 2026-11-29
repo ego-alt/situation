@@ -12,32 +12,10 @@ use std::time::Duration;
 use reqwest::Url;
 use serde_json::Value;
 
+pub use crate::pyjson::{Failure, fail, name_of};
+
 pub const USER_AGENT: &str = "situation/0.1 (personal news filter; home stack)";
 pub const TIMEOUT: u64 = 20;
-
-/// A failure, by the name the Python app would give it, and the status for an HTTP error.
-#[derive(Debug, Clone)]
-pub struct Failure {
-    pub name: &'static str,
-    pub status: Option<u16>,
-    pub detail: String,
-}
-
-impl std::fmt::Display for Failure {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "{} {}", self.name, self.detail)
-    }
-}
-impl std::error::Error for Failure {}
-
-pub fn fail(name: &'static str, detail: impl Into<String>) -> Failure {
-    Failure { name, status: None, detail: detail.into() }
-}
-
-/// The Python name of an error: a Failure's, else a ValueError.
-pub fn name_of(e: &anyhow::Error) -> &'static str {
-    e.downcast_ref::<Failure>().map_or("ValueError", |f| f.name)
-}
 
 /// Whether an error is a request failing (requests.RequestException), not the data being off.
 pub fn is_request(e: &anyhow::Error) -> bool {
@@ -205,45 +183,6 @@ pub fn get(url: &str, params: &[(&str, String)]) -> Result<Response, Failure> {
 /// A HEAD request as requests.head makes it: redirects not followed, no error for a status.
 pub fn head(url: &str) -> Result<Response, Failure> {
     send("HEAD", &url_with(url, &[])?, TIMEOUT)
-}
-
-/// Python-style lookups on JSON that fail as Python's would.
-pub trait Py {
-    fn at(&self, k: &str) -> Result<&Value, Failure>;
-    fn idx(&self, i: usize) -> Result<&Value, Failure>;
-}
-
-impl Py for Value {
-    fn at(&self, k: &str) -> Result<&Value, Failure> {
-        match self {
-            Value::Object(o) => o.get(k).ok_or_else(|| fail("KeyError", k.to_string())),
-            _ => Err(fail("TypeError", format!("not a dict: [{k}]"))),
-        }
-    }
-    fn idx(&self, i: usize) -> Result<&Value, Failure> {
-        match self {
-            Value::Array(a) => a.get(i).ok_or_else(|| fail("IndexError", i.to_string())),
-            Value::Object(_) => Err(fail("KeyError", i.to_string())),
-            _ => Err(fail("TypeError", format!("not a list: [{i}]"))),
-        }
-    }
-}
-
-/// Python's truthiness, for `x or y` on JSON.
-pub fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64() != Some(0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
-}
-
-/// `d.get(k) or ""` as a str.
-pub fn s<'a>(v: &'a Value, k: &str) -> &'a str {
-    v.get(k).and_then(Value::as_str).unwrap_or("")
 }
 
 #[cfg(test)]

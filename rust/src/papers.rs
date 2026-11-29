@@ -16,7 +16,8 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 
 use crate::db::{self, t};
-use crate::http::{self, Failure, Py, fail, s};
+use crate::http;
+use crate::pyjson::{Failure, Py, fail, s};
 use crate::journals::{self, FIELDS, JOURNALS, Journal, LEFT_OUT};
 use crate::model::Time;
 use crate::news::unescape;
@@ -108,12 +109,18 @@ fn kind_of(record: &Value, j: &Journal) -> &'static str {
     if types.contains("research-article") || crate::py::len(s(record, "abstractText")) >= 400 {
         return "research";
     }
-    if !j.commentary_title.is_empty() && Regex::new(&format!("^(?:{})", j.commentary_title)).unwrap().is_match(s(record, "title")) {
-        "commentary"
-    } else {
-        "other"
-    }
+    let titled = COMMENTARY_TITLES.iter().find(|(k, _)| *k == j.key).is_some_and(|(_, r)| r.is_match(s(record, "title")));
+    if titled { "commentary" } else { "other" }
 }
+
+/// Each journal's form for a commentary's title, where it has one (anchored, as re.match is).
+static COMMENTARY_TITLES: LazyLock<Vec<(&str, Regex)>> = LazyLock::new(|| {
+    JOURNALS
+        .iter()
+        .filter(|j| !j.commentary_title.is_empty())
+        .map(|j| (j.key, Regex::new(&format!("^(?:{})", j.commentary_title)).unwrap()))
+        .collect()
+});
 
 static LINK_DOI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"doi:\s*(10\.\S+?)\.?\n?\z").unwrap());
 

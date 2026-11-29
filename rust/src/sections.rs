@@ -13,13 +13,14 @@ use regex::Regex;
 use rusqlite::{Connection, params};
 use serde_json::{Map, Value, json};
 
-use crate::http::{self, Failure, Py, fail, s, truthy};
+use crate::db::Report;
+use crate::http;
+use crate::pyjson::{Failure, Py, fail, int, py_str, s, truthy};
 use crate::page::iso;
 use crate::py;
 use crate::pyrandom::Random;
 use crate::sources::clean;
 
-pub type Report = Vec<(String, usize, Option<String>)>;
 
 // ---------- what's run (models.Shown) ----------
 
@@ -102,14 +103,6 @@ pub fn poem(conn: &Connection, edition: &str) -> Result<Option<Value>> {
 
 const CMA: &str = "https://openaccess-api.clevelandart.org/api/artworks/";
 const CMA_NAME: &str = "Cleveland Museum of Art";
-
-fn int(v: &Value) -> Result<i64, Failure> {
-    match v {
-        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)).ok_or_else(|| fail("ValueError", "int")),
-        Value::String(t) => py::strip(t).parse().map_err(|_| fail("ValueError", t.clone())),
-        _ => Err(fail("TypeError", "int")),
-    }
-}
 
 /// A print's width over height, if it has a picture to show.
 fn shape(a: &Value) -> Result<Option<f64>, Failure> {
@@ -478,14 +471,6 @@ fn climbing(calendar: &Value) -> Result<Vec<Value>, Failure> {
     Ok(out)
 }
 
-fn py_str(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        Value::Null => "None".into(),
-        other => other.to_string(),
-    }
-}
-
 fn cards(schedule: &Value) -> Result<Vec<Value>, Failure> {
     let mut out = vec![];
     for e in schedule.at("events")?.as_array().ok_or_else(|| fail("TypeError", "events"))? {
@@ -535,19 +520,19 @@ pub fn dates(day: NaiveDate, report: &mut Report) -> Result<Value> {
     let last_day = day + Duration::days(14);
     let span = format!("{}-{}", (day - Duration::days(1)).format("%Y%m%d"), (last_day + Duration::days(1)).format("%Y%m%d"));
     let mut found = breaks(day, last_day);
-    let reads: [(&str, Box<dyn Fn() -> Result<Vec<Value>>>); 2] = [
-        ("dates:climbing", Box::new(|| Ok(climbing(&http::get(CLIMBING, &[])?.json()?)?))),
-        ("dates:ufc", Box::new(|| Ok(cards(&http::get(UFC, &[("dates", span.clone())])?.json()?)?))),
-    ];
-    for (key, read) in reads {
-        match read() {
+    // a calendar that can't be read is missed this once
+    let mut read = |key: &str, got: Result<Vec<Value>>| -> Result<()> {
+        match got {
             Ok(got) => {
                 report.push((key.into(), got.len(), None));
                 found.extend(got);
             }
             Err(e) => report.push((key.into(), 0, Some(caught(e, &["IndexError"])?))),
         }
-    }
+        Ok(())
+    };
+    read("dates:climbing", (|| Ok(climbing(&http::get(CLIMBING, &[])?.json()?)?))())?;
+    read("dates:ufc", (|| Ok(cards(&http::get(UFC, &[("dates", span)])?.json()?)?))())?;
     let mut due_now: Vec<Value> = found.into_iter().filter(|d| due(d, day)).collect();
     due_now.sort_by(|a, b| (s(a, "day"), s(a, "kind"), s(a, "title")).cmp(&(s(b, "day"), s(b, "kind"), s(b, "title"))));
     Ok(json!(due_now))

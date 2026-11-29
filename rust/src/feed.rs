@@ -362,18 +362,9 @@ pub fn date(s: &str) -> Option<Time> {
         return None;
     }
     if let Ok(d) = DateTime::parse_from_rfc2822(s) {
-        return Some(d.with_timezone(&Utc).with_nanosecond_zero());
+        return Some(d.with_timezone(&Utc)); // RFC 822 has no fractions of a second
     }
     rfc822(s).or_else(|| iso(s))
-}
-
-trait Whole {
-    fn with_nanosecond_zero(self) -> Self;
-}
-impl Whole for Time {
-    fn with_nanosecond_zero(self) -> Self {
-        chrono::Timelike::with_nanosecond(&self, 0).unwrap_or(self)
-    }
 }
 
 fn rfc822(s: &str) -> Option<Time> {

@@ -70,14 +70,24 @@ pub struct TrackSpot {
     pub last: Time,
 }
 
-fn track(reports: &[(&(String, Option<String>), Time, &Option<Vec<Spot>>)], isos: &BTreeSet<String>) -> Vec<TrackSpot> {
+/// A report of the week's in the words of conflict, and the countries it names.
+struct Report {
+    named: HashSet<String>,
+    title: String,
+    summary: Option<String>,
+    at: Time,
+    spots: Option<Vec<Spot>>,
+}
+
+/// The week's places in a situation's countries, most reported first.
+fn track(reports: &[&Report], isos: &BTreeSet<String>) -> Vec<TrackSpot> {
     let mut found: IndexMap<(String, String), TrackSpot> = IndexMap::new();
-    for (_, when, spots) in reports {
-        for s in spots.as_deref().unwrap_or(&[]) {
+    for r in reports {
+        for s in r.spots.as_deref().unwrap_or(&[]) {
             if isos.contains(&s.iso) {
-                let e = found.entry((s.name.clone(), s.iso.clone())).or_insert(TrackSpot { spot: s.clone(), n: 0, last: *when });
+                let e = found.entry((s.name.clone(), s.iso.clone())).or_insert(TrackSpot { spot: s.clone(), n: 0, last: r.at });
                 e.n += 1;
-                e.last = e.last.max(*when);
+                e.last = e.last.max(r.at);
             }
         }
     }
@@ -103,16 +113,15 @@ pub fn follow(conn: &Connection, topics: &[String], now: Time) -> Result<Vec<Fol
     let mut stmt = conn.prepare(
         "SELECT articles.title, articles.summary, articles.published, articles.spots FROM articles WHERE articles.published >= ?",
     )?;
-    type Row = ((String, Option<String>), Option<String>, Option<String>);
-    let rows: Vec<Row> = stmt
-        .query_map(params![t(now - track_span())], |r| Ok(((r.get(0)?, r.get(1)?), r.get(2)?, r.get(3)?)))?
-        .collect::<rusqlite::Result<_>>()?;
-    let mut week: Vec<(HashSet<String>, (String, Option<String>), Time, Option<Vec<Spot>>)> = vec![];
-    for ((title, summary), published, spots) in rows {
+    let mut week = vec![];
+    let rows = stmt.query_map(params![t(now - track_span())], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<String>>(2)?, r.get::<_, Option<String>>(3)?))
+    })?;
+    for row in rows {
+        let (title, summary, published, spots) = row?;
         let named = fought(&text(&title, summary.as_deref()));
-        if !named.is_empty() {
-            let Some(at) = db::opt_time(published) else { continue };
-            week.push((named, (title, summary), at, spots.and_then(|s| serde_json::from_str(&s).ok())));
+        if let Some(at) = db::opt_time(published).filter(|_| !named.is_empty()) {
+            week.push(Report { named, title, summary, at, spots: spots.and_then(|s| serde_json::from_str(&s).ok()) });
         }
     }
     let today = crate::pipeline::load_stories(
@@ -125,9 +134,8 @@ pub fn follow(conn: &Connection, topics: &[String], now: Time) -> Result<Vec<Fol
     let mut out = vec![];
     for topic in topics {
         let isos: BTreeSet<String> = places(&topic.replace("Russo-Ukrainian", "Russian Ukrainian")).into_keys().collect();
-        let reports: Vec<(&(String, Option<String>), Time, &Option<Vec<Spot>>)> =
-            week.iter().filter(|(named, ..)| named.iter().any(|i| isos.contains(i))).map(|(_, a, at, s)| (a, *at, s)).collect();
-        let core = situations::meaning(reports.iter().map(|(a, ..)| (a.0.as_str(), a.1.as_deref().unwrap_or(""))));
+        let reports: Vec<&Report> = week.iter().filter(|r| r.named.iter().any(|i| isos.contains(i))).collect();
+        let core = situations::meaning(reports.iter().map(|r| (r.title.as_str(), r.summary.as_deref().unwrap_or(""))));
         let here: Vec<&Story> = today
             .iter()
             .filter(|s| {

@@ -1,5 +1,6 @@
-//! What disaster monitors see (signals.py): the page's part, reading what's stored.
-//! Fetching GDACS and USGS is phase 3.
+//! What disaster monitors see (signals.py), often before the news does: GDACS's orange and
+//! red alerts (earthquakes, cyclones, eruptions, floods) and USGS's strong earthquakes, the
+//! same earthquake from both one signal; and the ones the page shows.
 
 use std::sync::LazyLock;
 
@@ -9,7 +10,8 @@ use regex::Regex;
 use rusqlite::{Connection, params};
 
 use crate::db::{self, t};
-use crate::http::{self, Py, fail, s, truthy};
+use crate::http;
+use crate::pyjson::{Py, fail, py_str, s, truthy};
 use crate::model::Time;
 use serde_json::Value;
 
@@ -117,13 +119,9 @@ fn places_named(names: Option<&str>) -> Option<String> {
     }
 }
 
-fn number(v: &Value) -> Option<f64> {
-    v.as_f64()
-}
-
 fn coords(record: &Value) -> Result<(f64, f64)> {
     let c = record.at("geometry")?.at("coordinates")?;
-    Ok((number(c.idx(0)?).unwrap_or(0.0), number(c.idx(1)?).unwrap_or(0.0)))
+    Ok((c.idx(0)?.as_f64().unwrap_or(0.0), c.idx(1)?.as_f64().unwrap_or(0.0)))
 }
 
 /// One GDACS event as a signal, or None when it doesn't count.
@@ -136,7 +134,7 @@ fn gdacs(record: &Value) -> Result<Option<Signal>> {
         return Ok(None);
     }
     let (lon, lat) = coords(record)?;
-    let magnitude = if kind == "EQ" { p.get("severitydata").filter(|v| truthy(v)).and_then(|d| d.get("severity")).and_then(number) } else { None };
+    let magnitude = if kind == "EQ" { p.get("severitydata").filter(|v| truthy(v)).and_then(|d| d.get("severity")).and_then(Value::as_f64) } else { None };
     let mut name = s(p, "eventname").to_string();
     if kind == "VO" {
         name = crate::py::strip(&ERUPTION.replace(s(p, "name"), "")).to_string();
@@ -172,23 +170,13 @@ fn gdacs(record: &Value) -> Result<Option<Signal>> {
     }))
 }
 
-/// A JSON scalar as Python's str() writes it.
-fn py_str(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        Value::Null => "None".into(),
-        Value::Bool(b) => if *b { "True".into() } else { "False".into() },
-        other => other.to_string(),
-    }
-}
-
 static ERUPTION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^Eruption\s+").unwrap());
 
 /// One USGS earthquake as a signal, or None when it's below the bar.
 fn usgs(record: &Value) -> Result<Option<Signal>> {
     let empty = Value::Object(Default::default());
     let p = record.get("properties").unwrap_or(&empty);
-    let magnitude = p.get("mag").and_then(number).unwrap_or(0.0);
+    let magnitude = p.get("mag").and_then(Value::as_f64).unwrap_or(0.0);
     let alert = s(p, "alert").to_lowercase();
     if magnitude < MIN_MAGNITUDE && !PAGER.contains(&alert.as_str()) && !p.get("tsunami").is_some_and(truthy) {
         return Ok(None);
