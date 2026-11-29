@@ -79,6 +79,11 @@ CREATE TABLE IF NOT EXISTS shown (
 /// A connection, with the schema made for a new database.
 pub fn open(path: &std::path::Path) -> Result<Connection> {
     let conn = connect(path)?;
+    // Write-ahead logging, kept in the file once set: the pages are read while a round writes,
+    // and a round's commit is one append to the log, synced at checkpoints only, not a
+    // rollback journal written and synced beside every change (the Pi's disk is an SD card).
+    // The nightly backup reads it through SQLite's backup API, which takes the log in.
+    conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.execute_batch(SCHEMA)?;
     Ok(conn)
 }
@@ -87,6 +92,8 @@ pub fn open(path: &std::path::Path) -> Result<Connection> {
 pub fn connect(path: &std::path::Path) -> Result<Connection> {
     let conn = Connection::open(path)?;
     conn.busy_timeout(std::time::Duration::from_secs(30))?;
+    // with WAL, a commit lost to a power cut is at worst the last round's, which the next makes again
+    conn.pragma_update(None, "synchronous", "NORMAL")?;
     Ok(conn)
 }
 

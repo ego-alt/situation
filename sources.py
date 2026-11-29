@@ -44,10 +44,10 @@ SOURCES = [
     Source("npr", "NPR", "https://feeds.npr.org/1004/rss.xml"),
     Source("lemonde", "Le Monde", "https://www.lemonde.fr/en/rss/une.xml", ordered=True),
     Source("euronews", "Euronews", "https://www.euronews.com/rss"),
-    Source("bloomberg", "Bloomberg", "https://feeds.bloomberg.com/politics/news.rss", 0.8, skip=r"/videos?/"),
+    Source("bloomberg", "Bloomberg", "https://www.bloomberg.com/feeds/politics/news.rss", 0.8, skip=r"/videos?/"),
     # The region you live in (the lower bar itself is in score.HOME_REGIONS).
-    Source("scmp", "SCMP", "https://www.scmp.com/rss/91/feed", 0.8),
-    Source("scmp-hk", "SCMP Hong Kong", "https://www.scmp.com/rss/2/feed", 0.6, outlet="scmp"),
+    Source("scmp", "SCMP", "https://www.scmp.com/rss/91/feed/", 0.8),
+    Source("scmp-hk", "SCMP Hong Kong", "https://www.scmp.com/rss/2/feed/", 0.6, outlet="scmp"),
     Source("rthk", "RTHK", "https://rthk9.rthk.hk/rthk/news/rss/e_expressnews_elocal.xml", 0.6),
     Source("taipeitimes", "Taipei Times", "https://www.taipeitimes.com/xml/index.rss", 0.6),
     Source("cna", "CNA", "https://www.channelnewsasia.com/rssfeeds/8395986", 0.8),

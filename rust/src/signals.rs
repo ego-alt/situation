@@ -232,15 +232,18 @@ fn merge(found: Vec<Signal>) -> Vec<Signal> {
     out
 }
 
-/// Read both services and keep what counts.
-pub fn fetch(conn: &Connection, now: Time) -> Result<()> {
+/// What each service answered, by its key: read on its own, so a round reads it beside the news.
+pub type Reads = Vec<(&'static str, Result<Vec<Signal>>)>;
+
+/// Read both services (no database: a round runs this beside the news feeds).
+pub fn read(now: Time) -> Reads {
     let week = [
         ("fromdate", db::date((now - Duration::days(7)).date_naive())),
         ("todate", db::date((now + Duration::days(1)).date_naive())),
         ("alertlevel", "Orange;Red".to_string()),
     ];
     type Read<'a> = Box<dyn Fn() -> Result<Vec<Signal>> + 'a>;
-    let reads: [(&str, Read); 2] = [
+    let reads: [(&'static str, Read); 2] = [
         ("gdacs", Box::new(|| {
             let v = http::get(GDACS, &week)?.json()?;
             let features = v.get("features").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -252,10 +255,15 @@ pub fn fetch(conn: &Connection, now: Time) -> Result<()> {
             Ok(features.iter().map(usgs).collect::<Result<Vec<_>>>()?.into_iter().flatten().collect())
         })),
     ];
+    reads.into_iter().map(|(key, read)| (key, read())).collect()
+}
+
+/// Keep what the services answered: how each did, and the signals that count.
+pub fn store(conn: &Connection, now: Time, reads: Reads) -> Result<()> {
     let mut found = vec![];
     for (key, read) in reads {
         let k = format!("signals:{key}");
-        match read() {
+        match read {
             Ok(got) => {
                 db::status(conn, &k, now, Some(got.len()), None, true)?;
                 // answered, even with nothing to report

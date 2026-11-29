@@ -11,9 +11,8 @@ use std::time::{Instant, SystemTime};
 
 use anyhow::Result;
 use axum::Router;
-use axum::body::Body;
 use axum::extract::{Path, Query, Request, State};
-use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use minijinja::value::{Kwargs, Value as JValue};
@@ -177,6 +176,13 @@ fn etag(body: &str) -> String {
     format!("\"{}\"", hex::encode(Sha1::digest(body.as_bytes())))
 }
 
+/// Whether the browser has this version already: If-None-Match compared weakly, since nginx
+/// marks the tag weak (W/"...") when it gzips the answer on the way out.
+fn has(headers: &HeaderMap, tag: &str) -> bool {
+    let asked = headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()).unwrap_or("");
+    asked.split(',').map(str::trim).any(|t| t == "*" || t.trim_start_matches("W/") == tag)
+}
+
 fn html(text: String) -> Response {
     ([(header::CONTENT_TYPE, "text/html; charset=utf-8")], text).into_response()
 }
@@ -199,7 +205,7 @@ async fn situation(State(app): State<Shared>, headers: HeaderMap) -> Answer {
     let a = app.clone();
     let news = query(&app, move |c| news(&a, c)).await?;
     let tag = news.etag.to_string();
-    if headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()).is_some_and(|v| v.split(',').any(|t| t.trim() == tag)) {
+    if has(&headers, &tag) {
         return Ok((StatusCode::NOT_MODIFIED, [(header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())]).into_response());
     }
     Ok(([(header::CONTENT_TYPE, "application/json".to_string()), (header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())], news.body.to_string())
@@ -348,8 +354,10 @@ async fn label_answer(State(app): State<Shared>, body: axum::body::Bytes) -> Ans
     })
 }
 
-/// A static file; one asked for by its contents (?v=) is kept a year.
-async fn static_file(Path(file): Path<String>, Query(q): Query<HashMap<String, String>>) -> Response {
+/// A static file; one asked for by its contents (?v=) is kept a year. One asked for without
+/// (a country's regions as the map zooms, a flag) carries its contents' hash, so a browser
+/// that has it already is told 304 instead of being sent it again.
+async fn static_file(Path(file): Path<String>, Query(q): Query<HashMap<String, String>>, headers: HeaderMap) -> Response {
     let base = paths::static_dir();
     let path = base.join(&file);
     let Ok(real) = path.canonicalize() else { return StatusCode::NOT_FOUND.into_response() };
@@ -357,15 +365,20 @@ async fn static_file(Path(file): Path<String>, Query(q): Query<HashMap<String, S
         return StatusCode::NOT_FOUND.into_response();
     }
     let Ok(bytes) = tokio::fs::read(&real).await else { return StatusCode::NOT_FOUND.into_response() };
-    let mut res = Response::new(Body::from(bytes));
-    res.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static(mime(&real)));
-    let cache = if q.contains_key("v") { format!("public, max-age={KEEP_STATIC}, immutable") } else { "no-cache".to_string() };
-    res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_str(&cache).unwrap());
-    res
+    if q.contains_key("v") {
+        let cache = format!("public, max-age={KEEP_STATIC}, immutable");
+        return ([(header::CONTENT_TYPE, mime(&real).to_string()), (header::CACHE_CONTROL, cache)], bytes).into_response();
+    }
+    let tag = format!("\"{}\"", hex::encode(Sha1::digest(&bytes)));
+    let revalidate = [(header::ETAG, tag.clone()), (header::CACHE_CONTROL, "no-cache".to_string())];
+    if has(&headers, &tag) {
+        return (StatusCode::NOT_MODIFIED, revalidate).into_response();
+    }
+    ([(header::CONTENT_TYPE, mime(&real).to_string())], revalidate, bytes).into_response()
 }
 
-async fn favicon() -> Response {
-    static_file(Path("icon.svg".into()), Query(HashMap::new())).await
+async fn favicon(headers: HeaderMap) -> Response {
+    static_file(Path("icon.svg".into()), Query(HashMap::new()), headers).await
 }
 
 fn mime(p: &std::path::Path) -> &'static str {
@@ -424,4 +437,23 @@ pub fn serve(port: u16) -> Result<()> {
         axum::serve(listener, router(app)).await?;
         Ok(())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_tag_nginx_weakened_still_matches() {
+        let asked = |v: &str| {
+            let mut h = HeaderMap::new();
+            h.insert(header::IF_NONE_MATCH, v.parse().unwrap());
+            h
+        };
+        assert!(has(&asked("\"ab\""), "\"ab\""));
+        assert!(has(&asked("W/\"ab\""), "\"ab\""));
+        assert!(has(&asked("\"x\", W/\"ab\""), "\"ab\""));
+        assert!(!has(&asked("W/\"abc\""), "\"ab\""));
+        assert!(!has(&HeaderMap::new(), "\"ab\""));
+    }
 }

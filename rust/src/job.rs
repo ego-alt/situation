@@ -21,11 +21,16 @@ fn cooldown() -> Duration {
 /// One round of the news: the feeds and regrouping, the disaster services, forgetting
 /// what's old, and the page made up again.
 pub fn fetch_once(conn: &Connection, now: Time) -> Result<pipeline::RunResult> {
-    let (items, report) = fetch::fetch_all();
-    let itn = fetch::fetch_itn();
+    // Everything a round reads, read at once (Wikipedia and the disaster services beside the
+    // feeds, which is most of the wait on Sync); then written in the same order as ever.
+    let ((items, report), itn, signals) = std::thread::scope(|s| {
+        let itn = s.spawn(fetch::fetch_itn);
+        let signals = s.spawn(|| signals::read(now));
+        (fetch::fetch_all(), itn.join().expect("reading In the news"), signals.join().expect("reading the disaster services"))
+    });
     let result = pipeline::run(conn, &items, &itn, now)?;
     db::record(conn, &report, now)?;
-    if let Err(e) = signals::fetch(conn, now) {
+    if let Err(e) = signals::store(conn, now, signals) {
         eprintln!("signals: {e:#}");     // the disaster services are extra: the news goes on without them
     }
     pipeline::prune(conn, now)?;
