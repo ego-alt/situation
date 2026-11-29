@@ -1,7 +1,7 @@
 """Score the ranking against your labels from /label, and fit the small models (learn.py).
 Run on the Mac, on a copy of the database and the snapshots the labels were asked about:
 
-    ssh pi 'sqlite3 ~/Projects/situation/instance/situation.db ".backup /tmp/situation.db"'
+    ssh pi 'sudo sqlite3 ~/Projects/situation/instance/situation.db ".backup /tmp/situation.db" && sudo chown $USER /tmp/situation.db'
     scp pi:/tmp/situation.db /tmp/situation.db
     rsync -a pi:Projects/situation/instance/snapshots/ instance/snapshots/
     uv run python -I tools/train.py evaluate /tmp/situation.db              # the ranking and the bar

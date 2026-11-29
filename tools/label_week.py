@@ -1,6 +1,6 @@
 """Label one week of news into events with Claude, for the ground truth (evaluation/groundtruth.py).
 
-    sqlite3 ~/Projects/situation/instance/situation.db ".backup /tmp/situation.db"   # on the Pi
+    sudo sqlite3 ~/Projects/situation/instance/situation.db ".backup /tmp/situation.db" && sudo chown $USER /tmp/situation.db   # on the Pi (WAL: as root, as the nightly backup)
     scp pi:/tmp/situation.db /tmp/situation.db
     uv run --with anthropic python -I tools/label_week.py /tmp/situation.db --dry-run
     uv run --with anthropic python -I tools/label_week.py /tmp/situation.db             # last full week
