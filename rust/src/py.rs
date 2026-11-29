@@ -212,3 +212,51 @@ mod tests {
         assert_eq!(squash("  a \u{a0} b\n"), "a b");
     }
 }
+
+/// `datetime.fromisoformat` (3.11): a date, or a date and time with an optional fraction and
+/// zone ("Z", "+08:00", "+0800"); a time without a zone is taken as UTC.
+pub fn fromisoformat(text: &str) -> Option<chrono::DateTime<chrono::Utc>> {
+    use chrono::{FixedOffset, NaiveDate, NaiveTime, TimeZone};
+    let text = text.trim();
+    let (date, rest) = match text.char_indices().nth(10) {
+        Some((i, c)) if c == 'T' || c == ' ' => (&text[..i], &text[i + 1..]),
+        _ => (text, ""),
+    };
+    let d = NaiveDate::parse_from_str(date, "%Y-%m-%d").ok().or_else(|| NaiveDate::parse_from_str(date, "%Y%m%d").ok())?;
+    let (clock, zone) = match rest.find(['Z', 'z', '+', '-']) {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, ""),
+    };
+    let time = if clock.is_empty() {
+        NaiveTime::MIN
+    } else {
+        let (hms, frac) = clock.split_once(['.', ',']).unwrap_or((clock, ""));
+        let parts: Vec<u32> = if hms.contains(':') {
+            hms.split(':').map(|p| p.parse().ok()).collect::<Option<_>>()?
+        } else {
+            (0..hms.len()).step_by(2).map(|i| hms.get(i..i + 2).and_then(|p| p.parse().ok())).collect::<Option<_>>()?
+        };
+        let micros = if frac.is_empty() { 0 } else { format!("{:0<6}", &frac[..frac.len().min(6)]).parse().ok()? };
+        NaiveTime::from_hms_micro_opt(*parts.first()?, *parts.get(1).unwrap_or(&0), *parts.get(2).unwrap_or(&0), micros)?
+    };
+    let offset = match zone {
+        "" | "Z" | "z" => 0,
+        z => {
+            let sign = if z.starts_with('-') { -1 } else { 1 };
+            let digits: String = z[1..].chars().filter(char::is_ascii_digit).collect();
+            let h: i32 = digits.get(..2)?.parse().ok()?;
+            let m: i32 = digits.get(2..4).map_or(Some(0), |m| m.parse().ok())?;
+            sign * (h * 3600 + m * 60)
+        }
+    };
+    FixedOffset::east_opt(offset)?.from_local_datetime(&d.and_time(time)).single().map(|t| t.with_timezone(&chrono::Utc))
+}
+
+/// `str.capitalize()`: the first character upper case, the rest lower.
+pub fn capitalize(s: &str) -> String {
+    let mut c = s.chars();
+    match c.next() {
+        Some(f) => f.to_uppercase().chain(c.flat_map(char::to_lowercase)).collect(),
+        None => String::new(),
+    }
+}

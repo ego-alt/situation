@@ -426,7 +426,6 @@ fn capital_at(iso: &str) -> (f64, f64) {
     (c.lat, c.lon)
 }
 
-#[allow(dead_code)] // the disaster signals (phase 3)
 pub fn from_iso3(iso3: Option<&str>) -> Option<String> {
     let iso3 = iso3?;
     TABLE.countries.iter().find(|(_, c)| c.iso3.as_deref() == Some(iso3)).map(|(k, _)| k.clone())

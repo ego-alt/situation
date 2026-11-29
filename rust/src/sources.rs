@@ -1,7 +1,6 @@
 //! The outlets Situation reads (sources.py): each one's weight toward a story's breadth,
 //! whether its feed is in front-page order, and the newsroom it belongs to.
 
-#[allow(dead_code)] // url, via_google and skip are for fetching (phase 3)
 pub struct Source {
     pub key: &'static str,
     pub name: &'static str,
@@ -39,4 +38,46 @@ pub static SOURCES: &[Source] = &[
 
 pub fn by_key(key: &str) -> Option<&'static Source> {
     SOURCES.iter().find(|s| s.key == key)
+}
+
+/// Wikipedia's "In the news" box: a few items a day picked by editors with a high, global
+/// bar, and an "Ongoing" list of long-running situations.
+pub const ITN_URL: &str =
+    "https://en.wikipedia.org/w/api.php?action=parse&page=Template:In_the_news&prop=text&format=json&formatversion=2";
+
+static EM: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)<(/?)em>").unwrap());
+static REF: std::sync::LazyLock<fancy_regex::Regex> =
+    std::sync::LazyLock::new(|| fancy_regex::Regex::new(r"(?i)(?<=[^\d\s])<sup>[\d,\u2013\u2012-]+</sup>").unwrap());
+static KEEP: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)</?(?:i|sub|sup)>").unwrap());
+static ANY_TAG: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"<[^>]*>").unwrap());
+
+/// html.escape(s, quote=False).
+pub fn escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// Plain text, safe to put in a page, keeping only italics, sub- and superscripts (sources.clean).
+pub fn clean(raw: Option<&str>) -> String {
+    let text = crate::news::unescape(raw.unwrap_or(""));
+    let text = EM.replace_all(&text, "<${1}i>");
+    // reference numbers ("well-being<sup>1</sup>") point to a list that isn't here
+    let text = REF.replace_all(&text, "").into_owned();
+    let mut out = String::new();
+    let mut last = 0;
+    for m in KEEP.find_iter(&text) {
+        out.push_str(&escape(&ANY_TAG.replace_all(&text[last..m.start()], " ")));
+        out.push_str(&m.as_str().to_lowercase());
+        last = m.end();
+    }
+    out.push_str(&escape(&ANY_TAG.replace_all(&text[last..], " ")));
+    crate::py::squash(&out)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn clean_as_python_does() {
+        assert_eq!(super::clean(Some("Well-being<sup>1</sup> of <EM>Homo</EM> &amp; <b>H<sub>2</sub>O</b> <a href=x>x</a>")),
+                   "Well-being of <i>Homo</i> &amp; H<sub>2</sub>O x");
+    }
 }

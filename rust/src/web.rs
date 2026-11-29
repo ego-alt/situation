@@ -196,7 +196,7 @@ fn issue_with_forecast(app: &App, edition: Option<String>, user: &str) -> Result
     let c = conn(app)?;
     let mut data = dispatch::issue(&c, edition.as_deref())?;
     let id = data.get("edition").and_then(|e| e.get("id")).and_then(Value::as_str).map(str::to_string);
-    data.insert("forecast".into(), dispatch::view(&c, id.as_deref(), user, db::now_utc())?);
+    data.insert("forecast".into(), crate::forecast::view(&c, id.as_deref(), user, db::now_utc())?);
     Ok(Value::Object(data))
 }
 
@@ -245,9 +245,84 @@ async fn healthz(State(app): State<Shared>) -> Answer {
     Ok(axum::Json(json!({"ok": true, "last_fetch": at})).into_response())
 }
 
-/// Not ported yet: answered plainly, so the page says so instead of breaking.
-async fn later() -> Response {
-    (StatusCode::NOT_IMPLEMENTED, axum::Json(json!({"error": "Not in this version yet."}))).into_response()
+/// Fetch now instead of waiting for the next round.
+async fn sync(State(app): State<Shared>) -> Answer {
+    let status = blocking(move || crate::job::sync_now(&conn(&app)?)).await?;
+    Ok(axum::Json(json!({"status": status})).into_response())
+}
+
+/// Your chance of Yes for an edition's question ({"chance": 0-100}).
+async fn forecast_answer(State(app): State<Shared>, headers: HeaderMap, Path(edition): Path<String>, body: axum::body::Bytes) -> Answer {
+    let who = user(&headers);
+    let sent: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+    let chance = match sent.get("chance") {
+        None => Ok(-1),
+        Some(Value::Null) => Err("int() argument must be a string, a bytes-like object or a real number, not 'NoneType'"),
+        Some(Value::Number(n)) => n.as_i64().or_else(|| n.as_f64().map(|f| f.trunc() as i64)).ok_or("int() can't convert that"),
+        Some(Value::String(t)) => crate::py::strip(t).parse::<i64>().map_err(|_| "invalid literal for int() with base 10"),
+        Some(Value::Bool(b)) => Ok(*b as i64),
+        _ => Err("int() argument must be a string or a number"),
+    };
+    let chance = match chance {
+        Ok(c) => c,
+        Err(e) => return Ok((StatusCode::BAD_REQUEST, axum::Json(json!({"error": e}))).into_response()),
+    };
+    let result = blocking(move || {
+        let c = conn(&app)?;
+        let now = db::now_utc();
+        Ok(match crate::forecast::answer(&c, &edition, &who, chance, now) {
+            Ok(()) => Ok(crate::forecast::view(&c, Some(&edition), &who, now)?),
+            Err(e) => Err(e),
+        })
+    })
+    .await?;
+    Ok(match result {
+        Ok(view) => axum::Json(view).into_response(),
+        Err(crate::forecast::Answer::Refused(why)) => (StatusCode::BAD_REQUEST, axum::Json(json!({"error": why}))).into_response(),
+        Err(crate::forecast::Answer::Unreachable(e)) => {
+            eprintln!("forecast answer: {e:#}");
+            (StatusCode::BAD_GATEWAY, axum::Json(json!({"error": "Couldn’t reach Polymarket for the crowd’s odds. Try again in a minute."})))
+                .into_response()
+        }
+    })
+}
+
+/// A question to judge (labels.rs), and how many you've answered.
+fn label_data(c: &rusqlite::Connection) -> Result<Value> {
+    let now = db::now_utc();
+    let mut rng = crate::job::fresh_random();
+    Ok(json!({"question": crate::labels::next_question(c, now, &mut rng)?, "counts": crate::labels::counts(c, now)?}))
+}
+
+async fn label_page(State(app): State<Shared>, headers: HeaderMap, req: Request) -> Answer {
+    let a = app.clone();
+    let label = blocking(move || label_data(&conn(&a)?)).await?;
+    let query = req.uri().query().unwrap_or("").to_string();
+    let text = app.templates.get_template("label.html")?.render(minijinja::context! {
+        label => JValue::from(minijinja::value::Serde(&label)),
+        request => request_ctx(&headers, json!({}), &query),
+    })?;
+    Ok(html(text))
+}
+
+async fn label_next(State(app): State<Shared>) -> Answer {
+    Ok(axum::Json(blocking(move || label_data(&conn(&app)?)).await?).into_response())
+}
+
+async fn label_answer(State(app): State<Shared>, body: axum::body::Bytes) -> Answer {
+    let sent: Value = serde_json::from_slice(&body).ok().filter(Value::is_object).unwrap_or(json!({}));
+    let result = blocking(move || {
+        let c = conn(&app)?;
+        Ok(match crate::labels::record(&c, &sent, db::now_utc()) {
+            Ok(()) => Ok(label_data(&c)?),
+            Err(why) => Err(why),
+        })
+    })
+    .await?;
+    Ok(match result {
+        Ok(v) => axum::Json(v).into_response(),
+        Err(why) => (StatusCode::BAD_REQUEST, axum::Json(json!({"error": why}))).into_response(),
+    })
 }
 
 /// A static file; one asked for by its contents (?v=) is kept a year.
@@ -293,14 +368,14 @@ fn router(app: Shared) -> Router {
         .route("/", get(index))
         .route("/api/situation", get(situation))
         .route("/api/country/{iso}", get(country_card))
-        .route("/api/sync", post(later))
+        .route("/api/sync", post(sync))
         .route("/dispatch", get(dispatch_index))
         .route("/dispatch/", get(dispatch_index))
         .route("/dispatch/{edition}", get(dispatch_edition))
         .route("/api/dispatch", get(dispatch_api))
-        .route("/api/forecast/{edition}", post(later))
-        .route("/label", get(later))
-        .route("/api/label", get(later).post(later))
+        .route("/api/forecast/{edition}", post(forecast_answer))
+        .route("/label", get(label_page))
+        .route("/api/label", get(label_next).post(label_answer))
         .route("/favicon.ico", get(favicon))
         .route("/healthz", get(healthz))
         .route("/static/{*file}", get(static_file))
@@ -316,6 +391,9 @@ pub fn serve(port: u16) -> Result<()> {
         App { templates, db: db_path, started: Instant::now(), versions: Mutex::new(HashMap::new()) }
     });
     db::open(&app.db)?; // the schema, for a new database
+    if std::env::var("FETCH_LOOP").map_or(true, |v| v == "1") {
+        crate::job::start(app.db.clone());
+    }
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build()?;
     rt.block_on(async move {
         let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;

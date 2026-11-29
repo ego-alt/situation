@@ -35,7 +35,6 @@ pub const MAX_SHOWN: usize = 10;
 fn silent_after() -> Duration {
     Duration::hours(6)
 }
-#[allow(dead_code)] // prune: the fetch loop (phase 3)
 fn keep() -> Duration {
     Duration::days(30)
 }
@@ -145,7 +144,7 @@ impl Article {
 }
 
 /// The articles being grouped: out in the last two days (or fetched, when undated).
-fn in_window(conn: &Connection, now: Time) -> Result<Vec<Article>> {
+pub fn in_window(conn: &Connection, now: Time) -> Result<Vec<Article>> {
     let since = t(now - window());
     let sql = format!(
         "SELECT {ARTICLE_COLUMNS} FROM articles WHERE articles.published >= ? OR articles.published IS NULL AND articles.fetched >= ?"
@@ -669,7 +668,6 @@ pub fn tally(conn: &Connection, now: Time) -> Result<()> {
 }
 
 /// Forget the articles, the "In the news" copies and the closed stories older than KEEP.
-#[allow(dead_code)] // the fetch loop (phase 3)
 pub fn prune(conn: &Connection, now: Time) -> Result<()> {
     let cutoff = t(now - keep());
     let tx = conn.unchecked_transaction()?;

@@ -1,9 +1,17 @@
 //! Situation: an open-source intelligence wall for the home stack, in Rust.
 //!
-//!   situation serve                  the web server (and, in phase 3, the fetch loop)
+//!   situation serve [--port N]       the web server and the fetch loop (FETCH_LOOP=0: no loop)
+//!   situation fetch                  one round of the news now (flask fetch)
+//!   situation dispatch               make up today's issue now, if it isn't yet (flask dispatch)
+//!   situation forecast               ask today's question and look for results (flask forecast)
+//!   situation check                  what's loaded: the embedding model, the learned models, the holidays
 //!   situation parity <snapshot.json> [--models DIR] [--out FILE]
 //!                                    one test snapshot through the pipeline, written as
 //!                                    parity/dump.py writes the Python app's, to compare
+//!   situation parity-db <db copy> --now <ISO> [--models DIR] --out FILE
+//!                                    one regrouping on a copy of a real database
+//!   situation parity-live <work dir> one round of the server's loop on the tape parity/live.py
+//!                                    recorded, on <work>/rust.db
 
 #![allow(clippy::type_complexity)]
 
@@ -11,7 +19,14 @@ mod cluster;
 mod db;
 mod dispatch;
 mod embed;
+mod feed;
 mod geo;
+mod fetch;
+mod forecast;
+mod http;
+mod job;
+mod journals;
+mod labels;
 mod learn;
 mod model;
 mod news;
@@ -26,6 +41,9 @@ mod signals;
 mod situations;
 mod sources;
 mod text;
+mod papers;
+mod pyrandom;
+mod sections;
 mod web;
 
 use std::path::PathBuf;
@@ -45,28 +63,79 @@ fn root() -> PathBuf {
     })
 }
 
+fn init(args: &[String]) {
+    let root = root();
+    let instance = std::env::var_os("SITUATION_INSTANCE").map(PathBuf::from).unwrap_or_else(|| root.join("instance"));
+    paths::init(root, instance, arg(args, "--models").map(PathBuf::from));
+}
+
+/// One round of the server's loop on parity/live.py's tape, at its frozen moment.
+fn parity_live(args: &[String]) -> Result<()> {
+    let work = PathBuf::from(args.get(2).context("parity-live <work dir>")?);
+    // SAFETY: set before any thread starts; the HTTP layer reads it once
+    unsafe {
+        std::env::set_var("SITUATION_TAPE", work.join("tape"));
+        std::env::set_var("SNAPSHOTS_DIR", work.join("snapshots-rust"));
+    }
+    let now = chrono::DateTime::parse_from_rfc3339(std::fs::read_to_string(work.join("now"))?.trim())?.to_utc();
+    let models = root().join("parity/models");
+    paths::init(root(), work.clone(), Some(models));
+    let db_path = work.join("rust.db");
+    std::fs::copy(work.join("base.db"), &db_path)?;
+    let conn = db::open(&db_path)?;
+    let r = job::fetch_once(&conn, now)?;
+    dispatch::publish(&conn, now)?;
+    if forecast::due(&conn, now)? {
+        forecast::run(&conn, now, &mut pyrandom::Random::from_int(0))?;
+    }
+    println!("rust: fetched {}, new {}, stories {}; {}", r.fetched, r.new, r.stories, db_path.display());
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
         Some("parity") => parity(&args),
         Some("parity-db") => parity_db(&args),
+        Some("parity-live") => parity_live(&args),
+        Some(cmd @ ("fetch" | "dispatch" | "forecast")) => {
+            init(&args);
+            let conn = db::open(&paths::instance().join("situation.db"))?;
+            let now = db::now_utc();
+            match cmd {
+                "fetch" => {
+                    let r = job::fetch_once(&conn, now)?;
+                    println!("{{'fetched': {}, 'new': {}, 'stories': {}, 'shown': {}}}", r.fetched, r.new, r.stories, r.shown);
+                }
+                "dispatch" => println!("published: {}", dispatch::publish(&conn, now)?.unwrap_or_else(|| "None".into())),
+                _ => {
+                    forecast::run(&conn, now, &mut job::fresh_random())?;
+                    let mut stmt = conn.prepare("SELECT edition, state, title FROM questions ORDER BY edition DESC LIMIT 4")?;
+                    for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?)))? {
+                        let (e, st, t) = row?;
+                        println!("{e} {st} {}", t.unwrap_or_else(|| "(nothing eligible)".into()));
+                    }
+                }
+            }
+            Ok(())
+        }
         Some("check") => {
-            let root = root();
-            let instance = std::env::var_os("SITUATION_INSTANCE").map(PathBuf::from).unwrap_or_else(|| root.join("instance"));
-            paths::init(root, instance, arg(&args, "--models").map(PathBuf::from));
+            init(&args);
             println!("embedding model at {}: {}", paths::embed().display(), if embed::available() { "loaded" } else { "MISSING" });
             for name in ["news", "rank", "place", "meaning"] {
                 println!("model {name}: {}", if learn::load(name).is_some() { "saved" } else { "none (hand rules)" });
             }
+            let until = sections::holidays_until();
+            let soon = until.is_none_or(|u| u < (db::now_utc() + chrono::Duration::days(365)).date_naive());
+            println!("Hong Kong holidays until {}{}", until.map_or("(none)".into(), db::date),
+                     if soon { ": run tools/build_holidays.py" } else { "" });
             Ok(())
         }
         Some("serve") | None => {
-            let root = root();
-            let instance = std::env::var_os("SITUATION_INSTANCE").map(PathBuf::from).unwrap_or_else(|| root.join("instance"));
-            paths::init(root, instance, arg(&args, "--models").map(PathBuf::from));
+            init(&args);
             web::serve(arg(&args, "--port").and_then(|p| p.parse().ok()).unwrap_or(8000))
         }
-        Some(other) => anyhow::bail!("unknown command {other}: serve, parity or check"),
+        Some(other) => anyhow::bail!("unknown command {other}: serve, fetch, dispatch, forecast, check or parity"),
     }
 }
 

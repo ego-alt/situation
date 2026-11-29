@@ -47,11 +47,22 @@ CREATE TABLE IF NOT EXISTS papers (
 	doi VARCHAR NOT NULL, journal VARCHAR NOT NULL, kind VARCHAR NOT NULL, title VARCHAR NOT NULL,
 	authors JSON, abstract VARCHAR, published DATE, url VARCHAR, figure VARCHAR, free JSON, "on" VARCHAR,
 	cover VARCHAR, fetched DATETIME, enriched DATETIME, ran VARCHAR, PRIMARY KEY (doi));
+CREATE INDEX IF NOT EXISTS ix_labels_kind ON labels (kind);
+CREATE INDEX IF NOT EXISTS ix_labels_snapshot ON labels (snapshot);
+CREATE INDEX IF NOT EXISTS ix_labels_source ON labels (source);
+CREATE INDEX IF NOT EXISTS ix_labels_at ON labels (at);
+CREATE INDEX IF NOT EXISTS ix_papers_on ON papers ("on");
+CREATE INDEX IF NOT EXISTS ix_papers_ran ON papers (ran);
+CREATE INDEX IF NOT EXISTS ix_papers_published ON papers (published);
+CREATE INDEX IF NOT EXISTS ix_papers_kind ON papers (kind);
+CREATE INDEX IF NOT EXISTS ix_papers_journal ON papers (journal);
 CREATE TABLE IF NOT EXISTS signals (
 	id VARCHAR NOT NULL, source VARCHAR NOT NULL, kind VARCHAR NOT NULL, level VARCHAR NOT NULL,
 	title VARCHAR NOT NULL, place VARCHAR, iso VARCHAR, lat FLOAT NOT NULL, lon FLOAT NOT NULL,
 	magnitude FLOAT, started DATETIME NOT NULL, ended DATETIME NOT NULL, url VARCHAR, seen DATETIME,
 	PRIMARY KEY (id));
+CREATE INDEX IF NOT EXISTS ix_signals_iso ON signals (iso);
+CREATE INDEX IF NOT EXISTS ix_signals_started ON signals (started);
 CREATE TABLE IF NOT EXISTS questions (
 	edition VARCHAR NOT NULL, state VARCHAR NOT NULL, asked DATETIME NOT NULL, market VARCHAR, event VARCHAR,
 	slug VARCHAR, title VARCHAR, rule VARCHAR, source VARCHAR, subject VARCHAR, closes DATETIME,
@@ -151,6 +162,34 @@ pub fn json_text(v: &Value) -> String {
     out
 }
 
+
+/// Note one read of a source (SourceStatus): tried now; its count and error when `set`, and
+/// answered now when it gave something (a count of None leaves the count as it was).
+pub fn status(conn: &Connection, key: &str, now: Time, count: Option<usize>, error: Option<&str>, set: bool) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO source_status (\"key\", last_try, last_ok, items, error) VALUES (?1, ?2, NULL, 0, NULL) \
+         ON CONFLICT(\"key\") DO UPDATE SET last_try = excluded.last_try",
+        rusqlite::params![key, t(now)],
+    )?;
+    if let Some(n) = count {
+        conn.execute("UPDATE source_status SET items = ? WHERE \"key\" = ?", rusqlite::params![n as i64, key])?;
+        if n > 0 {
+            conn.execute("UPDATE source_status SET last_ok = ? WHERE \"key\" = ?", rusqlite::params![t(now), key])?;
+        }
+    }
+    if set || error.is_some() {
+        conn.execute("UPDATE source_status SET error = ? WHERE \"key\" = ?", rusqlite::params![error, key])?;
+    }
+    Ok(())
+}
+
+/// SourceStatus.record: several reads at once, {key: (count, error)}.
+pub fn record(conn: &Connection, report: &[(String, usize, Option<String>)], now: Time) -> rusqlite::Result<()> {
+    for (key, n, err) in report {
+        status(conn, key, now, Some(*n), err.as_deref(), true)?;
+    }
+    Ok(())
+}
 
 pub fn now_utc() -> Time {
     chrono::Utc::now()

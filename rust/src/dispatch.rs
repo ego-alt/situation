@@ -1,6 +1,6 @@
-//! Dispatch, read-only (dispatch.issue, forecast.view): an issue as it came out, its place
-//! among the others, how its sources last answered, and its forecast question as you've
-//! answered it. Making issues up and asking questions are phase 4.
+//! Dispatch (dispatch.py): the daily issue, out each morning at 8 in Hong Kong, made up of
+//! its sections when it comes out (publish) and shown unchanged from then on; today's and
+//! the six before it are kept. Its question is the forecast's (forecast.rs).
 
 use anyhow::Result;
 use chrono::{Duration, NaiveDate};
@@ -91,96 +91,45 @@ pub fn issue(conn: &Connection, which: Option<&str>) -> Result<Map<String, Value
     Ok(base)
 }
 
-// ---------- the forecast, as read ----------
 
-fn reported() -> Duration {
-    Duration::days(1)
-}
-
-struct Question {
-    edition: String,
-    state: String,
-    slug: Option<String>,
-    title: Option<String>,
-    rule: Option<String>,
-    source: Option<String>,
-    subject: Option<String>,
-    closes: Option<Time>,
-    crowd: Option<f64>,
-    volume: Option<f64>,
-    news: Option<String>,
-}
-
-const QUESTION: &str = "SELECT edition, state, slug, title, rule, source, subject, closes, crowd, volume, news FROM questions";
-
-fn question_row(r: &rusqlite::Row) -> rusqlite::Result<Question> {
-    Ok(Question {
-        edition: r.get(0)?,
-        state: r.get(1)?,
-        slug: r.get(2)?,
-        title: r.get(3)?,
-        rule: r.get(4)?,
-        source: r.get(5)?,
-        subject: r.get(6)?,
-        closes: db::opt_time(r.get(7)?),
-        crowd: r.get(8)?,
-        volume: r.get(9)?,
-        news: r.get(10)?,
-    })
-}
-
-fn brier(chance: f64, state: &str) -> f64 {
-    (chance - if state == "yes" { 1.0 } else { 0.0 }).powf(2.0)
-}
-
-fn question_json(q: &Question, guess: Option<(i64, f64)>, now: Time) -> Value {
-    let live = q.state == "open" && q.closes.is_some_and(|c| now < c);
-    let mut out = json!({
-        "edition": q.edition,
-        "state": if q.state == "open" && !live { "closed" } else { q.state.as_str() },
-        "title": q.title, "rule": q.rule, "source": q.source, "subject": q.subject,
-        "closes": iso(q.closes), "volume": q.volume,
-        "news": q.news.as_deref().and_then(|n| serde_json::from_str::<Value>(n).ok()).filter(|v| !v.is_null()).unwrap_or(json!([])),
-        "link": format!("https://polymarket.com/event/{}", q.slug.as_deref().unwrap_or("None")),
-        "yours": guess.map(|g| g.0),
-    });
-    let o = out.as_object_mut().unwrap();
-    if guess.is_some() || !live {
-        let crowd = guess.map(|g| g.1).or(q.crowd).unwrap_or(0.0);
-        o.insert("crowd".into(), json!((crowd * 100.0).round_ties_even() as i64));
+/// Make up today's issue, if it isn't yet, and drop those older than a week; returns its
+/// edition when it was made. The front page waits for the journals to have answered since
+/// the issue came out; any other section that doesn't answer is missed this once.
+pub fn publish(conn: &Connection, now: Time) -> Result<Option<String>> {
+    let edition = latest(now);
+    let made: i64 = conn.query_row("SELECT count(*) FROM issues WHERE edition = ?", [&edition], |r| r.get(0))?;
+    if made > 0 {
+        return Ok(None);
     }
-    if let Some((chance, crowd)) = guess
-        && (q.state == "yes" || q.state == "no")
-    {
-        o.insert(
-            "score".into(),
-            json!({"yours": crate::py::round(brier(chance as f64 / 100.0, &q.state), 3),
-                   "crowd": crate::py::round(brier(crowd, &q.state), 3)}),
-        );
+    let at = out(&edition).unwrap();
+    if !crate::papers::read_since(conn, at)? {
+        crate::papers::fetch(conn, now)?;
+        if !crate::papers::read_since(conn, at)? {
+            return Ok(None);
+        }
     }
-    out
-}
-
-/// An issue's forecast: its question and the results it reports. None until it's out.
-pub fn view(conn: &Connection, edition: Option<&str>, user: &str, now: Time) -> Result<Value> {
-    let Some(edition) = edition else { return Ok(Value::Null) };
-    let Some(out_at) = out(edition) else { return Ok(Value::Null) };
-    if out_at > now {
-        return Ok(Value::Null);
+    let day = now.date_naive();
+    let tx = conn.unchecked_transaction()?;
+    tx.execute("DELETE FROM issues WHERE issues.edition < ?", [db::date(day - Duration::days(6))])?;
+    let mut report = vec![];
+    let mut sections = Map::new();
+    sections.insert("papers".into(), crate::papers::take(&tx, &edition, day)?);
+    let taken = [
+        ("print", crate::sections::print(&tx, &edition, &mut report)?),
+        ("poem", crate::sections::poem(&tx, &edition)?),
+        ("bird", crate::sections::bird(&tx, &edition, &mut report)?),
+        ("dates", Some(crate::sections::dates(day, &mut report)?)),
+    ];
+    for (name, v) in taken {
+        if let Some(v) = v {
+            sections.insert(name.into(), v);
+        }
     }
-    let q: Option<Question> = conn.query_row(&format!("{QUESTION} WHERE edition = ?"), [edition], question_row).optional()?;
-    let mut stmt = conn.prepare("SELECT edition, chance, crowd FROM guesses WHERE user = ?")?;
-    let guesses: std::collections::HashMap<String, (i64, f64)> =
-        stmt.query_map([user], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?.collect::<rusqlite::Result<_>>()?;
-    let mut stmt = conn.prepare(&format!("{QUESTION} WHERE edition < ? AND settled >= ? AND settled < ? ORDER BY edition DESC"))?;
-    let report: Vec<Question> =
-        stmt.query_map(params![edition, t(out_at - reported()), t(out_at)], question_row)?.collect::<rusqlite::Result<_>>()?;
-    let issue_exists: bool = conn.query_row("SELECT count(*) FROM issues WHERE edition = ?", [edition], |r| r.get::<_, i64>(0))? > 0;
-    let pending = edition == latest(now) && issue_exists && q.is_none();
-    Ok(json!({
-        "question": q.as_ref().filter(|q| q.state != "none").map(|q| question_json(q, guesses.get(&q.edition).copied(), now)),
-        "asked": q.is_some(),
-        "pending": pending,
-        "results": report.iter().map(|p| question_json(p, guesses.get(&p.edition).copied(), now)).collect::<Vec<_>>(),
-    }))
+    tx.execute(
+        "INSERT INTO issues (edition, out, sections) VALUES (?, ?, ?)",
+        params![edition, t(at), db::json_text(&Value::Object(sections))],
+    )?;
+    tx.commit()?;
+    db::record(conn, &report, now)?;
+    Ok(Some(edition))
 }
