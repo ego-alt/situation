@@ -10,6 +10,12 @@ parity/models/ holds a copy of production's news model (29 Nov 2026), so the
 references can be made again: --models parity/models.
 Stories are keyed by their articles' URLs, not database ids, except in the
 page, whose ids come from a fresh database filled in the same order.
+
+    uv run python parity/dump.py --db <copy of situation.db> --now <ISO time> --models parity/models --out <file>
+
+runs one regrouping and publishes the page on that copy (it's changed), as the fetch
+loop does after fetching: running stories, stories carried over from the last round
+and the ongoing situations all happen there, which one-day snapshots can't show.
 """
 import argparse
 import json
@@ -101,11 +107,36 @@ def dump(snapshot: str, models: pathlib.Path | None) -> dict:
             return _round(out)
 
 
+def dump_db(path: pathlib.Path, now: datetime, models: pathlib.Path | None) -> dict:
+    """One regrouping and the page, on a copy of a real database."""
+    app = create_app({"TESTING": True, "FETCH_LOOP": False, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{path}",
+                      "MODELS_DIR": str(models or path.parent / "no-models")})
+    with app.app_context():
+        pipeline.clock = lambda: now
+        pipeline._days.clear()
+        pipeline._usual.clear()
+        stories = pipeline.regroup(now)
+        pipeline.tally(now)
+        del stories
+        body = json.loads(page.publish(now))
+        out = {"now": now.isoformat(), "stories": _stories(), "page": body}
+        db.session.remove()
+        return _round(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", type=pathlib.Path)
     ap.add_argument("--out", type=pathlib.Path, default=ROOT / "parity" / "reference")
+    ap.add_argument("--db", type=pathlib.Path)
+    ap.add_argument("--now")
     args = ap.parse_args()
+    if args.db:
+        ref = dump_db(args.db, datetime.fromisoformat(args.now), args.models)
+        args.out.write_text(json.dumps(ref, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+        running = sum(s["running"] for s in ref["stories"])
+        print(f"{args.out}: {len(ref['stories'])} stories ({running} running), {len(ref['page']['stories'])} on the page")
+        return
     out = args.out / ("models" if args.models else "rules")
     out.mkdir(parents=True, exist_ok=True)
     for snap in SNAPSHOTS:
