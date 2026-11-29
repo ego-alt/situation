@@ -6,3 +6,4 @@ instance/
 *.db
 .env
 models/
+rust/target/
