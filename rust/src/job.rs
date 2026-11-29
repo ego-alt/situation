@@ -24,7 +24,7 @@ fn cooldown() -> Duration {
 pub fn fetch_once(conn: &Connection, now: Time) -> Result<pipeline::RunResult> {
     let (items, report) = fetch::fetch_all();
     let itn = fetch::fetch_itn();
-    let (result, _) = pipeline::run(conn, &items, &itn, now)?;
+    let result = pipeline::run(conn, &items, &itn, now)?;
     db::record(conn, &report, now)?;
     if let Err(e) = signals::fetch(conn, now) {
         eprintln!("signals: {e:#}");     // the disaster services are extra: the news goes on without them
@@ -74,6 +74,15 @@ pub fn sync_now(conn: &Connection) -> Result<&'static str> {
     Ok("fetched")
 }
 
+/// Give the round's peak back to the system: glibc keeps freed memory for the process.
+fn trim() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: malloc_trim only returns free memory to the system
+    unsafe {
+        libc::malloc_trim(0);
+    }
+}
+
 /// The background loop, on its own thread.
 pub fn start(db_path: std::path::PathBuf) {
     let minutes: u64 = std::env::var("FETCH_EVERY_MINUTES").ok().and_then(|m| m.parse().ok()).unwrap_or(15);
@@ -91,6 +100,7 @@ pub fn start(db_path: std::path::PathBuf) {
                             }
                         }
                         after_news(&conn, db::now_utc(), &mut rng);
+                        trim();
                     }
                     Err(e) => eprintln!("can't open the database: {e:#}"),
                 }

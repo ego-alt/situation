@@ -4,12 +4,18 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::http::{self, Failure, Py};
+use crate::db::Report;
+use crate::http::{self, Failure};
+use crate::pyjson::Py;
 use crate::news::unescape;
 use crate::pipeline::{FeedItem, Itn};
 use crate::py;
 use crate::sources::{ITN_URL, SOURCES, Source};
 use crate::feed;
+
+/// The links each feed carries that aren't articles (its video clips), compiled once.
+static SKIPS: LazyLock<Vec<(&str, Regex)>> =
+    LazyLock::new(|| SOURCES.iter().filter(|s| !s.skip.is_empty()).map(|s| (s.key, Regex::new(s.skip).unwrap())).collect());
 
 static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]+>").unwrap());
 
@@ -34,7 +40,7 @@ pub fn topic_page(title: &str) -> bool {
 /// A feed's items, in the feed's own order. Fails when the feed can't be read.
 pub fn fetch_source(source: &Source) -> Result<Vec<FeedItem>, Failure> {
     let body = http::get(source.url, &[])?.body;
-    let skip = (!source.skip.is_empty()).then(|| Regex::new(source.skip).unwrap());
+    let skip = SKIPS.iter().find(|(k, _)| *k == source.key).map(|(_, r)| r);
     let mut items = vec![];
     for (position, e) in feed::parse(&body).into_iter().enumerate() {
         let mut title = text(e.title.as_deref(), 300);
@@ -70,31 +76,37 @@ pub fn fetch_source(source: &Source) -> Result<Vec<FeedItem>, Failure> {
 }
 
 /// What one source gave, or why not: "HTTP 503", or the error's name.
-fn attempt(source: &Source) -> (Vec<FeedItem>, Option<String>) {
+fn attempt(source: &Source) -> Read {
     match fetch_source(source) {
         Ok(items) => (items, None),
         Err(e) => (vec![], Some(e.status.map_or(e.name.to_string(), |s| format!("HTTP {s}")))),
     }
 }
 
-/// Every feed's items, eight at a time; an article carried by two feeds of one outlet once.
-/// Also how each did: (source key, items, error).
-pub fn fetch_all() -> (Vec<FeedItem>, Vec<(String, usize, Option<String>)>) {
-    let mut results: Vec<Option<(Vec<FeedItem>, Option<String>)>> = (0..SOURCES.len()).map(|_| None).collect();
-    for chunk in (0..SOURCES.len()).collect::<Vec<_>>().chunks(8) {
-        let got: Vec<(usize, (Vec<FeedItem>, Option<String>))> = std::thread::scope(|s| {
-            let handles: Vec<_> = chunk.iter().map(|&i| s.spawn(move || (i, attempt(&SOURCES[i])))).collect();
-            handles.into_iter().map(|h| h.join().unwrap()).collect()
-        });
-        for (i, r) in got {
-            results[i] = Some(r);
+/// What one feed gave, and its error if it gave nothing.
+type Read = (Vec<FeedItem>, Option<String>);
+
+/// Every feed's items, read by eight workers as ThreadPoolExecutor(8) reads them; an article
+/// carried by two feeds of one outlet once. Also how each feed did.
+pub fn fetch_all() -> (Vec<FeedItem>, Report) {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let results: Vec<std::sync::Mutex<Option<Read>>> = SOURCES.iter().map(|_| Default::default()).collect();
+    std::thread::scope(|s| {
+        for _ in 0..8 {
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(source) = SOURCES.get(i) else { break };
+                    *results[i].lock().unwrap() = Some(attempt(source));
+                }
+            });
         }
-    }
+    });
     let mut report = vec![];
     let mut seen = std::collections::HashSet::new();
     let mut out = vec![];
     for (s, r) in SOURCES.iter().zip(results) {
-        let (items, err) = r.unwrap();
+        let (items, err) = r.into_inner().unwrap().unwrap();
         report.push((s.key.to_string(), items.len(), err));
         for item in items {
             if seen.insert(item.url.clone()) {

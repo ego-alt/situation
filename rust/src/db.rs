@@ -76,11 +76,34 @@ CREATE TABLE IF NOT EXISTS shown (
 	section VARCHAR NOT NULL, "key" VARCHAR NOT NULL, edition VARCHAR NOT NULL, PRIMARY KEY (section, "key"));
 "#;
 
+/// A connection, with the schema made for a new database.
 pub fn open(path: &std::path::Path) -> Result<Connection> {
-    let conn = Connection::open(path)?;
-    conn.busy_timeout(std::time::Duration::from_secs(30))?;
+    let conn = connect(path)?;
     conn.execute_batch(SCHEMA)?;
     Ok(conn)
+}
+
+/// A connection to a database whose schema is already there.
+pub fn connect(path: &std::path::Path) -> Result<Connection> {
+    let conn = Connection::open(path)?;
+    conn.busy_timeout(std::time::Duration::from_secs(30))?;
+    Ok(conn)
+}
+
+thread_local! {
+    static CONNECTION: std::cell::RefCell<Option<(std::path::PathBuf, Connection)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// `f` with this thread's connection to `path`, opened the first time (the web server's
+/// blocking threads each keep one, with its cache of prepared statements).
+pub fn with<T>(path: &std::path::Path, f: impl FnOnce(&Connection) -> anyhow::Result<T>) -> anyhow::Result<T> {
+    CONNECTION.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        if slot.as_ref().is_none_or(|(p, _)| p != path) {
+            *slot = Some((path.to_path_buf(), connect(path)?));
+        }
+        f(&slot.as_ref().unwrap().1)
+    })
 }
 
 /// A moment as SQLAlchemy stores it.
@@ -183,8 +206,11 @@ pub fn status(conn: &Connection, key: &str, now: Time, count: Option<usize>, err
     Ok(())
 }
 
-/// SourceStatus.record: several reads at once, {key: (count, error)}.
-pub fn record(conn: &Connection, report: &[(String, usize, Option<String>)], now: Time) -> rusqlite::Result<()> {
+/// How some sources answered a read: (status key, items, error).
+pub type Report = Vec<(String, usize, Option<String>)>;
+
+/// SourceStatus.record: several reads at once.
+pub fn record(conn: &Connection, report: &Report, now: Time) -> rusqlite::Result<()> {
     for (key, n, err) in report {
         status(conn, key, now, Some(*n), err.as_deref(), true)?;
     }

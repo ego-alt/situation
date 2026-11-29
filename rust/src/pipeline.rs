@@ -5,6 +5,7 @@
 //! then the stories that left the window deleted, then each new running story in turn.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex};
 
 use anyhow::Result;
 use chrono::{Duration, NaiveDate, Timelike};
@@ -57,7 +58,7 @@ pub fn store(conn: &Connection, items: &[FeedItem]) -> Result<usize> {
     let mut added = 0;
     for item in items {
         let known: Option<(i64, Option<String>)> =
-            tx.query_row("SELECT id, updated FROM articles WHERE url = ?", [&item.url], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
+            tx.prepare_cached("SELECT id, updated FROM articles WHERE url = ?")?.query_row([&item.url], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
         match known {
             None => {
                 let s = article_spots(&item.title, item.summary.as_deref());
@@ -73,7 +74,7 @@ pub fn store(conn: &Connection, items: &[FeedItem]) -> Result<usize> {
                 added += 1;
             }
             Some((id, updated)) => {
-                tx.execute("UPDATE articles SET position = ? WHERE id = ?", params![item.position, id])?;
+                tx.prepare_cached("UPDATE articles SET position = ? WHERE id = ?")?.execute(params![item.position, id])?;
                 if let Some(u) = item.updated
                     && db::opt_time(updated).is_none_or(|old| u > old)
                 {
@@ -178,7 +179,6 @@ pub struct Story {
     pub run_id: Option<i64>,
     /// its articles' ids, most typical first
     pub articles: Vec<i64>,
-    deleted: bool,
 }
 
 pub const STORY_COLUMNS: &str = "stories.id, stories.headline, stories.tier, stories.score, stories.outlets, stories.leads, \
@@ -215,7 +215,6 @@ pub fn story_row(r: &rusqlite::Row) -> rusqlite::Result<Story> {
         running: r.get(17)?,
         run_id: r.get(18)?,
         articles: vec![],
-        deleted: false,
     })
 }
 
@@ -224,7 +223,7 @@ impl Story {
         Story {
             id: None, headline: String::new(), tier: BACKGROUND, score: 0.0, outlets: 0, leads: 0, itn: None, iso: None,
             place: None, lat: None, lon: None, x: None, y: None, first_seen: Some(now), newest: None, closed: false,
-            shown: false, running, run_id: None, articles: vec![], deleted: false,
+            shown: false, running, run_id: None, articles: vec![],
         }
     }
     /// Its headline, tier and score from a regrouping (the only place a tier is set).
@@ -276,48 +275,49 @@ pub fn load_stories(conn: &Connection, sql_where: &str, p: impl rusqlite::Params
     Ok(stories)
 }
 
-/// The writes a regrouping makes, in SQLAlchemy's order.
-struct Writer<'a> {
-    conn: &'a Connection,
+// ---------- the writes a regrouping makes ----------
+
+fn insert_story(conn: &Connection, s: &mut Story) -> Result<()> {
+    conn.prepare_cached(
+        "INSERT INTO stories (headline, tier, score, outlets, leads, itn, iso, place, lat, lon, x, y, first_seen, newest, \
+         closed, running, run_id, shown) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    )?
+    .execute(params![s.headline, s.tier, s.score, s.outlets, s.leads, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
+                s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown])?;
+    s.id = Some(conn.last_insert_rowid());
+    Ok(())
 }
 
-impl Writer<'_> {
-    fn insert(&self, s: &mut Story) -> Result<()> {
-        self.conn.execute(
-            "INSERT INTO stories (headline, tier, score, outlets, leads, itn, iso, place, lat, lon, x, y, first_seen, newest, \
-             closed, running, run_id, shown) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            params![s.headline, s.tier, s.score, s.outlets, s.leads, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
-                    s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown],
-        )?;
-        s.id = Some(self.conn.last_insert_rowid());
-        Ok(())
-    }
-    fn update(&self, s: &Story) -> Result<()> {
-        self.conn.execute(
-            "UPDATE stories SET headline = ?, tier = ?, score = ?, outlets = ?, leads = ?, itn = ?, iso = ?, place = ?, lat = ?, \
-             lon = ?, x = ?, y = ?, first_seen = ?, newest = ?, closed = ?, running = ?, run_id = ?, shown = ? WHERE id = ?",
-            params![s.headline, s.tier, s.score, s.outlets, s.leads, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
-                    s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown, s.id],
-        )?;
-        Ok(())
-    }
-    fn articles(&self, s: &Story) -> Result<()> {
-        self.conn.execute("DELETE FROM story_articles WHERE story_id = ?", [s.id])?;
-        let mut stmt = self.conn.prepare_cached("INSERT OR IGNORE INTO story_articles (story_id, article_id) VALUES (?, ?)")?;
-        for a in &s.articles {
-            stmt.execute(params![s.id, a])?;
-        }
-        Ok(())
-    }
-    fn delete(&self, s: &Story) -> Result<()> {
-        self.conn.execute("DELETE FROM story_articles WHERE story_id = ?", [s.id])?;
-        self.conn.execute("DELETE FROM stories WHERE id = ?", [s.id])?;
-        Ok(())
-    }
+fn update_story(conn: &Connection, s: &Story) -> Result<()> {
+    conn.prepare_cached(
+        "UPDATE stories SET headline = ?, tier = ?, score = ?, outlets = ?, leads = ?, itn = ?, iso = ?, place = ?, lat = ?, \
+         lon = ?, x = ?, y = ?, first_seen = ?, newest = ?, closed = ?, running = ?, run_id = ?, shown = ? WHERE id = ?",
+    )?
+    .execute(params![s.headline, s.tier, s.score, s.outlets, s.leads, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
+                s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown, s.id])?;
+    Ok(())
 }
 
-/// Open stories (events, or running stories) by id, and which of them hold each article.
-fn open(conn: &Connection, running: bool) -> Result<(IndexMap<i64, Story>, HashMap<i64, Vec<i64>>)> {
+fn write_articles(conn: &Connection, s: &Story) -> Result<()> {
+    conn.prepare_cached("DELETE FROM story_articles WHERE story_id = ?")?.execute([s.id])?;
+    let mut stmt = conn.prepare_cached("INSERT OR IGNORE INTO story_articles (story_id, article_id) VALUES (?, ?)")?;
+    for a in &s.articles {
+        stmt.execute(params![s.id, a])?;
+    }
+    Ok(())
+}
+
+fn delete_story(conn: &Connection, s: &Story) -> Result<()> {
+    conn.prepare_cached("DELETE FROM story_articles WHERE story_id = ?")?.execute([s.id])?;
+    conn.prepare_cached("DELETE FROM stories WHERE id = ?")?.execute([s.id])?;
+    Ok(())
+}
+
+/// Open stories by id, and which of them hold each article.
+type Open = (IndexMap<i64, Story>, HashMap<i64, Vec<i64>>);
+
+/// The open events, or the open running stories.
+fn open(conn: &Connection, running: bool) -> Result<Open> {
     let stories = load_stories(conn, "WHERE stories.closed = 0 AND stories.running = ?", [running])?;
     let mut holding: HashMap<i64, Vec<i64>> = HashMap::new();
     for s in &stories {
@@ -348,15 +348,18 @@ fn carry_over(group: &[Item], holding: &HashMap<i64, Vec<i64>>, claimed: &mut Ha
     }
 }
 
-/// Stories no longer in the window: closed if they were ever shown, else deleted.
-fn close(stories: &mut [&mut Story]) {
-    for s in stories {
+/// The stories no longer in the window: closed if they were ever shown (they were on the
+/// page, so they keep their ids), else deleted.
+fn retire(conn: &Connection, gone: impl Iterator<Item = Story>) -> Result<()> {
+    for mut s in gone {
         if s.shown {
             s.closed = true;
+            update_story(conn, &s)?;
         } else {
-            s.deleted = true;
+            delete_story(conn, &s)?;
         }
     }
+    Ok(())
 }
 
 pub struct Itn {
@@ -364,12 +367,13 @@ pub struct Itn {
     pub ongoing: Vec<String>,
 }
 
-/// What one regrouping made: every story it touched, the events first.
-pub struct Regrouped {
-    pub stories: Vec<Story>,
-}
-
-pub fn regroup(conn: &Connection, now: Time, itn: Option<&Itn>) -> Result<Regrouped> {
+/// Regroup the window's articles into stories, carrying each over from the last round where
+/// it continues one; returns every story it made, the events first, then the running stories.
+///
+/// Written in the order SQLAlchemy's flush writes them, so new stories get the same ids: the
+/// new events inserted, the rest updated, the stories that left the window closed or deleted,
+/// then each running story in turn.
+pub fn regroup(conn: &Connection, now: Time, itn: Option<&Itn>) -> Result<Vec<Story>> {
     let tx = conn.unchecked_transaction()?;
     let mut articles = in_window(&tx, now)?;
     for a in &mut articles {
@@ -383,8 +387,8 @@ pub fn regroup(conn: &Connection, now: Time, itn: Option<&Itn>) -> Result<Regrou
     let mut items = news_only(&every);
     let day_start = now - situations::day();
     let day: Vec<Item> = every.iter().filter(|a| a.published >= day_start).cloned().collect();
-    let (usual, days) = usual_words(&tx, now)?;
-    let topics = situations::topics(&day, &usual, days);
+    let usual = usual_words(&tx, now)?;
+    let topics = situations::topics(&day, &usual.0, usual.1);
     if !topics.is_empty() {
         let kept: HashSet<i64> = items.iter().map(|a| a.id).collect();
         let extra: Vec<Item> = every
@@ -413,12 +417,9 @@ pub fn regroup(conn: &Connection, now: Time, itn: Option<&Itn>) -> Result<Regrou
     let active = items.iter().filter(|i| i.published >= today).map(|i| i.outlet()).collect::<HashSet<_>>().len();
     let (mut old, holding) = open(&tx, false)?;
     let mut claimed = HashSet::new();
-    // the events, in group order: an existing story's id, or a new one
     let mut events: Vec<Story> = vec![];
-    let mut claimed_order: Vec<Option<i64>> = vec![];
     for (k, group) in groups.iter().enumerate() {
-        let continued = carry_over(group, &holding, &mut claimed);
-        let mut story = match continued {
+        let mut story = match carry_over(group, &holding, &mut claimed) {
             Some(sid) => old[&sid].clone(),
             None => Story::new(false, now),
         };
@@ -435,37 +436,30 @@ pub fn regroup(conn: &Connection, now: Time, itn: Option<&Itn>) -> Result<Regrou
         story.articles = group.iter().map(|i| i.id).collect();
         story.run_id = None;
         events.push(story);
-        claimed_order.push(continued);
     }
-    let mut gone: Vec<&mut Story> = old.values_mut().filter(|s| !claimed.contains(&s.id.unwrap())).collect();
-    close(&mut gone);
-    let w = Writer { conn: &tx };
-    // the first flush: new events inserted (in order), the rest updated, then the gone deleted
+    let carried: Vec<bool> = events.iter().map(|s| s.id.is_some()).collect();
     for s in events.iter_mut().filter(|s| s.id.is_none()) {
-        w.insert(s)?;
+        insert_story(&tx, s)?;
     }
-    for s in &events {
-        if s.id.is_some() {
-            w.update(s)?;
+    for (s, &was) in events.iter().zip(&carried) {
+        if was {
+            update_story(&tx, s)?;
         }
-        w.articles(s)?;
+        write_articles(&tx, s)?;
     }
-    for s in old.values().filter(|s| !claimed.contains(&s.id.unwrap())) {
-        if s.deleted { w.delete(s)? } else { w.update(s)? }
-    }
-    let runs = regroup_running(&tx, &w, &groups, &mut events, &topics, now, active)?;
-    for s in &events {
-        w.update(s)?;
+    old.retain(|id, _| !claimed.contains(id));
+    retire(&tx, old.into_values())?;
+    let runs = regroup_running(&tx, &groups, &mut events, &topics, now, active)?;
+    for s in events.iter().filter(|s| s.run_id.is_some()) {
+        update_story(&tx, s)?;
     }
     tx.commit()?;
-    let mut stories = events;
-    stories.extend(runs);
-    Ok(Regrouped { stories })
+    events.extend(runs);
+    Ok(events)
 }
 
 fn regroup_running(
     conn: &Connection,
-    w: &Writer,
     groups: &[Vec<Item>],
     events: &mut [Story],
     topics: &[Topic],
@@ -492,18 +486,15 @@ fn regroup_running(
         story.newest = Some(a.newest);
         story.set_place(place.as_ref());
         story.articles = union.iter().map(|i| i.id).collect();
-        if story.id.is_none() { w.insert(&mut story)? } else { w.update(&story)? }
-        w.articles(&story)?;
+        if story.id.is_none() { insert_story(conn, &mut story)? } else { update_story(conn, &story)? }
+        write_articles(conn, &story)?;
         for &k in &f.events {
             events[k].run_id = story.id;
         }
         out.push(story);
     }
-    let mut gone: Vec<&mut Story> = old.values_mut().filter(|s| !claimed.contains(&s.id.unwrap())).collect();
-    close(&mut gone);
-    for s in old.values().filter(|s| !claimed.contains(&s.id.unwrap())) {
-        if s.deleted { w.delete(s)? } else { w.update(s)? }
-    }
+    old.retain(|id, _| !claimed.contains(id));
+    retire(conn, old.into_values())?;
     Ok(out)
 }
 
@@ -533,27 +524,63 @@ fn running_tier(a: &crate::score::Assessment, events: &[&Vec<Item>], now: Time, 
     (tier, score)
 }
 
-/// How the fortnight before the last day used each word (situations.baseline).
-fn usual_words(conn: &Connection, now: Time) -> Result<(HashMap<String, f64>, usize)> {
+type Usual = Arc<(HashMap<String, f64>, usize)>;
+
+/// What usual_words has worked out: each whole day's counts (a day that's over doesn't
+/// change), and the fortnight's, by the hour it ends (pipeline._days and _usual).
+struct UsualCache {
+    days: std::collections::BTreeMap<NaiveDate, Usual>,
+    usual: Option<(Time, Usual)>,
+}
+
+static USUAL: Mutex<UsualCache> = Mutex::new(UsualCache { days: std::collections::BTreeMap::new(), usual: None });
+
+/// How the fortnight before the last day used each word (situations.baseline), worked out
+/// once an hour: the whole days in it counted once each, the part days at its ends afresh.
+fn usual_words(conn: &Connection, now: Time) -> Result<Usual> {
     let end = now - situations::day();
     let end = end.with_minute(0).and_then(|e| e.with_second(0)).and_then(|e| e.with_nanosecond(0)).unwrap();
+    let mut cache = USUAL.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some((at, usual)) = &cache.usual
+        && *at == end
+    {
+        return Ok(usual.clone());
+    }
     let start = end - Duration::days(situations::BASELINE_DAYS);
     let mut total: HashMap<String, f64> = HashMap::new();
     let mut days = 0;
+    let mut whole = HashSet::new();
     let mut d = start.date_naive();
     while d <= end.date_naive() {
         let midnight = situations::midnight(d);
         let (lo, hi) = (start.max(midnight), end.min(midnight + Duration::days(1)));
-        if lo < hi {
-            let (counts, n) = counted(conn, lo, hi)?;
-            for (k, v) in counts {
-                *total.entry(k).or_insert(0.0) += v;
+        let part = if lo == midnight && hi == midnight + Duration::days(1) {
+            whole.insert(d);
+            match cache.days.get(&d) {
+                Some(c) => Some(c.clone()),
+                None => {
+                    let c = Arc::new(counted(conn, lo, hi)?);
+                    cache.days.insert(d, c.clone());
+                    Some(c)
+                }
             }
-            days += n;
+        } else if lo < hi {
+            Some(Arc::new(counted(conn, lo, hi)?))
+        } else {
+            None
+        };
+        if let Some(part) = part {
+            for (k, v) in &part.0 {
+                *total.entry(k.clone()).or_insert(0.0) += v;
+            }
+            days += part.1;
         }
         d += Duration::days(1);
     }
-    Ok((total, days))
+    cache.days.retain(|d, _| whole.contains(d));
+    let usual = Arc::new((total, days));
+    cache.usual = Some((end, usual.clone()));
+    Ok(usual)
 }
 
 /// situations.baseline over the articles out from `start` to `end`.
@@ -690,16 +717,10 @@ pub struct RunResult {
 }
 
 /// One round: store, keep "In the news", regroup, tally.
-pub fn run(conn: &Connection, items: &[FeedItem], itn: &Itn, now: Time) -> Result<(RunResult, Regrouped)> {
+pub fn run(conn: &Connection, items: &[FeedItem], itn: &Itn, now: Time) -> Result<RunResult> {
     let added = store(conn, items)?;
     save_itn(conn, itn, now)?;
-    let regrouped = regroup(conn, now, if itn.items.is_empty() { None } else { Some(itn) })?;
+    let stories = regroup(conn, now, if itn.items.is_empty() { None } else { Some(itn) })?;
     tally(conn, now)?;
-    let result = RunResult {
-        fetched: items.len(),
-        new: added,
-        stories: regrouped.stories.len(),
-        shown: regrouped.stories.iter().filter(|s| s.tier != BACKGROUND).count(),
-    };
-    Ok((result, regrouped))
+    Ok(RunResult { fetched: items.len(), new: added, stories: stories.len(), shown: stories.iter().filter(|s| s.tier != BACKGROUND).count() })
 }

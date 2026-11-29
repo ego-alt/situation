@@ -18,6 +18,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use minijinja::value::{Kwargs, Value as JValue};
 use minijinja::{Environment, State as JState};
+use rusqlite::OptionalExtension;
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 
@@ -31,6 +32,30 @@ struct App {
     db: PathBuf,
     started: Instant,
     versions: Mutex<HashMap<PathBuf, (SystemTime, String)>>,
+    /// the page as last read, with its ETag, by when it was made
+    news: Mutex<Option<News>>,
+}
+
+#[derive(Clone)]
+struct News {
+    made: String,
+    body: Arc<str>,
+    etag: Arc<str>,
+}
+
+/// The page's data and its ETag: read and hashed again only when it's been made again.
+fn news(app: &App, c: &rusqlite::Connection) -> Result<News> {
+    let made: Option<String> = c.query_row("SELECT made FROM pages WHERE id = 1", [], |r| r.get(0)).optional()?;
+    if let (Some(m), Some(n)) = (&made, app.news.lock().unwrap().as_ref())
+        && *m == n.made
+    {
+        return Ok(n.clone());
+    }
+    let body = page::published(c, db::now_utc())?;
+    let made = c.query_row("SELECT made FROM pages WHERE id = 1", [], |r| r.get(0))?;
+    let fresh = News { made, etag: etag(&body).into(), body: body.into() };
+    *app.news.lock().unwrap() = Some(fresh.clone());
+    Ok(fresh)
 }
 
 type Shared = Arc<App>;
@@ -119,15 +144,12 @@ fn request_ctx(headers: &HeaderMap, view_args: Value, query: &str) -> JValue {
     JValue::from(minijinja::value::Serde(json!({"script_root": script_root(headers), "view_args": view_args, "query_string": query})))
 }
 
-fn conn(app: &App) -> Result<rusqlite::Connection> {
-    db::open(&app.db)
-}
 
 struct Failure(anyhow::Error);
 impl IntoResponse for Failure {
     fn into_response(self) -> Response {
         eprintln!("error: {:#}", self.0);
-        (StatusCode::INTERNAL_SERVER_ERROR, axum::Json(json!({"error": "Something went wrong on the server."}))).into_response()
+        error(StatusCode::INTERNAL_SERVER_ERROR, "Something went wrong on the server.")
     }
 }
 impl<E: Into<anyhow::Error>> From<E> for Failure {
@@ -137,10 +159,19 @@ impl<E: Into<anyhow::Error>> From<E> for Failure {
 }
 type Answer = std::result::Result<Response, Failure>;
 
-/// Run blocking work (SQLite, the pipeline) off the async threads.
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
-    tokio::task::spawn_blocking(f).await?
+/// Work on the database (and the pipeline) off the async threads, with that thread's connection.
+async fn query<T: Send + 'static>(app: &App, f: impl FnOnce(&rusqlite::Connection) -> Result<T> + Send + 'static) -> Result<T> {
+    let path = app.db.clone();
+    tokio::task::spawn_blocking(move || db::with(&path, f)).await?
 }
+
+fn error(status: StatusCode, why: impl serde::Serialize) -> Response {
+    (status, axum::Json(json!({"error": why}))).into_response()
+}
+
+/// The woodcut's coast, put in Dispatch's page so it's drawn as the page loads.
+static COAST: std::sync::LazyLock<String> =
+    std::sync::LazyLock::new(|| std::fs::read_to_string(paths::root().join("data/woodcut.json")).unwrap_or_default());
 
 fn etag(body: &str) -> String {
     format!("\"{}\"", hex::encode(Sha1::digest(body.as_bytes())))
@@ -152,34 +183,34 @@ fn html(text: String) -> Response {
 
 async fn index(State(app): State<Shared>, headers: HeaderMap, req: Request) -> Answer {
     let a = app.clone();
-    let news = blocking(move || page::published(&conn(&a)?, db::now_utc())).await?;
-    let tag = etag(&news);
-    let safe = news.replace('<', "\\u003c");
-    let query = req.uri().query().unwrap_or("").to_string();
-    let tmpl = app.templates.get_template("index.html")?;
-    let text = tmpl.render(minijinja::context! {
+    let news = query(&app, move |c| news(&a, c)).await?;
+    let tag = news.etag.to_string();
+    let safe = news.body.replace('<', "\\u003c");
+    let asked = req.uri().query().unwrap_or("").to_string();
+    let text = app.templates.get_template("index.html")?.render(minijinja::context! {
         news => JValue::from_safe_string(safe),
         etag => tag,
-        request => request_ctx(&headers, json!({}), &query),
+        request => request_ctx(&headers, json!({}), &asked),
     })?;
     Ok(html(text))
 }
 
 async fn situation(State(app): State<Shared>, headers: HeaderMap) -> Answer {
-    let news = blocking(move || page::published(&conn(&app)?, db::now_utc())).await?;
-    let tag = etag(&news);
+    let a = app.clone();
+    let news = query(&app, move |c| news(&a, c)).await?;
+    let tag = news.etag.to_string();
     if headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()).is_some_and(|v| v.split(',').any(|t| t.trim() == tag)) {
         return Ok((StatusCode::NOT_MODIFIED, [(header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())]).into_response());
     }
-    Ok(([(header::CONTENT_TYPE, "application/json".to_string()), (header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())], news)
+    Ok(([(header::CONTENT_TYPE, "application/json".to_string()), (header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())], news.body.to_string())
         .into_response())
 }
 
 async fn country_card(State(app): State<Shared>, Path(iso): Path<String>) -> Answer {
-    let card = blocking(move || page::country(&conn(&app)?, &iso.to_uppercase(), db::now_utc())).await?;
+    let card = query(&app, move |c| page::country(c, &iso.to_uppercase(), db::now_utc())).await?;
     Ok(match card {
-        Some(c) => axum::Json(c).into_response(),
-        None => (StatusCode::NOT_FOUND, axum::Json(json!({"error": "no such country"}))).into_response(),
+        Some(card) => axum::Json(card).into_response(),
+        None => error(StatusCode::NOT_FOUND, "no such country"),
     })
 }
 
@@ -192,11 +223,10 @@ fn user(headers: &HeaderMap) -> String {
 }
 
 /// An issue, with its question as you've answered it.
-fn issue_with_forecast(app: &App, edition: Option<String>, user: &str) -> Result<Value> {
-    let c = conn(app)?;
-    let mut data = dispatch::issue(&c, edition.as_deref())?;
+fn issue_with_forecast(c: &rusqlite::Connection, edition: Option<String>, user: &str) -> Result<Value> {
+    let mut data = dispatch::issue(c, edition.as_deref())?;
     let id = data.get("edition").and_then(|e| e.get("id")).and_then(Value::as_str).map(str::to_string);
-    data.insert("forecast".into(), crate::forecast::view(&c, id.as_deref(), user, db::now_utc())?);
+    data.insert("forecast".into(), crate::forecast::view(c, id.as_deref(), user, db::now_utc())?);
     Ok(Value::Object(data))
 }
 
@@ -204,14 +234,12 @@ async fn dispatch_page(State(app): State<Shared>, headers: HeaderMap, edition: O
     let edition = edition.map(|Path(e)| e);
     let view_args = edition.as_ref().map_or(json!({}), |e| json!({"edition": e}));
     let who = user(&headers);
-    let a = app.clone();
-    let issue = blocking(move || issue_with_forecast(&a, edition, &who)).await?;
-    let coast = std::fs::read_to_string(paths::root().join("data/woodcut.json"))?;
-    let query = req.uri().query().unwrap_or("").to_string();
+    let issue = query(&app, move |c| issue_with_forecast(c, edition, &who)).await?;
+    let asked = req.uri().query().unwrap_or("").to_string();
     let text = app.templates.get_template("dispatch.html")?.render(minijinja::context! {
         issue => JValue::from(minijinja::value::Serde(&issue)),
-        coast => JValue::from_safe_string(coast),
-        request => request_ctx(&headers, view_args, &query),
+        coast => JValue::from_safe_string(COAST.clone()),
+        request => request_ctx(&headers, view_args, &asked),
     })?;
     Ok(html(text))
 }
@@ -226,13 +254,12 @@ async fn dispatch_edition(state: State<Shared>, headers: HeaderMap, edition: Pat
 
 async fn dispatch_api(State(app): State<Shared>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Answer {
     let who = user(&headers);
-    let issue = blocking(move || issue_with_forecast(&app, q.get("edition").cloned(), &who)).await?;
+    let issue = query(&app, move |c| issue_with_forecast(c, q.get("edition").cloned(), &who)).await?;
     Ok(axum::Json(issue).into_response())
 }
 
 async fn healthz(State(app): State<Shared>) -> Answer {
-    let a = app.clone();
-    let last = blocking(move || pipeline::last_fetch_ok(&conn(&a)?)).await?;
+    let last = query(&app, pipeline::last_fetch_ok).await?;
     let at = page::iso(last);
     let ran_an_hour = app.started.elapsed().as_secs() as i64 > STALE_SECS;
     if ran_an_hour && last.is_none_or(|l| (db::now_utc() - l).num_seconds() > STALE_SECS) {
@@ -247,7 +274,7 @@ async fn healthz(State(app): State<Shared>) -> Answer {
 
 /// Fetch now instead of waiting for the next round.
 async fn sync(State(app): State<Shared>) -> Answer {
-    let status = blocking(move || crate::job::sync_now(&conn(&app)?)).await?;
+    let status = query(&app, crate::job::sync_now).await?;
     Ok(axum::Json(json!({"status": status})).into_response())
 }
 
@@ -265,24 +292,22 @@ async fn forecast_answer(State(app): State<Shared>, headers: HeaderMap, Path(edi
     };
     let chance = match chance {
         Ok(c) => c,
-        Err(e) => return Ok((StatusCode::BAD_REQUEST, axum::Json(json!({"error": e}))).into_response()),
+        Err(e) => return Ok(error(StatusCode::BAD_REQUEST, e)),
     };
-    let result = blocking(move || {
-        let c = conn(&app)?;
+    let result = query(&app, move |c| {
         let now = db::now_utc();
-        Ok(match crate::forecast::answer(&c, &edition, &who, chance, now) {
-            Ok(()) => Ok(crate::forecast::view(&c, Some(&edition), &who, now)?),
+        Ok(match crate::forecast::answer(c, &edition, &who, chance, now) {
+            Ok(()) => Ok(crate::forecast::view(c, Some(&edition), &who, now)?),
             Err(e) => Err(e),
         })
     })
     .await?;
     Ok(match result {
         Ok(view) => axum::Json(view).into_response(),
-        Err(crate::forecast::Answer::Refused(why)) => (StatusCode::BAD_REQUEST, axum::Json(json!({"error": why}))).into_response(),
+        Err(crate::forecast::Answer::Refused(why)) => error(StatusCode::BAD_REQUEST, why),
         Err(crate::forecast::Answer::Unreachable(e)) => {
             eprintln!("forecast answer: {e:#}");
-            (StatusCode::BAD_GATEWAY, axum::Json(json!({"error": "Couldn’t reach Polymarket for the crowd’s odds. Try again in a minute."})))
-                .into_response()
+            error(StatusCode::BAD_GATEWAY, "Couldn’t reach Polymarket for the crowd’s odds. Try again in a minute.")
         }
     })
 }
@@ -295,33 +320,31 @@ fn label_data(c: &rusqlite::Connection) -> Result<Value> {
 }
 
 async fn label_page(State(app): State<Shared>, headers: HeaderMap, req: Request) -> Answer {
-    let a = app.clone();
-    let label = blocking(move || label_data(&conn(&a)?)).await?;
-    let query = req.uri().query().unwrap_or("").to_string();
+    let label = query(&app, label_data).await?;
+    let asked = req.uri().query().unwrap_or("").to_string();
     let text = app.templates.get_template("label.html")?.render(minijinja::context! {
         label => JValue::from(minijinja::value::Serde(&label)),
-        request => request_ctx(&headers, json!({}), &query),
+        request => request_ctx(&headers, json!({}), &asked),
     })?;
     Ok(html(text))
 }
 
 async fn label_next(State(app): State<Shared>) -> Answer {
-    Ok(axum::Json(blocking(move || label_data(&conn(&app)?)).await?).into_response())
+    Ok(axum::Json(query(&app, label_data).await?).into_response())
 }
 
 async fn label_answer(State(app): State<Shared>, body: axum::body::Bytes) -> Answer {
     let sent: Value = serde_json::from_slice(&body).ok().filter(Value::is_object).unwrap_or(json!({}));
-    let result = blocking(move || {
-        let c = conn(&app)?;
-        Ok(match crate::labels::record(&c, &sent, db::now_utc()) {
-            Ok(()) => Ok(label_data(&c)?),
+    let result = query(&app, move |c| {
+        Ok(match crate::labels::record(c, &sent, db::now_utc()) {
+            Ok(()) => Ok(label_data(c)?),
             Err(why) => Err(why),
         })
     })
     .await?;
     Ok(match result {
         Ok(v) => axum::Json(v).into_response(),
-        Err(why) => (StatusCode::BAD_REQUEST, axum::Json(json!({"error": why}))).into_response(),
+        Err(why) => error(StatusCode::BAD_REQUEST, why),
     })
 }
 
@@ -388,7 +411,7 @@ pub fn serve(port: u16) -> Result<()> {
     let app = Arc::new_cyclic(|weak: &std::sync::Weak<App>| {
         let mut templates = templates().expect("templates");
         add_url_for(&mut templates, weak.clone());
-        App { templates, db: db_path, started: Instant::now(), versions: Mutex::new(HashMap::new()) }
+        App { templates, db: db_path, started: Instant::now(), versions: Mutex::new(HashMap::new()), news: Mutex::new(None) }
     });
     db::open(&app.db)?; // the schema, for a new database
     if std::env::var("FETCH_LOOP").map_or(true, |v| v == "1") {
