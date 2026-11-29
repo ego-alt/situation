@@ -14,6 +14,10 @@ sys.path.insert(0, str(ROOT))
 import journals  # noqa: E402
 
 OUT = ROOT / "rust" / "src" / "journals.rs"
+TEXT = "&'static str"
+FIELDS = [("key", TEXT), ("name", TEXT), ("issn", TEXT), ("scope", TEXT), ("commentary", TEXT), ("rank", "i64"),
+          ("subject_feeds", "&'static [&'static str]"), ("cover_page", TEXT), ("commentary_page_type", TEXT),
+          ("commentary_title", TEXT)]
 
 
 def lit(s: str) -> str:
@@ -26,24 +30,25 @@ def main():
         "//! tools/build_journals_rs.py: change journals.py, then run it again.",
         "",
         "pub struct Journal {",
-        *(f"    pub {name}: {kind}," for name, kind in [
-            ("key", "&'static str"), ("name", "&'static str"), ("issn", "&'static str"), ("scope", "&'static str"),
-            ("commentary", "&'static str"), ("rank", "i64"), ("subject_feeds", "&'static [&'static str]"),
-            ("cover_page", "&'static str"), ("commentary_page_type", "&'static str"), ("commentary_title", "&'static str")]),
+        *(f"    pub {name}: {kind}," for name, kind in FIELDS),
         "}",
         "",
         "pub static JOURNALS: &[Journal] = &[",
     ]
     for j in journals.JOURNALS:
         feeds = ", ".join(lit(f) for f in j.subject_feeds)
-        lines.append(f"    Journal {{ key: {lit(j.key)}, name: {lit(j.name)}, issn: {lit(j.issn)}, scope: {lit(j.scope)}, "
-                     f"commentary: {lit(j.commentary)}, rank: {j.rank}, subject_feeds: &[{feeds}], cover_page: {lit(j.cover_page)}, "
-                     f"commentary_page_type: {lit(j.commentary_page_type)}, commentary_title: {lit(j.commentary_title)} }},")
-    lines += ["];", "", "pub fn by_key(key: &str) -> Option<&'static Journal> {", "    JOURNALS.iter().find(|j| j.key == key)", "}", "",
+        values = {"key": lit(j.key), "name": lit(j.name), "issn": lit(j.issn), "scope": lit(j.scope),
+                  "commentary": lit(j.commentary), "rank": str(j.rank), "subject_feeds": f"&[{feeds}]",
+                  "cover_page": lit(j.cover_page), "commentary_page_type": lit(j.commentary_page_type),
+                  "commentary_title": lit(j.commentary_title)}
+        lines.append("    Journal { " + ", ".join(f"{k}: {v}" for k, v in values.items()) + " },")
+    lines += ["];", "", "pub fn by_key(key: &str) -> Option<&'static Journal> {",
+              "    JOURNALS.iter().find(|j| j.key == key)", "}", "",
               "/// What the paper is about, each field's words as one pattern (case-insensitive).",
               "pub static FIELDS: &[(&str, &str)] = &["]
     lines += [f"    ({lit(k)}, {lit(r.pattern)})," for k, r in journals.FIELDS.items()]
-    lines += ["];", "", "/// What it leaves out, whatever else a paper is about.", f"pub const LEFT_OUT: &str = {lit(journals.LEFT_OUT.pattern)};"]
+    lines += ["];", "", "/// What it leaves out, whatever else a paper is about.",
+              f"pub const LEFT_OUT: &str = {lit(journals.LEFT_OUT.pattern)};"]
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"{OUT}: {len(journals.JOURNALS)} journals")
 

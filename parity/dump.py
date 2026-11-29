@@ -135,7 +135,8 @@ def main():
         ref = dump_db(args.db, datetime.fromisoformat(args.now), args.models)
         args.out.write_text(json.dumps(ref, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
         running = sum(s["running"] for s in ref["stories"])
-        print(f"{args.out}: {len(ref['stories'])} stories ({running} running), {len(ref['page']['stories'])} on the page")
+        shown = len(ref["page"]["stories"])
+        print(f"{args.out}: {len(ref['stories'])} stories ({running} running), {shown} on the page")
         return
     out = args.out / ("models" if args.models else "rules")
     out.mkdir(parents=True, exist_ok=True)
