@@ -13,6 +13,7 @@ flate2 = "1.1.11"
 hex = "0.4.3"
 htmlize = { version = "1.1.0", features = ["unescape"] }
 indexmap = { version = "2.14.2", features = ["serde"] }
+libc = "0.2.191"
 memmap2 = "0.9.12"
 minijinja = { version = "3.1.0", features = ["serde", "json", "preserve_order"] }
 regex = "1.13.2"
@@ -23,5 +24,6 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order", "float_roundtrip"] }
 sha1 = "0.11.0"
 sha2 = "0.11.2"
-tokenizers = { version = "0.23.2", default-features = false, features = ["fancy-regex"] }
 tokio = { version = "1.54.1", features = ["full"] }
+unicode-normalization = "0.1.26"
+unicode_categories = "0.1.1"

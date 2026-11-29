@@ -5,17 +5,16 @@
 use std::sync::LazyLock;
 
 use memmap2::Mmap;
-use tokenizers::Tokenizer;
 
 use crate::paths;
+use crate::wordpiece::WordPiece;
 
 pub struct Model {
-    tokenizer: Tokenizer,
+    tokenizer: WordPiece,
     map: Mmap,
     start: usize,
     rows: usize,
     pub dim: usize,
-    unk: Option<u32>,
 }
 
 static MODEL: LazyLock<Option<Model>> = LazyLock::new(|| {
@@ -23,7 +22,7 @@ static MODEL: LazyLock<Option<Model>> = LazyLock::new(|| {
         return None;
     }
     let dir = paths::embed();
-    let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json")).ok()?;
+    let tokenizer = WordPiece::load(&dir.join("tokenizer.json"))?;
     let file = std::fs::File::open(dir.join("model.safetensors")).ok()?;
     // SAFETY: the model file is read-only and not changed while the app runs.
     let map = unsafe { Mmap::map(&file) }.ok()?;
@@ -35,8 +34,7 @@ static MODEL: LazyLock<Option<Model>> = LazyLock::new(|| {
     }
     let shape: Vec<usize> = info["shape"].as_array()?.iter().filter_map(|v| v.as_u64().map(|n| n as usize)).collect();
     let offset = info["data_offsets"][0].as_u64()? as usize;
-    let unk = tokenizer.token_to_id("[UNK]");
-    Some(Model { tokenizer, map, start: 8 + size + offset, rows: shape[0], dim: shape[1], unk })
+    Some(Model { tokenizer, map, start: 8 + size + offset, rows: shape[0], dim: shape[1] })
 });
 
 pub fn available() -> bool {
@@ -56,13 +54,13 @@ impl Model {
 /// by their count, then divided by the f32 norm.
 pub fn encode(texts: &[String]) -> Option<Vec<Vec<f32>>> {
     let model = MODEL.as_ref()?;
-    let encodings = model.tokenizer.encode_batch(texts.to_vec(), false).ok()?;
+    let unk = model.tokenizer.unk();
     Some(
-        encodings
+        texts
             .iter()
-            .map(|enc| {
+            .map(|text| {
                 let ids: Vec<usize> =
-                    enc.get_ids().iter().filter(|&&i| Some(i) != model.unk).map(|&i| i as usize).filter(|&i| i < model.rows).collect();
+                    model.tokenizer.ids(text).into_iter().filter(|&i| i != unk).map(|i| i as usize).filter(|&i| i < model.rows).collect();
                 let mut v = vec![0f32; model.dim];
                 if !ids.is_empty() {
                     for &i in &ids {

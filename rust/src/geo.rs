@@ -2,6 +2,7 @@
 //! capitals, big cities, leaders) in headlines and summaries, the cities and regions
 //! inside them (the gazetteer), time zones and country cards.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
@@ -245,17 +246,58 @@ const JOINERS: &[&str] = &["de", "da", "do", "del", "la", "le", "el", "al", "of"
 const BIG_CITY: f64 = 1_000_000.0;
 const REGION_WORDS: &[&str] = &["region", "oblast", "province", "state", "county", "prefecture", "governorate", "department"];
 
-/// One place a name can be: (iso, lat, lon, population, kind).
-pub type Option_ = (String, f64, f64, f64, String);
+/// One place a name can be.
+pub struct Option_ {
+    pub iso: &'static str,
+    pub lat: f64,
+    pub lon: f64,
+    pub population: f64,
+    pub kind: &'static str,
+}
 
-pub static GAZETTEER: LazyLock<HashMap<String, Vec<Option_>>> = LazyLock::new(|| {
-    let rows: Vec<(String, String, f64, f64, f64, String)> =
-        serde_json::from_str(include_str!("../../data/gazetteer.json")).expect("gazetteer.json");
-    let mut names: HashMap<String, Vec<Option_>> = HashMap::new();
-    for (name, iso, lat, lon, pop, kind) in rows {
-        names.entry(name).or_default().push((iso, lat, lon, pop, kind));
+/// GeoNames' cities and regions by name (data/gazetteer.json, 50,000 rows): each name's
+/// places side by side in one array, in the file's order, the names and codes borrowed
+/// from the file built into the binary. About 4 MB, where a map of owned rows took 22.
+pub struct Gazetteer {
+    places: Vec<Option_>,
+    names: HashMap<&'static str, (u32, u32)>,
+}
+
+impl Gazetteer {
+    pub fn get(&self, name: &str) -> Option<&[Option_]> {
+        self.names.get(name).map(|&(at, n)| &self.places[at as usize..(at + n) as usize])
     }
-    names
+    pub fn contains(&self, name: &str) -> bool {
+        self.names.contains_key(name)
+    }
+}
+
+#[derive(Deserialize)]
+struct Row<'a>(#[serde(borrow)] Cow<'a, str>, #[serde(borrow)] Cow<'a, str>, f64, f64, f64, #[serde(borrow)] Cow<'a, str>);
+
+/// A string that lives as long as the program: borrowed from the file, or kept for good.
+fn forever(s: Cow<'static, str>) -> &'static str {
+    match s {
+        Cow::Borrowed(b) => b,
+        Cow::Owned(o) => Box::leak(o.into_boxed_str()),
+    }
+}
+
+pub static GAZETTEER: LazyLock<Gazetteer> = LazyLock::new(|| {
+    let mut rows: Vec<Row<'static>> = serde_json::from_str(include_str!("../../data/gazetteer.json")).expect("gazetteer.json");
+    let mut codes: HashMap<Cow<'static, str>, &'static str> = HashMap::new();
+    let mut code = |c: Cow<'static, str>| *codes.entry(c.clone()).or_insert_with(|| forever(c));
+    // grouped by name; a stable sort keeps each name's places in file order
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut places = Vec::with_capacity(rows.len());
+    let mut names = HashMap::with_capacity(rows.len());
+    for Row(name, iso, lat, lon, population, kind) in rows {
+        let at = places.len() as u32;
+        places.push(Option_ { iso: code(iso), lat, lon, population, kind: code(kind) });
+        let e = names.entry(forever(name)).or_insert((at, 0));
+        e.1 += 1;
+    }
+    Gazetteer { places, names }
 });
 
 static RUN: LazyLock<Regex> = LazyLock::new(|| {
@@ -285,10 +327,10 @@ fn phrases(text: &str) -> Vec<(String, String)> {
             after = words.pop().unwrap().to_lowercase();
         }
         let mut phrase = words.join(" ");
-        if (words[0] == "St" || words[0] == "Ste") && !names.contains_key(&phrase) {
+        if (words[0] == "St" || words[0] == "Ste") && !names.contains(&phrase) {
             phrase = phrase.replacen("St ", "Saint ", 1).replacen("Ste ", "Sainte ", 1);
         }
-        if names.contains_key(&phrase) {
+        if names.contains(&phrase) {
             out.push((phrase, after));
         }
     }
@@ -310,23 +352,22 @@ pub fn spots(text: &str) -> Vec<Spot> {
         if ACTOR_WORDS.contains(&phrase.as_str()) || (lookup.contains_key(&phrase) && !CAPITAL_NAMES.contains(&phrase)) {
             continue;
         }
-        let options = &names[&phrase];
-        let here: Vec<usize> = (0..options.len()).filter(|&i| named.contains(&options[i].0)).collect();
+        let options = names.get(&phrase).unwrap();
+        let here: Vec<usize> = (0..options.len()).filter(|&i| named.contains(options[i].iso)).collect();
         let best = if !here.is_empty() {
             let prefer = if REGION_WORDS.contains(&after.as_str()) { "region" } else { "city" };
-            py::max_by(here, |&i| (options[i].4 == prefer, options[i].3)).unwrap()
+            py::max_by(here, |&i| (options[i].kind == prefer, options[i].population)).unwrap()
         } else {
-            let best = py::max_by(0..options.len(), |&i| options[i].3).unwrap();
-            let mut rivals: Vec<f64> = (0..options.len()).filter(|&i| i != best).map(|i| options[i].3).collect();
-            rivals.sort_by(|a, b| b.partial_cmp(a).unwrap());
-            if options[best].3 < BIG_CITY || rivals.first().is_some_and(|r| r * 5.0 > options[best].3) {
+            let best = py::max_by(0..options.len(), |&i| options[i].population).unwrap();
+            let rival = (0..options.len()).filter(|&i| i != best).map(|i| options[i].population).fold(None, |m: Option<f64>, p| Some(m.map_or(p, |m| m.max(p))));
+            if options[best].population < BIG_CITY || rival.is_some_and(|r| r * 5.0 > options[best].population) {
                 continue;
             }
             best
         };
         let o = &options[best];
-        if seen.insert((phrase.clone(), o.0.clone())) {
-            found.push(Spot { name: phrase, iso: o.0.clone(), kind: o.4.clone(), lat: o.1, lon: o.2 });
+        if seen.insert((phrase.clone(), o.iso)) {
+            found.push(Spot { name: phrase, iso: o.iso.to_string(), kind: o.kind.to_string(), lat: o.lat, lon: o.lon });
         }
     }
     found
@@ -340,14 +381,14 @@ pub fn surnames<'a>(texts: impl IntoIterator<Item = &'a str>) -> HashSet<String>
         for m in RUN.find_iter(text) {
             let words: Vec<&str> = py::split(m.as_str()).into_iter().map(clean_word).collect();
             let last = words[words.len() - 1];
-            if words.len() < 2 || names.contains_key(&words.join(" ")) || !names.contains_key(last) {
+            if words.len() < 2 || names.contains(&words.join(" ")) || !names.contains(last) {
                 continue;
             }
             if words.iter().any(|w| JOINERS.contains(&w.to_lowercase().as_str())) {
                 continue;
             }
-            let options = &names[last];
-            if options.iter().all(|o| o.4 == "city") && options.iter().map(|o| o.3).fold(f64::MIN, f64::max) < BIG_CITY {
+            let options = names.get(last).unwrap();
+            if options.iter().all(|o| o.kind == "city") && options.iter().map(|o| o.population).fold(f64::MIN, f64::max) < BIG_CITY {
                 found.insert(last.to_string());
             }
         }
@@ -367,8 +408,15 @@ fn dms(text: &str, degrees: usize) -> f64 {
     sign * (p(whole) + p(minutes) / 60.0 + p(seconds) / 3600.0)
 }
 
-static ZONES: LazyLock<HashMap<String, Vec<(f64, f64, String)>>> = LazyLock::new(|| {
-    let mut zones: HashMap<String, Vec<(f64, f64, String)>> = HashMap::new();
+/// A time zone's principal place (tzdata's zone1970.tab).
+struct Zone {
+    lat: f64,
+    lon: f64,
+    name: String,
+}
+
+static ZONES: LazyLock<HashMap<String, Vec<Zone>>> = LazyLock::new(|| {
+    let mut zones: HashMap<String, Vec<Zone>> = HashMap::new();
     let coords = Regex::new(r"^([+-]\d+)([+-]\d+)").unwrap();
     for line in include_str!("../data/zone1970.tab").lines() {
         if line.starts_with('#') || py::strip(line).is_empty() {
@@ -378,7 +426,7 @@ static ZONES: LazyLock<HashMap<String, Vec<(f64, f64, String)>>> = LazyLock::new
         let m = coords.captures(parts[1]).unwrap();
         let (lat, lon) = (dms(&m[1], 2), dms(&m[2], 3));
         for code in parts[0].split(',') {
-            zones.entry(code.to_string()).or_default().push((lat, lon, parts[2].to_string()));
+            zones.entry(code.to_string()).or_default().push(Zone { lat, lon, name: parts[2].to_string() });
         }
     }
     zones
@@ -390,7 +438,7 @@ pub fn timezone(iso: Option<&str>, at: Option<(f64, f64)>) -> Option<String> {
     let iso = iso.unwrap_or("");
     let options = ZONES.get(iso)?;
     if options.len() == 1 {
-        return Some(options[0].2.clone());
+        return Some(options[0].name.clone());
     }
     let (lat, lon) = match at {
         Some(p) => p,
@@ -401,8 +449,8 @@ pub fn timezone(iso: Option<&str>, at: Option<(f64, f64)>) -> Option<String> {
             capital_at(iso)
         }
     };
-    let distance = |z: &(f64, f64, String)| {
-        (z.0 - lat).powf(2.0) + ((z.1 - lon) * lat.to_radians().cos()).powf(2.0)
+    let distance = |z: &Zone| {
+        (z.lat - lat).powf(2.0) + ((z.lon - lon) * lat.to_radians().cos()).powf(2.0)
     };
     // min(): the first of the nearest
     let mut best = &options[0];
@@ -411,14 +459,14 @@ pub fn timezone(iso: Option<&str>, at: Option<(f64, f64)>) -> Option<String> {
             best = z;
         }
     }
-    Some(best.2.clone())
+    Some(best.name.clone())
 }
 
 fn capital_at(iso: &str) -> (f64, f64) {
     for capital in alternates(get(CAPITALS, iso)) {
-        for (c_iso, lat, lon, _, kind) in GAZETTEER.get(&capital).map(Vec::as_slice).unwrap_or(&[]) {
-            if c_iso == iso && kind == "city" {
-                return (*lat, *lon);
+        for o in GAZETTEER.get(&capital).unwrap_or(&[]) {
+            if o.iso == iso && o.kind == "city" {
+                return (o.lat, o.lon);
             }
         }
     }
