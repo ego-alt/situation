@@ -8,3 +8,4 @@ images
 .ruff_cache
 .env
 models
+rust/target

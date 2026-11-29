@@ -1,0 +1,21 @@
+[package]
+name = "situation"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+axum = "0.8"
+chrono = { version = "0.4.45", features = ["serde"] }
+hex = "0.4.3"
+htmlize = { version = "1.1.0", features = ["unescape"] }
+indexmap = { version = "2.14.2", features = ["serde"] }
+memmap2 = "0.9.12"
+minijinja = { version = "3.1.0", features = ["serde", "json", "preserve_order"] }
+regex = "1.13.2"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["preserve_order", "float_roundtrip"] }
+sha1 = "0.11.0"
+tokenizers = { version = "0.23.2", default-features = false, features = ["fancy-regex"] }
+tokio = { version = "1.54.1", features = ["full"] }
