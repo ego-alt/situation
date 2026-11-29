@@ -38,7 +38,7 @@ The rest of the 350 MB on the Pi is fetching, Dispatch, the forecast and caches 
 | SQLAlchemy | rusqlite, on the existing schema |
 | feedparser | a small reader of its own (`feed.rs`), with feedparser's rules where Situation leans on them |
 | requests | reqwest with rustls (ring, so no C toolchain or cmake for the Pi) |
-| tokenizers + potion-base-8M | the tokenizers crate (Rust already) + safetensors |
+| tokenizers + potion-base-8M | `wordpiece.rs`, uncased BERT written out (the same pieces as the tokenizers library for all 24,979 articles and a set of awkward strings), + the safetensors file mapped |
 | numpy | plain vector maths (norms, dot products) |
 | scipy `linkage`/`fcluster` (`cluster.py`) | kodama, or a small average-linkage |
 | `holidays` (Hong Kong, lunar dates) | `data/holidays-hk.json`, written by `tools/build_holidays.py` (to 2038; `situation check` says when it runs short) |
@@ -86,11 +86,26 @@ The thresholds sit on exact numbers, so the port copies CPython 3.11 where it ma
 
 Not ported: grouping by meaning (`cluster.by_meaning`, switched on by `instance/models/meaning.json`), which isn't deployed; with that file present the port says so and keeps to the rules.
 
-## Memory so far
+## Memory and speed
 
-On the Mac: the Rust server serving pages holds 11.5 MB (the Python one, serving the same database, 98 MB before any regrouping); a full regrouping and publish on the live database peaks at 94 MB, the 30 MB embedding model mapped in included (Python: 202 MB), in 2 s (Python: 8 s).
+On the Mac, after the cleanup (`situation memory` shows where it goes, part by part):
 
-A whole round of the loop (the news, then Dispatch, then the forecast) peaked at 395 MB at first: Polymarket's event pages come to about 100 MB of JSON, and the port held every event whole. Read as only the fields the choosing looks at, and each event judged as its page comes in, the forecast alone peaks at 58 MB, the news at 74 MB, Dispatch at 51 MB; a whole round in one process at 134 MB, and the server holds 107 MB after one (the allocator keeps the round's peak; Python's worker holds 350 MB on the Pi). mimalloc did worse here (157 MB, 133 MB after). The Pi's own numbers are phase 5's: glibc's malloc_trim after a round may bring it down further.
+| | Rust | Python |
+|---|---|---|
+| serving pages, before any round | 12 MB | 98 MB |
+| one regrouping and the page, live database | peak 63 MB, 1.4 s | peak 202 MB, 8 s |
+| a whole round of the loop (news, Dispatch, forecast) | 5 s | |
+| the server after a round | 54 MB of its own; 96 MB counting the embedding file's pages | 350 MB on the Pi |
+
+What it keeps: the fortnight's word counts, a day each (7 MB, as Python's `_days`), the gazetteer (about 4 MB: one array of places, the names and codes borrowed from the file built into the binary), the countries and their pattern (3 MB), the tokenizer's vocabulary, the last page and its ETag, SQLite's page caches. The embedding file is mapped, not read: scoring a round's articles touches most of its 30 MB, but those are clean file pages the system takes back when it needs them.
+
+What made the difference:
+- Polymarket's event pages come to about 100 MB of JSON a round: each event is read as only the fields the choosing looks at and judged as its page comes in (a whole round peaked at 395 MB before; the forecast alone now at 58).
+- The tokenizers library took 16 MB to load a 680 KB vocabulary; the tokenizer written out takes 5. With it went 49 of the 274 crates the port built.
+- The gazetteer as a map of owned rows took 22 MB.
+- The fortnight's word counts are worked out once an hour, each whole day once, as Python does; the port counted all fourteen days every round.
+- The server keeps one SQLite connection per worker thread (it opened one per request and ran the schema each time), reads the page again only when it's been made again, and on Linux hands a round's peak back to the system (`malloc_trim`). The feeds are read by a pool of eight, as Python's are, not in batches of eight.
+- mimalloc did worse than the system allocator (157 MB at peak, 133 MB after a round).
 
 ## Running it
 
