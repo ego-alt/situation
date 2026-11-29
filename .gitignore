@@ -5,5 +5,5 @@ instance/
 .ruff_cache/
 *.db
 .env
-models/
+/models/
 rust/target/
