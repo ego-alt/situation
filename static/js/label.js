@@ -39,7 +39,7 @@
         window.scrollTo({ top: 0 });
     }
 
-    /** A question and the counts: the page's own (app.py puts them in), or the server's after an answer or a skip. */
+    /** A question and the counts: the page's own (the server puts them in), or the server's after an answer or a skip. */
     function show(body) {
         showCounts(body.counts);
         render(body.question);

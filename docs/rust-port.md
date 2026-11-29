@@ -1,6 +1,6 @@
 # The Rust port
 
-Situation rewritten in Rust, to the same behaviour, for the Pi's memory. Work happens on the `rust` branch; `main` keeps deploying the Python app until the cutover.
+Situation rewritten in Rust, to the same behaviour, for the Pi's memory. Done: the port has served the Pi since 29 Nov 2026, and the Python app's serving half is gone. What's left in Python is the offline toolkit (the training, the evaluations, the ground truth and the data builders), whose engine modules are kept in step with `rust/src/`.
 
 ## Why
 
@@ -27,7 +27,7 @@ The rest of the 350 MB on the Pi is fetching, Dispatch, the forecast and caches 
 - The home-stack contract: port 8000, `/healthz`, `instance/` as the data folder, uid 10001, `homestack.toml`.
 - The database: the same `situation.db` and schema, so there's no migration and the Python tools keep working on it.
 - `static/` (JS, CSS, map, fonts) and, near enough, `templates/` (minijinja reads Jinja).
-- `tools/` and `evaluation/` stay in Python: they run offline against the same database.
+- `tools/` and `evaluation/` stay in Python: they run offline against a copy of the same database, and lean on scikit-learn, numpy and the Claude SDK, so there's nothing to gain in porting them. `flask train`, `evaluate` and `dropped` became `tools/train.py`, checked to print the same reports and fit the same models on the Pi's labels.
 
 ## How it maps
 
@@ -43,15 +43,15 @@ The rest of the 350 MB on the Pi is fetching, Dispatch, the forecast and caches 
 | scipy `linkage`/`fcluster` (`cluster.py`) | kodama, or a small average-linkage |
 | `holidays` (Hong Kong, lunar dates) | `data/holidays-hk.json`, written by `tools/build_holidays.py` (to 2038; `situation check` says when it runs short) |
 | `random.Random` (Dispatch's rotation) | CPython's Mersenne Twister and its str seeding (`pyrandom.rs`) |
-| `journals.py`'s word patterns | `rust/src/journals.rs`, written by `tools/build_journals_rs.py` |
+| `journals.py`'s word patterns | `rust/src/journals.rs`, written once from it and edited there now |
 | `re` | regex, and fancy-regex for the patterns with lookarounds (the journals' fields, `clean`'s reference numbers) |
 | tzdata | chrono + chrono-tz |
 
 ## Parity
 
-Python is the reference. `parity/dump.py` runs the Python pipeline on the three test snapshots (18–20 Oct 2026), as the tests do, and writes every stage's result to `parity/reference/`: for each article whether it's news, its formats, cleaned title, headline check, country mentions and spots; every story (keyed by its articles' URLs) with its headline, tier, score, counts, place and map position; and the published page JSON. Twice: `rules/` with the hand rules, `models/` with production's learned news model (`parity/models/news.json`).
+Python was the reference. `parity/dump.py` ran the Python pipeline on the three test snapshots (18–20 Oct 2026), as the tests do, and wrote every stage's result to `parity/reference/`: for each article whether it's news, its formats, cleaned title, headline check, country mentions and spots; every story (keyed by its articles' URLs) with its headline, tier, score, counts, place and map position; and the published page JSON. Twice: `rules/` with the hand rules, `models/` with production's learned news model (`parity/models/news.json`).
 
-The references are deterministic: the same under different `PYTHONHASHSEED`s, so set order never leaks into the output. Each Rust stage must match its part exactly, with floats to six places.
+The references are deterministic: the same under different `PYTHONHASHSEED`s, so set order never leaks into the output. Each Rust stage must match its part exactly, with floats to six places. They're frozen now, the port's regression tests (`rust/tests/parity.rs`); a deliberate change to the pipeline means writing them again from `situation parity`. The scripts that made them and the tape harness below (`parity/dump.py`, `parity/live.py`, `parity/compare.py`, `situation parity-db`, `parity-live`) went with the Python app; they're in the history at 695309b.
 
 ## Phases
 
@@ -68,9 +68,7 @@ The references are deterministic: the same under different `PYTHONHASHSEED`s, so
    - 29 Nov, 09:23 UTC, the papers and signals wiped as well, so everything is read afresh: 180 answers, among them 66 publisher pages, Crossref, Elsevier's figure checks and the cover story; all tables identical again (224 papers stored, 6 figures, 27 commentaries tied to their papers, 4 signals).
 
    And by hand, both servers on the same database with the tape answering for Polymarket: a forecast answer (and six bad ones) give the same responses and the same guesses; Dispatch's page after answering is the same byte for byte; the label questions the port asks are among Python's, story for story. The port's own loop on the tape made the issue up and asked its question; one live round reached all 19 feeds.
-5. **Shadow run, then cutover**: a week beside production on a copy of the database, live feeds, not serving; compare its page and Dispatch with production's; then one deploy. Rolling back is reverting that commit.
-
-Python's features are frozen while the port runs, so nothing has to be written twice.
+5. **Cutover** (done, 29 Nov 2026): deployed straight after the tape rounds, without the week's shadow run; the Pi's deploy timer rolls back a release that fails its health check. Then the Python app's serving half was deleted (Flask, the fetchers, Dispatch, the forecast, the page and their tests).
 
 ## Matching Python, where it took care
 
@@ -115,18 +113,7 @@ From the repo root (the binary finds `static/`, `templates/` and `data/` there):
 cargo build --release --manifest-path rust/Cargo.toml
 ./rust/target/release/situation serve --port 8000        # instance/situation.db, or SITUATION_INSTANCE=<folder>
 ./rust/target/release/situation check                    # the embedding model and the learned models it found
-./rust/target/release/situation parity tests/fixtures/snapshot-2026-10-18.json --out out.json
-uv run python parity/compare.py parity/reference/rules/2026-10-18.json out.json
-cargo test --release --manifest-path rust/Cargo.toml     # the parity tests
 ./rust/target/release/situation fetch                    # a round of the news now (also dispatch, forecast)
-```
-
-A round on tape (it reads the live sites once, for a few minutes):
-
-```sh
-uv run python parity/live.py prepare <copy of situation.db> work --now "$(date -u +%Y-%m-%dT%H:%M:%S+00:00)" [--wipe papers,signals]
-uv run python parity/live.py record work --out work/record.json
-uv run python parity/live.py replay work --out work/replay.json    # the reference (and the same as record.json)
-./rust/target/release/situation parity-live work
-uv run python parity/live.py dump work/rust.db --out work/rust.json   # then compare the two JSON files table by table
+./rust/target/release/situation parity tests/fixtures/snapshot-2026-10-18.json --out out.json   # one snapshot, as parity/reference/ holds them
+cargo test --release --manifest-path rust/Cargo.toml     # the parity tests
 ```

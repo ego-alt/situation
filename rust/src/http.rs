@@ -1,6 +1,5 @@
 //! How Situation asks for everything it reads (sources.get): one user agent, a timeout, an
-//! error for an error status. Live, or from a tape that parity/live.py recorded
-//! (SITUATION_TAPE=<folder>): each request is named there as `key` names it.
+//! error for an error status.
 //!
 //! Errors carry the name the Python app gives them (requests' exception classes, KeyError
 //! and the like), since that's what it writes into source_status.
@@ -59,20 +58,6 @@ impl Response {
     }
 }
 
-/// A request's name on the tape (parity/live.py's key): its method, its address decoded,
-/// its parameters sorted.
-pub fn key(method: &str, url: &Url) -> String {
-    let mut pairs: Vec<String> = url.query_pairs().map(|(k, v)| format!("{k}={v}")).collect();
-    pairs.sort();
-    let path = unquote(url.path());
-    let host = url.host_str().unwrap_or("").to_lowercase();
-    let netloc = match url.port() {
-        Some(p) => format!("{host}:{p}"),
-        None => host,
-    };
-    format!("{method} {}://{netloc}{path}?{}", url.scheme(), pairs.join("&"))
-}
-
 /// urllib's unquote: %XX escapes decoded, as UTF-8 (a bad sequence replaced).
 pub fn unquote(s: &str) -> String {
     let b = s.as_bytes();
@@ -105,27 +90,6 @@ pub fn url_with(url: &str, params: &[(&str, String)]) -> Result<Url, Failure> {
     Ok(u)
 }
 
-struct Tape {
-    folder: std::path::PathBuf,
-    index: HashMap<String, Value>,
-}
-
-static TAPE: LazyLock<Option<Tape>> = LazyLock::new(|| {
-    let folder = std::path::PathBuf::from(std::env::var_os("SITUATION_TAPE")?);
-    let index = serde_json::from_str(&std::fs::read_to_string(folder.join("index.json")).ok()?).ok()?;
-    Some(Tape { folder, index })
-});
-
-fn from_tape(tape: &Tape, k: &str) -> Result<Response, Failure> {
-    let Some(entry) = tape.index.get(k) else { return Err(fail("ConnectionError", format!("not on the tape: {k}"))) };
-    if let Some(err) = entry["error"].as_str() {
-        let name: &'static str = Box::leak(err.to_string().into_boxed_str());
-        return Err(fail(name, "recorded"));
-    }
-    let body = std::fs::read(tape.folder.join(entry["file"].as_str().unwrap_or(""))).map_err(|e| fail("ConnectionError", e.to_string()))?;
-    Ok(Response { status: entry["status"].as_u64().unwrap_or(200) as u16, content_type: entry["type"].as_str().map(str::to_string), body })
-}
-
 fn client(timeout: u64, follow: bool) -> reqwest::blocking::Client {
     // ring, not aws-lc: no C toolchain or cmake to build it for the Pi
     let _ = rustls::crypto::ring::default_provider().install_default();
@@ -140,9 +104,6 @@ fn client(timeout: u64, follow: bool) -> reqwest::blocking::Client {
 static CLIENTS: LazyLock<std::sync::Mutex<HashMap<(u64, bool), reqwest::blocking::Client>>> = LazyLock::new(Default::default);
 
 fn send(method: &str, url: &Url, timeout: u64) -> Result<Response, Failure> {
-    if let Some(tape) = TAPE.as_ref() {
-        return from_tape(tape, &key(method, url));
-    }
     let follow = method == "GET";
     let c = CLIENTS.lock().unwrap().entry((timeout, follow)).or_insert_with(|| client(timeout, follow)).clone();
     let req = if method == "HEAD" { c.head(url.clone()) } else { c.get(url.clone()) };
@@ -190,10 +151,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn keys_as_the_recorder_makes_them() {
-        let u = url_with("https://news.google.com/rss/search?q=when:1d+site:apnews.com&hl=en-US", &[]).unwrap();
-        assert_eq!(key("GET", &u), "GET https://news.google.com/rss/search?hl=en-US&q=when:1d site:apnews.com");
-        let u = url_with("https://x.org/a%20b", &[("t", "2026-11-29T00:00:00+00:00".into())]).unwrap();
-        assert_eq!(key("GET", &u), "GET https://x.org/a b?t=2026-11-29T00:00:00+00:00");
+    fn addresses_and_escapes() {
+        let u = url_with("https://x.org/a%20b?q=1", &[("t", "2026-11-29T00:00:00+00:00".into())]).unwrap();
+        assert_eq!(u.as_str(), "https://x.org/a%20b?q=1&t=2026-11-29T00%3A00%3A00%2B00%3A00");
+        assert_eq!(unquote(u.path()), "/a b");
+        assert_eq!(unquote("%E4%B8%AD%zz%"), "中%zz%");
+        assert!(url_with("x.org", &[]).is_err());
     }
 }

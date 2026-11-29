@@ -1039,7 +1039,7 @@
     // The ETag as the server made it: the proxy, compressing, may mark it weak (W/).
     const strong = (tag) => tag?.replace(/^W\//, '') ?? null;
 
-    /** Show news: the page's own (app.py puts it in) or a poll's. */
+    /** Show news: the page's own (the server puts it in) or a poll's. */
     function show(news, tag) {
         data = news;
         etag = tag;

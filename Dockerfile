@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
-# Situation, the Rust port (rust/, docs/rust-port.md): one binary serving the pages and
-# running the fetch loop. The Python app beside it stays for the tools (tools/, evaluation/,
-# flask evaluate and train), which run elsewhere on a copy of the database.
+# Situation (rust/, docs/rust-port.md): one binary serving the pages and running the fetch
+# loop. The Python beside it is the offline toolkit (tools/, evaluation/), run on the Mac on
+# a copy of the database; none of it is in the image.
 
 # ---------- the binary ----------
 FROM rust:1-bookworm AS build

@@ -1,4 +1,4 @@
-//! The long-running situations: the wars Wikipedia's "In the news" lists as "Ongoing" (ongoing.py).
+//! The long-running situations: the wars Wikipedia's "In the news" lists as "Ongoing".
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::LazyLock;

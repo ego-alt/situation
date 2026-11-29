@@ -1,76 +1,63 @@
-"""Your judgements on /label: what only you can say, which stories matter.
+"""Your judgements on /label, scored and trained on: which stories matter.
 
-  rank   two stories: which matters more? Close calls among the stories near
-         the bar (scores within a factor of RANK_RATIO).
+  rank   two stories: which matters more?
   show   one story: would you want it on your page today? Rankings set the
          order; this says where the bar goes.
 
-Each question is asked about a saved snapshot of the articles (instance/
-snapshots/), so `flask evaluate` can score any version of the ranking on
-exactly what you judged, and `flask train` can fit the rank model on it. The
-newest HOLDOUT_DAYS days of labels are held out: tune on the older ones, and
-believe a change only if the held-out numbers agree.
+The app (rust/src/labels.rs) asks each question about a saved snapshot of the
+articles (instance/snapshots/) and keeps the answers in the labels table, so
+tools/train.py can score any version of the ranking on exactly what you judged,
+and fit the rank model on it. The newest HOLDOUT_DAYS days of labels are held
+out: tune on the older ones, and believe a change only if the held-out numbers
+agree. Offline, on a copy of the database and the snapshots.
 
 (Which articles are one event isn't a matter of taste: Claude labels it, in
 evaluation/groundtruth.py.)
 """
 import gzip
 import json
+import os
 import pathlib
-import random
 import re
-from datetime import UTC, datetime, timedelta
-
-from flask import current_app
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 import cluster as clustering
 import learn
 from geo import locate
-from models import Label, db
 from news import news_only
-from pipeline import SHOWN, in_window, latest_itn
 from score import assess, match_itn, rank_features
 from sources import BY_KEY
 
-RANK_ANSWERS = {"a", "b", "equal"}
-SHOW_ANSWERS = {"yes", "no", "borderline"}
-MIX = {"rank": 0.7, "show": 0.3}     # how often each question comes up
-RANK_RATIO = 2.0
-RANK_POOL = 40                # stories near the bar that questions draw from
-SNAPSHOT_EVERY = timedelta(hours=6)
+ROOT = pathlib.Path(__file__).resolve().parent
 HOLDOUT_DAYS = 2
+SHOWN = timedelta(hours=24)          # what the page counts as today
 _NAME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{4}$")
-_cache: dict[str, dict] = {}
+
+
+@dataclass
+class Label:
+    kind: str           # rank or show
+    snapshot: str       # the snapshot's name, its time taken: 2026-10-19T0200
+    a: dict             # the story judged (rank: the first of the two): its headline and urls
+    b: dict
+    answer: str         # rank: a, b or equal; show: yes, no or borderline
+
+
+def read_labels(db_path: str) -> list[Label]:
+    """Your answers, from a copy of instance/situation.db."""
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    rows = con.execute("SELECT kind, snapshot, a, b, answer FROM labels WHERE source = 'you' ORDER BY id").fetchall()
+    con.close()
+    return [Label(kind, snapshot, json.loads(a), json.loads(b), answer) for kind, snapshot, a, b, answer in rows]
 
 
 # Snapshots ------------------------------------------------------------------
 
 def snapshots_dir() -> pathlib.Path:
-    default = pathlib.Path(current_app.instance_path) / "snapshots"
-    path = pathlib.Path(current_app.config.get("SNAPSHOTS_DIR") or default)
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-
-def save_snapshot(now: datetime) -> str:
-    """The articles the app is grouping now, as the fetcher returns them."""
-    items = [{"source": a.source, "title": a.title, "url": a.url, "summary": a.summary, "position": a.position,
-              "published": (a.published or a.fetched).isoformat()} for a in in_window(now)]
-    name = now.strftime("%Y-%m-%dT%H%M")
-    data = {"taken": now.isoformat(), "items": items, "itn": latest_itn()}
-    with gzip.open(snapshots_dir() / f"{name}.json.gz", "wt", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
-    return name
-
-
-def current_snapshot(now: datetime) -> str:
-    """The newest snapshot, or a new one if that is over SNAPSHOT_EVERY old."""
-    names = sorted(p.name.removesuffix(".json.gz") for p in snapshots_dir().glob("*.json.gz"))
-    if names:
-        taken = datetime.strptime(names[-1], "%Y-%m-%dT%H%M").replace(tzinfo=UTC)
-        if now - taken < SNAPSHOT_EVERY:
-            return names[-1]
-    return save_snapshot(now)
+    """instance/snapshots, or SNAPSHOTS_DIR."""
+    return pathlib.Path(os.environ.get("SNAPSHOTS_DIR") or ROOT / "instance" / "snapshots")
 
 
 def read_snapshot(data: dict) -> tuple[list[dict], dict, datetime]:
@@ -93,9 +80,9 @@ def load_snapshot(name: str) -> tuple[list[dict], dict, datetime]:
 
 
 def assessed(items: list[dict], itn: dict, now: datetime) -> list[tuple[list[dict], dict]]:
-    """Each story with its assessment, as pipeline.regroup makes them. Without
-    the history of when an "In the news" item first appeared, every match
-    counts as fresh."""
+    """Each story with its assessment, as the pipeline's regrouping makes them.
+    Without the history of when an "In the news" item first appeared, every
+    match counts as fresh."""
     items = news_only(items)                 # as the pipeline groups them
     groups = [[items[i] for i in g] for g in clustering.cluster(items)]
     matched = match_itn(groups, itn.get("items", []))
@@ -103,95 +90,12 @@ def assessed(items: list[dict], itn: dict, now: datetime) -> list[tuple[list[dic
     return [(g, assess(g, locate(g), matched.get(k), now, active=active)) for k, g in enumerate(groups)]
 
 
-# Questions ------------------------------------------------------------------
-
-def _prepared(name: str) -> dict:
-    """A snapshot's stories near the bar, best first (cached: one snapshot at a time)."""
-    if name not in _cache:
-        items, itn, taken = load_snapshot(name)
-        stories = sorted(((g, a) for g, a in assessed(items, itn, taken) if a["outlets"] >= 2),
-                         key=lambda s: -s[1]["score"])
-        _cache.clear()
-        _cache[name] = {"stories": stories[:RANK_POOL], "taken": taken}
-    return _cache[name]
-
-
-def _name(a: dict) -> str:
+def name_of(a: dict) -> str:
+    """The outlet's name, as the questions show it."""
     return BY_KEY[a["source"]].name if a["source"] in BY_KEY else a["outlet"]
 
 
-def _story(group: dict, assessment: dict) -> dict:
-    outlets = sorted({_name(a) for a in group})
-    newest = sorted(group, key=lambda a: a["published"] or datetime.min.replace(tzinfo=UTC), reverse=True)
-    return {"headline": assessment["headline"], "urls": [a["url"] for a in group], "outlets": outlets,
-            "titles": [a["title"] for a in newest[:4]]}
-
-
-def rank_question(name: str, rng: random.Random) -> dict | None:
-    stories = _prepared(name)["stories"]
-    asked = {frozenset((r.a["headline"], r.b["headline"])) for r in Label.query.filter_by(kind="rank")}
-    pairs = [(s, t) for n, s in enumerate(stories) for t in stories[n + 1:]
-             if s[1]["score"] <= RANK_RATIO * t[1]["score"]
-             and frozenset((s[1]["headline"], t[1]["headline"])) not in asked]
-    if not pairs:
-        return None
-    s, t = rng.choice(pairs)
-    if rng.random() < 0.5:
-        s, t = t, s        # which side the higher score is on says nothing
-    return {"kind": "rank", "snapshot": name, "a": _story(*s), "b": _story(*t)}
-
-
-def show_question(name: str, rng: random.Random) -> dict | None:
-    """One story near the bar: would you want it on your page today?"""
-    asked = {r.a["headline"] for r in Label.query.filter_by(kind="show", source="you")}
-    stories = [s for s in _prepared(name)["stories"] if s[1]["headline"] not in asked]
-    if not stories:
-        return None
-    return {"kind": "show", "snapshot": name, "story": _story(*rng.choice(stories))}
-
-
-def next_question(now: datetime, rng: random.Random | None = None) -> dict | None:
-    """A ranking or a "would you show it?", in the MIX proportions."""
-    rng = rng or random.Random()
-    name = current_snapshot(now)
-    ask = {"rank": lambda: rank_question(name, rng), "show": lambda: show_question(name, rng)}
-    first = "rank" if rng.random() < MIX["rank"] else "show"
-    for kind in [first, *(k for k in ask if k != first)]:
-        q = ask[kind]()
-        if q:
-            return q
-    return None
-
-
-def record(answer: dict) -> Label:
-    """Store an answer to a question from next_question (as the page sends it back)."""
-    kind, value = answer.get("kind"), answer.get("answer")
-    if value not in {"rank": RANK_ANSWERS, "show": SHOW_ANSWERS}.get(kind, ()):
-        raise ValueError("unknown question or answer")
-    load_snapshot(answer.get("snapshot"))      # it must be one of ours
-    if kind == "show":
-        story = answer.get("story")
-        if not (isinstance(story, dict) and story.get("headline") and isinstance(story.get("urls"), list)):
-            raise ValueError("incomplete question")
-        a, b = {k: story[k] for k in ("headline", "urls", "outlets") if k in story}, {}
-    else:
-        a, b = answer.get("a"), answer.get("b")
-        if not all(isinstance(x, dict) and "headline" in x and "urls" in x for x in (a, b)):
-            raise ValueError("incomplete question")
-        a, b = ({k: x[k] for k in ("headline", "urls", "outlets") if k in x} for x in (a, b))
-    label = Label(kind=kind, snapshot=answer["snapshot"], a=a, b=b, answer=value)
-    db.session.add(label)
-    db.session.commit()
-    return label
-
-
-def counts(now: datetime) -> dict:
-    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    yours = Label.query.filter_by(source="you")
-    return {"today": yours.filter(Label.at >= today).count(), "total": yours.count()}
-
-
-# What the answers say -------------------------------------------------------------
+# Scoring and training ---------------------------------------------------------
 
 def _home(urls: list[str], where: dict[str, int]) -> int | None:
     """The group holding most of a judged story's articles."""
@@ -286,14 +190,3 @@ def split_holdout(labels: list[Label], days: int = HOLDOUT_DAYS) -> tuple[list[L
     cut = newest - timedelta(days=days)
     held = [lb for lb in labels if datetime.strptime(lb.snapshot, "%Y-%m-%dT%H%M") > cut]
     return [lb for lb in labels if lb not in held], held
-
-
-def prune_snapshots(now: datetime, days: int = 30):
-    """Drop snapshots over `days` old that nothing was judged on."""
-    judged = {name for (name,) in db.session.query(Label.snapshot).distinct()}
-    cutoff = now - timedelta(days=days)
-    for path in snapshots_dir().glob("*.json.gz"):
-        name = path.name.removesuffix(".json.gz")
-        taken = datetime.strptime(name, "%Y-%m-%dT%H%M").replace(tzinfo=UTC) if _NAME.match(name) else None
-        if name not in judged and taken and taken < cutoff:
-            path.unlink()

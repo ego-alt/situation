@@ -1,4 +1,4 @@
-//! Fetching (fetch.py): the outlets' feeds and Wikipedia's "In the news".
+//! Fetching: the outlets' feeds and Wikipedia's "In the news".
 
 use std::sync::LazyLock;
 

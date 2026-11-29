@@ -38,7 +38,7 @@ import embed  # noqa: E402
 import text  # noqa: E402
 from evaluation import groundtruth  # noqa: E402
 from geo import _table  # noqa: E402
-from labels import _name, read_snapshot  # noqa: E402
+from labels import name_of, read_snapshot  # noqa: E402
 
 MODEL = "claude-sonnet-5-5"
 WINDOW = timedelta(hours=48)
@@ -190,7 +190,7 @@ def prompt(articles: list[dict]) -> str:
     for n, a in enumerate(articles, 1):
         summary = " ".join((a.get("summary") or "").split()[:35])
         when = a["published"].strftime("%a %d %b %H:%M UTC") if a.get("published") else ""
-        lines.append(f"[{n}] {_name(a)} · {when}\n{a['title']}" + (f"\n{summary}" if summary else ""))
+        lines.append(f"[{n}] {name_of(a)} · {when}\n{a['title']}" + (f"\n{summary}" if summary else ""))
     return "Articles:\n\n" + "\n\n".join(lines)
 
 
@@ -226,7 +226,7 @@ def news_prompt(articles: list[dict]) -> str:
     for n, a in enumerate(articles, 1):
         path = urlparse(a["url"]).path if "news.google.com" not in a["url"] else "(wire, via Google News)"
         summary = " ".join((a.get("summary") or "").split()[:30])
-        lines.append(f"[{n}] {_name(a)} · {path}\n{a['title']}" + (f"\n{summary}" if summary else ""))
+        lines.append(f"[{n}] {name_of(a)} · {path}\n{a['title']}" + (f"\n{summary}" if summary else ""))
     return "Articles:\n\n" + "\n\n".join(lines)
 
 

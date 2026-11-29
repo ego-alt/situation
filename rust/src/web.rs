@@ -1,4 +1,4 @@
-//! The web server (app.py): the pages with their data, the data on its own, the country
+//! The web server: the pages with their data, the data on its own, the country
 //! cards, Dispatch, static files asked for by their contents, and /healthz.
 //!
 //! The templates are the Python app's, rendered by minijinja. Behind the dashboard's nginx

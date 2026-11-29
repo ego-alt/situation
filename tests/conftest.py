@@ -4,9 +4,6 @@ from datetime import UTC, datetime
 
 import pytest
 
-import pipeline
-from app import create_app
-from models import db
 from sources import BY_KEY
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
@@ -36,27 +33,7 @@ def snapshot_items(path=SNAPSHOT):
 
 
 @pytest.fixture(autouse=True)
-def frozen_clock(monkeypatch):
-    """The snapshots are from October 2026: "today" is the morning after."""
-    monkeypatch.setattr(pipeline, "clock", lambda: NOW)
-    return NOW
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = create_app({"TESTING": True, "FETCH_LOOP": False,
-                      "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'test.db'}",
-                      "SNAPSHOTS_DIR": str(tmp_path / "snapshots"),
-                      "MODELS_DIR": str(tmp_path / "models")})   # the hand rules, not models saved on this machine
-    with app.app_context():
-        yield app
-        db.session.remove()
-
-
-@pytest.fixture
-def loaded(app):
-    """The app after one fetch of the snapshot."""
-    from pipeline import run
-    items, itn = snapshot_items()
-    run(lambda: items, lambda: itn, NOW)
-    return app
+def hand_rules(tmp_path, monkeypatch):
+    """The hand rules, not models or snapshots saved on this machine."""
+    monkeypatch.setenv("MODELS_DIR", str(tmp_path / "models"))
+    monkeypatch.setenv("SNAPSHOTS_DIR", str(tmp_path / "snapshots"))

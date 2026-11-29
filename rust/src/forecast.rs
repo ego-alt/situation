@@ -1,4 +1,4 @@
-//! The forecast (forecast.py): one question about the world in each issue of Dispatch, from
+//! The forecast: one question about the world in each issue of Dispatch, from
 //! Polymarket (only read: nothing is traded). Chosen as the issue comes out, checked hourly for
 //! a result, answered on the page; scores are worked out from the questions and your guesses.
 //!

@@ -1,5 +1,5 @@
-//! The database, as the Python app keeps it: SQLite, the same tables (models.py), times as
-//! SQLAlchemy writes them ("YYYY-MM-DD HH:MM:SS.ffffff", naive UTC), JSON as text.
+//! The database, as the Python app kept it: SQLite, the same tables, times as
+//! SQLAlchemy wrote them ("YYYY-MM-DD HH:MM:SS.ffffff", naive UTC), JSON as text.
 //! The schema is created only for a new database; an existing one is used as it is.
 
 use anyhow::Result;

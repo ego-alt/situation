@@ -1,5 +1,5 @@
-//! The journals Dispatch reads and which of their papers belong (journals.py), written by
-//! tools/build_journals_rs.py: change journals.py, then run it again.
+//! The journals Dispatch reads and which of their papers belong. Once written from the
+//! Python app's journals.py; edit it here now.
 
 pub struct Journal {
     pub key: &'static str,

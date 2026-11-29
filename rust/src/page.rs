@@ -1,4 +1,4 @@
-//! The page's data (page.py): today's stories with their sources and places, the long-running
+//! The page's data: today's stories with their sources and places, the long-running
 //! situations, the disaster signals and how the feeds are doing. Made up after each fetch and
 //! kept as the JSON text it's served as.
 

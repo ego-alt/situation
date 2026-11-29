@@ -1,5 +1,4 @@
-//! The loop the server runs (app.py's fetch_once and start_loop): every FETCH_EVERY_MINUTES
-//! the news, then Dispatch if it's due, then the forecast if it's due; and the Sync button,
+//! The loop the server runs: every FETCH_EVERY_MINUTES the news, then Dispatch if it's due, then the forecast if it's due; and the Sync button,
 //! which joins a fetch already running and spares the news sites one moments after the last.
 
 use std::sync::Mutex;

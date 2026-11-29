@@ -85,7 +85,7 @@ Live code is flat at the top (`fetch`, `pipeline`, `cluster`, `score`, `geo`, `t
 - **`evaluation/groundtruth.py`**: the event ground truth, one file per ISO week in `instance/groundtruth/` (not in git, backed up on the Pi). Each file records its rubric and model, its windows (a weekday and a weekend, news only) and Claude's events, plus a review of each window.
 - **`tools/label_week.py`**: labels a week from a database copy through the Batch API (about $1–2). The database keeps 30 days, so any recent week can be labelled after the fact.
 - **`tools/evaluate_grouping.py`**: compares event methods against the deployed one on the newest week, with intervals. A new method is one line in its table.
-- **`labels.py` and `/label`**: your rankings and bar answers, and their scoring (`flask evaluate`, `flask train`).
+- **`labels.py` and `/label`**: your rankings and bar answers, and their scoring (`tools/train.py evaluate` and `train`).
 
 #### The labelled data
 

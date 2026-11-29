@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.11"   # matches the Dockerfile's base image
+          python-version: "3.11"   # its sum() is the one the parity references and rust/src/py.rs copy
           enable-cache: true
       - name: Install dependencies
         run: uv sync --frozen --all-groups

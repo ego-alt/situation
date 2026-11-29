@@ -16,9 +16,9 @@ The models, each small enough to read, saved as instance/models/<name>.json:
               says") or a leader ("Trump"), first or later; or nowhere.
 
 Here: saving and loading them, a logistic regression, and the rank and place
-models. `flask train` fits rank and place holding out the newest snapshots
-and compares them with the hand rules there; `flask train --save` fits them
-on everything and writes the files the app then uses. Delete a file (or set
+models. `tools/train.py train` fits rank and place holding out the newest
+snapshots and compares them with the hand rules there; `--save` fits them on
+everything and writes the files the app (rust/src/learn.rs) then uses. Delete a file (or set
 LEARNED=0) and the hand rules come back. Learned grouping (events, then
 situations) is parked on the learned-grouping branch until events are
 measured well: see docs/design.md.
@@ -41,12 +41,9 @@ _cache: dict[pathlib.Path, tuple[float, float, dict]] = {}   # file → (when la
 LOOK_AGAIN = 60       # seconds: a saved model is looked at again (has it been trained since?) at most this often
 
 
-def models_dir() -> pathlib.Path | None:
-    from flask import current_app, has_app_context
-    if not has_app_context():
-        return None
-    default = pathlib.Path(current_app.instance_path) / "models"
-    return pathlib.Path(current_app.config.get("MODELS_DIR") or default)
+def models_dir() -> pathlib.Path:
+    """instance/models, or MODELS_DIR."""
+    return pathlib.Path(os.environ.get("MODELS_DIR") or pathlib.Path(__file__).resolve().parent / "instance" / "models")
 
 
 def load(name: str) -> dict | None:
@@ -55,10 +52,7 @@ def load(name: str) -> dict | None:
         return _override.get(name)
     if os.environ.get("LEARNED", "1") == "0":
         return None
-    folder = models_dir()
-    if folder is None:
-        return None
-    path = folder / f"{name}.json"
+    path = models_dir() / f"{name}.json"
     now = time.monotonic()
     if path in _cache and now - _cache[path][0] < LOOK_AGAIN:
         return _cache[path][2]

@@ -36,7 +36,7 @@ How importance is decided, and what comes next: [`docs/design.md`](docs/design.m
 
 The second tab is a daily issue to read, out each morning at 8 in Hong Kong: a front page read in place, then a print, a poem to learn by heart (some days a passage of 古文觀止 with notes on its words), a bird, one question about the world, and the dates coming up: public holidays, World Cup climbing, the UFC.
 
-**Its sections are sources**, as the news's outlets are (`dispatch.py`). Each is a module with its name, the sources it reads and one `take`, which reads them as the issue is made up and gives what the issue keeps: `papers.py`, `prints.py`, `poems.py`, `birds.py`, `dates.py`, in the order of the page. A section whose source doesn't answer is missed that day; what each has run is remembered (`Shown`) so nothing comes again until the rest of what it could run has; and an issue is all its sections or none. Every section reads its sources for the morning: only the poems, which had to be put right first, are kept in the app. A new section is one module and its place in `SECTIONS`.
+**Its sections are sources**, as the news's outlets are (`rust/src/dispatch.rs`). Each reads its sources as the issue is made up and gives what the issue keeps: the papers (`papers.rs`), then the print, the poem, the bird and the dates (`sections.rs`), in the order of the page. A section whose source doesn't answer is missed that day; what each has run is remembered (`Shown`) so nothing comes again until the rest of what it could run has; and an issue is all its sections or none. Every section reads its sources for the morning: only the poems, which had to be put right first, are kept in the app. A new section is one function and its place in `publish`.
 
 - **A woodcut at its head.** Under the nameplate and its vermilion 邸報 seal, the mouth of the Pearl River engraved in the page's light lines: hatched land and woodcut peaks, the sea lined along the shore, and faintly over the sea the sky above Hong Kong at 9pm the day the issue came out, its bright stars (織女 and 牛郎 named), the river of stars and the moon at its phase. It's drawn in the page from the date and the map's own coastline (`static/js/woodcut.js`), the same every time an issue is opened.
 - **One issue a day, kept as it came out.** An issue is made up when it comes out, from what its sources say then, and is fixed from then on; a day the server missed has no issue. Step through issues with ‹ and › or the arrow keys; each has its own address (`/dispatch/2026-11-12`).
@@ -45,37 +45,40 @@ The second tab is a daily issue to read, out each morning at 8 in Hong Kong: a f
 
 **The front page** is the day's papers, when there are some.
 
-- **Papers** (`papers.py`), only what the journals made more of: the cover story (Nature's issue page names it) and the papers a journal commissioned a commentary on (News & Views, Perspective, Preview, Dispatch, Commentary, Primer), with the commentary's headline and summary under their own, and a free copy (PubMed Central, open access or the preprint) when there is one. A paper isn't shown the day it's published: the last three weeks of each journal are read as an issue is made up, those waiting are spread over the days, at most three an issue and on some days none, and each runs once. A commentary is tied to the paper PubMed links it to, or else to the latest of its own journal's papers that it cites. A paper whose commentary came weeks after it is marked *From* its date.
-- **The journals** are in `journals.py` (Nature, Science, Neuron, Current Biology, PNAS, PLOS Biology), with how each one's papers are chosen: all of a neuroscience journal, a publisher's own subject feeds, or the words of a field (the brain, animals, people, evolution) in the title and abstract. Whatever its journal, a paper on the environment and its conservation is left out (`LEFT_OUT`). They're read as an issue is made up from [Europe PMC](https://europepmc.org/) (abstracts, article types, free copies and PubMed's commentary links), with Crossref for a commentary's references and the publishers' pages for figures. Science's site turns automated readers away, so its papers have no figure.
+- **Papers** (`rust/src/papers.rs`), only what the journals made more of: the cover story (Nature's issue page names it) and the papers a journal commissioned a commentary on (News & Views, Perspective, Preview, Dispatch, Commentary, Primer), with the commentary's headline and summary under their own, and a free copy (PubMed Central, open access or the preprint) when there is one. A paper isn't shown the day it's published: the last three weeks of each journal are read as an issue is made up, those waiting are spread over the days, at most three an issue and on some days none, and each runs once. A commentary is tied to the paper PubMed links it to, or else to the latest of its own journal's papers that it cites. A paper whose commentary came weeks after it is marked *From* its date.
+- **The journals** are in `rust/src/journals.rs` (Nature, Science, Neuron, Current Biology, PNAS, PLOS Biology), with how each one's papers are chosen: all of a neuroscience journal, a publisher's own subject feeds, or the words of a field (the brain, animals, people, evolution) in the title and abstract. Whatever its journal, a paper on the environment and its conservation is left out (`LEFT_OUT`). They're read as an issue is made up from [Europe PMC](https://europepmc.org/) (abstracts, article types, free copies and PubMed's commentary links), with Crossref for a commentary's references and the publishers' pages for figures. Science's site turns automated readers away, so its papers have no figure.
 
-An issue waits for the journals to answer; a calendar that doesn't is only missed that day, and the line under the nameplate says so. `uv run flask --app app:create_app dispatch` makes up today's issue now (the server does as it comes out).
+An issue waits for the journals to answer; a calendar that doesn't is only missed that day, and the line under the nameplate says so. `situation dispatch` makes up today's issue now (the server does as it comes out).
 
-**The day's print.** A Japanese or Chinese print from the [Cleveland Museum of Art](https://www.clevelandart.org/open-access)'s open access collection (CC0), whole, with what the museum says of it (`prints.py`): read from the museum's API as the issue is made up, one of the hundred or so it wrote enough about.
+**The day's print.** A Japanese or Chinese print from the [Cleveland Museum of Art](https://www.clevelandart.org/open-access)'s open access collection (CC0), whole, with what the museum says of it (`rust/src/sections.rs`): read from the museum's API as the issue is made up, one of the hundred or so it wrote enough about.
 
 **The day's poem.** One poem from 唐詩三百首 or 宋詞三百首, set line by line in Hong Kong's characters, in Song type. About one day in ten it's a passage of 古文觀止 instead, to read with notes: press a faintly underlined word and what it means there comes up under it. Each of the 669 has its turn before any comes again, and nothing is written or generated for an issue. The poems are in `data/poems.json`, built by `tools/add_poems.py`: 唐詩三百首 from the [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) collection (MIT), as it's recited, with 全唐詩's characters; 宋詞三百首 from [Wikisource](https://zh.wikisource.org/wiki/宋詞三百首). The passages are in `data/passages.json`, built by `tools/add_passages.py` from [Project Gutenberg](https://www.gutenberg.org/ebooks/25225)'s text, kept where two other transcriptions bear it out. A note is a sense for which 教育部《[重編國語辭典修訂本](https://dict.revised.moe.edu.tw/)》 quotes that very passage, in the dictionary's own words ([CC BY-ND 3.0 TW](https://creativecommons.org/licenses/by-nd/3.0/tw/), from [g0v/moedict-data](https://github.com/g0v/moedict-data)). The tools also cut the typeface down to the characters used.
 
-**The day's bird.** One of the world's best-known birds (`birds.py`): a species [Wikidata](https://www.wikidata.org/) knows to have a photograph and an article in English and in Chinese, written about in 40 languages or more, a thousand or so of them. Wikipedia gives its account (CC BY-SA) and its Chinese name in Hong Kong's forms, Wikimedia Commons its photograph, shown only under an open licence, with who took it.
+**The day's bird.** One of the world's best-known birds (`rust/src/sections.rs`): a species [Wikidata](https://www.wikidata.org/) knows to have a photograph and an article in English and in Chinese, written about in 40 languages or more, a thousand or so of them. Wikipedia gives its account (CC BY-SA) and its Chinese name in Hong Kong's forms, Wikimedia Commons its photograph, shown only under an open licence, with who took it.
 
 **The day's question.** Each issue asks one yes/no question about the world from [Polymarket](https://polymarket.com) (read only; nothing is traded), to build better models of how it works by finding out whether you were right. You answer with your chance of Yes on a slider; the issue after it settles says what happened, what you said and what the crowd said, with a Brier score for both.
 
-- **Chosen by four numbers** (`forecast.py`): a yes/no market open when the issue comes out and closing within the week but at least a day after it, with the crowd between 20% and 80% and at least $5k traded, one per event (its market nearest 50%). Sports, crypto, novelty markets and anything about deaths or attacks are never asked. The most traded in the past week wins (what people are trading on now, not what has run longest), never an event asked before; one within 10% of it is a tie, drawn at random.
+- **Chosen by four numbers** (`rust/src/forecast.rs`): a yes/no market open when the issue comes out and closing within the week but at least a day after it, with the crowd between 20% and 80% and at least $5k traded, one per event (its market nearest 50%). Sports, crypto, novelty markets and anything about deaths or attacks are never asked. The most traded in the past week wins (what people are trading on now, not what has run longest), never an event asked before; one within 10% of it is a tie, drawn at random.
 - **What to think it through with:** the market's resolution rule and the articles Situation's newsrooms wrote on it the week before. The crowd's odds show only once you've answered, so what you say is your own judgement.
 - **Calm about results.** A result is in the issue of the morning after it came in, however late the market settles; a refunded one is void and not scored.
-- **Yours.** Answers are kept in `instance/situation.db` per signed-in user (backed up with it), never sent anywhere. `uv run flask --app app:create_app forecast` asks today's question now and checks for results (the server does both hourly).
+- **Yours.** Answers are kept in `instance/situation.db` per signed-in user (backed up with it), never sent anywhere. `situation forecast` asks today's question now and checks for results (the server does both hourly).
 
-**Dates.** The days worth knowing are coming (`dates.py`), each said four times: two weeks ahead, a week ahead, the day before, and while it's on. Hong Kong's public holidays (statutory and general, from the `holidays` library), a run of them as one break. The climbing World Cups and World Championships with a semi-final or final in boulder or lead, from the [ifsc-calendar](https://github.com/sportclimbing/ifsc-calendar) project's file of the season: no youth, para or speed climbing. And the UFC's cards, from ESPN's schedule: the title names the headline, the whole card is on ESPN's page. From the day before, what there is to watch is listed in your own time, a climbing round with its stream, marked *Live* or *Replay*. No results, so a replay isn't spoiled. Days are Hong Kong's; the section appears only when a date is due.
+**Dates.** The days worth knowing are coming (`rust/src/sections.rs`), each said four times: two weeks ahead, a week ahead, the day before, and while it's on. Hong Kong's public holidays (statutory and general, from the `holidays` library), a run of them as one break. The climbing World Cups and World Championships with a semi-final or final in boulder or lead, from the [ifsc-calendar](https://github.com/sportclimbing/ifsc-calendar) project's file of the season: no youth, para or speed climbing. And the UFC's cards, from ESPN's schedule: the title names the headline, the whole card is on ESPN's page. From the day before, what there is to watch is listed in your own time, a climbing round with its stream, marked *Live* or *Replay*. No results, so a replay isn't spoiled. Days are Hong Kong's; the section appears only when a date is due.
 
 ## Run it
 
+The app is one Rust binary (`rust/`, [`docs/rust-port.md`](docs/rust-port.md)):
+
 ```sh
-uv sync
-uv run flask --app app:create_app fetch                     # fetch once
-uv run flask --app app:create_app run --port 8000           # http://127.0.0.1:8000
+cd rust && cargo build --release && cd ..
+rust/target/release/situation fetch                 # fetch once
+rust/target/release/situation serve --port 8000     # http://127.0.0.1:8000
+rust/target/release/situation check                 # what's loaded: the embedding model, the learned models
 ```
 
-The server also fetches every 15 minutes on its own (`FETCH_LOOP=0` turns that off). `uv run flask --app app:create_app brief` prints today's top headlines, as the morning brief will send them.
+The server also fetches every 15 minutes on its own (`FETCH_LOOP=0` turns that off). Tests and lint: `cargo test --release` and `cargo clippy --release -- -D warnings` in `rust/`; the parity tests hold it to outputs recorded from the Python app on real snapshots from 18–20 October 2026 (`parity/reference/`).
 
-Tests and lint: `uv run pytest` and `uvx ruff check .` The tests run on real snapshots from 18–20 October 2026.
+The Python here is the offline toolkit, run on the Mac on a copy of the database: the ground truth, the evaluations and the training (`tools/`, `evaluation/`), and the builders of the map, the gazetteer, the poems and the holidays. Its engine (`cluster.py`, `score.py`, `news.py`, `geo.py` and the rest) is the pipeline the app runs, kept in step with `rust/src/` so that what's scored and trained is what's deployed. Tests and lint: `uv run pytest` and `uvx ruff check .`
 
 ### Measuring it
 
@@ -86,8 +89,8 @@ Which news articles report one event is labelled by Claude, a week at a time, in
 ```sh
 uv run --with anthropic python -I tools/label_week.py /tmp/situation.db     # label last week (steps in its docstring)
 uv run python -I tools/evaluate_grouping.py                                  # compare grouping methods on it
-uv run flask --app app:create_app evaluate                                   # the ranking and the bar against your labels
-uv run flask --app app:create_app train --save                               # fit the rank and place models, and use them
+uv run python -I tools/train.py evaluate /tmp/situation.db                    # the ranking and the bar against your labels
+uv run python -I tools/train.py train /tmp/situation.db --save               # fit the rank and place models (copying them over: its docstring)
 ```
 
 Grouping is scored per article (B-cubed, `evaluation/metrics.py`), over all articles and over headline-size events, with bootstrap intervals; the newest week is the test. The off-the-shelf grouping is switched on by `instance/models/meaning.json` (`{"cut": 0.5}`) and off by deleting it. What's been tried and what's next: [`docs/design.md`](docs/design.md).
@@ -104,12 +107,12 @@ On the home stack it's added from the dashboard's Deploy tab, which reads `homes
 | `EMBED` | Set to `0` to turn off meaning likeness (the embedding model) |
 | `EMBED_MODEL_DIR` | Where the embedding model is (the image has it in `models/`) |
 
-Outlets, their weights and regions are in `sources.py`.
+Outlets, their weights and regions are in `rust/src/sources.rs` (and `sources.py`, for the tools).
 
 ## Data
 
 - `instance/situation.db`: articles from the last 30 days, the stories they form, Wikipedia snapshots, your labels, the papers and commentaries Dispatch has read in the last four weeks, its last seven issues, and each day's question with your answers.
-- `instance/models/`: the models `flask train --save` fitted on your labels.
+- `instance/models/`: the models `tools/train.py train --save` and `tools/evaluate_news.py --save` fitted.
 - `models/potion-base-8M/`: the embedding model (MIT licence, minishlab), downloaded into the image at build time.
 - `instance/snapshots/`: the articles as they were when you labelled (one every 6 hours while you do; ones without labels go after 30 days).
 - The map is built from Natural Earth's 1:110m countries (public domain) with `python -I tools/build_map.py <countries.geojson>`; it writes `static/map/world.json` and `data/countries.json`.

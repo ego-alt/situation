@@ -1,4 +1,4 @@
-//! One fetch: store new articles, regroup the last two days, score, tier (pipeline.py).
+//! One fetch: store new articles, regroup the last two days, score, tier.
 //!
 //! Stories are read into memory, regrouped, and written back in the order SQLAlchemy's
 //! flushes write them, so new stories get the same ids: the new events inserted first,

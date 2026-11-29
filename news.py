@@ -66,6 +66,14 @@ _RESULTS = re.compile(r"\b(?:election|primary|midterm|referendum|race)s?\b.*\bre
                       r"^20\d\d\b.*\bresults?\s*$", re.I)
 
 
+def topic_page(title: str) -> bool:
+    """A topic or section page in Google's feed, not an article: a name
+    ("Saudi Arabia") or a site's page title ("College football | Latest News &
+    Updates"); the wire services' headlines never carry a "|". The fetcher
+    leaves them out (rust/src/fetch.rs)."""
+    return len(title.split()) < 4 or " | " in title
+
+
 def results_page(article: dict) -> bool:
     return bool(_RESULTS.search(article["title"].strip()))
 

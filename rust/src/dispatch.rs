@@ -1,4 +1,4 @@
-//! Dispatch (dispatch.py): the daily issue, out each morning at 8 in Hong Kong, made up of
+//! Dispatch: the daily issue, out each morning at 8 in Hong Kong, made up of
 //! its sections when it comes out (publish) and shown unchanged from then on; today's and
 //! the six before it are kept. Its question is the forecast's (forecast.rs).
 
@@ -11,7 +11,7 @@ use crate::db::{self, t};
 use crate::model::Time;
 use crate::page::iso;
 
-/// The places issues are made from: SourceStatus key → name, in dispatch.SECTIONS' order.
+/// The places issues are made from: SourceStatus key → name, in the order of the page.
 const SOURCES: &[(&str, &str)] = &[
     ("papers:nature", "Nature"),
     ("papers:science", "Science"),

@@ -11,7 +11,7 @@ The class that matters is NOT news, what gets dropped:
 Both with 95% bootstrap intervals (articles resampled). Methods: each rule
 alone, the rules together, and the learned model (fit), at its best F1 and at
 90% precision, where the app runs it. Only what reaches stage 1 is scored:
-Google's topic pages are dropped at fetch (fetch.topic_page). The model is
+Google's topic pages are dropped at fetch (news.topic_page). The model is
 scored by 5-fold cross-validation, so no article is judged by a model that saw
 it, and once more trained on one window and tested on the other. Then a
 breakdown by outlet. --save trains on every label and writes
@@ -40,7 +40,6 @@ import embed  # noqa: E402
 import label_news  # noqa: E402
 import news  # noqa: E402
 from evaluation import groundtruth  # noqa: E402
-from fetch import topic_page  # noqa: E402
 from sources import SOURCES  # noqa: E402
 
 TARGET = 0.95
@@ -155,7 +154,7 @@ def main():
     google = {source.key for source in SOURCES if source.via_google}
     windows = groundtruth.windows()
     kept = [(w, a) for w in windows for a in w.articles
-            if a["url"] in w.news and not (a["source"] in google and topic_page(a["title"]))]
+            if a["url"] in w.news and not (a["source"] in google and news.topic_page(a["title"]))]
     articles, truth = [a for _, a in kept], [not w.news[a["url"]] for w, a in kept]
     print(f"{len(articles)} articles from {len(windows)} windows, {sum(truth)} not news "
           f"({sum(truth) / len(truth):.0%})\n")

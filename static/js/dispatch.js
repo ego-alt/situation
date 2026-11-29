@@ -240,7 +240,7 @@
         $('notice').hidden = !notice;
     }
 
-    // The issue the page came with (app.py): the first one asked for, when it's that one.
+    // The issue the page came with (rust/src/web.rs): the first one asked for, when it's that one.
     let given = JSON.parse($('issue').textContent);
 
     /** Fetch and draw an issue: `push` puts it in the history; `y` puts back where you were. */

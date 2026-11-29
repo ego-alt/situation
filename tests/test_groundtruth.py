@@ -3,6 +3,7 @@ against it (evaluation/metrics.py), and the tools that build and use it."""
 import json
 import sqlite3
 import sys
+from datetime import datetime
 
 import pytest
 
@@ -11,7 +12,7 @@ import evaluate_grouping
 import label_week
 from evaluation import groundtruth, metrics
 from news import formats, is_news, video_page
-from tests.conftest import NOW, SNAPSHOT, SNAPSHOT_2, snapshot_items
+from tests.conftest import NOW, SNAPSHOT, SNAPSHOT_2, SNAPSHOT_3, snapshot_items
 
 
 def test_bcubed_counts_every_article_once():
@@ -76,14 +77,25 @@ def test_evaluating_groupings_on_the_ground_truth(tmp_path, capsys, monkeypatch)
     assert "each window in turn" in out and "F1 100%" in out
 
 
-def test_labelling_a_week_cuts_its_windows_from_the_database(loaded, app):
-    """Two windows a week, ending Wednesday and Sunday at 03:00 UTC, news only;
-    a parsed answer must cover every article once."""
-    db = app.config["SQLALCHEMY_DATABASE_URI"].removeprefix("sqlite:///")
+def test_labelling_a_week_cuts_its_windows_from_the_database(tmp_path):
+    """Two windows a week, ending Wednesday and Sunday at 03:00 UTC, every
+    article in them; a parsed answer must cover every article once."""
+    db = str(tmp_path / "situation.db")
     with sqlite3.connect(db) as con:
-        assert con.execute("SELECT count(*) FROM articles").fetchone()[0] > 100
+        con.execute("CREATE TABLE articles (source, title, url, summary, position, published, fetched)")
+        con.execute("CREATE TABLE itn_snapshots (fetched, items JSON, ongoing JSON)")
+        for path in (SNAPSHOT, SNAPSHOT_2, SNAPSHOT_3):
+            data = json.loads(path.read_text())
+            con.executemany("INSERT INTO articles VALUES (?, ?, ?, ?, ?, ?, ?)",
+                            [(a["source"], a["title"], a["url"], a["summary"], a["position"],
+                              a["published"] and datetime.fromisoformat(a["published"]).strftime("%Y-%m-%d %H:%M:%S"),
+                              None) for a in data["items"]])
+        con.execute("INSERT INTO itn_snapshots VALUES ('2026-10-20 12:00:00', '[]', '[]')")
     found = label_week.windows(db, "2026-W43")
-    assert set(found) <= {"2026-10-21T0300", "2026-10-25T0300"}
+    assert list(found) == ["2026-10-21T0300"]                # Sunday's has no articles yet
+    window = found["2026-10-21T0300"]
+    assert len(window["items"]) > 100 and window["itn"] == {"items": [], "ongoing": []}
+    assert all("2026-10-19T03:00" < a["published"] <= "2026-10-21T03:00" for a in window["items"])
     assert label_week.last_full_week(NOW.date()) == "2026-W42"
     assert label_week.parse({"stories": [{"articles": [1, 2], "place": "fr"}, {"articles": [3], "place": "none"}]}, 3) \
         == ([[0, 1], [2]], ["FR", "none"])

@@ -14,7 +14,7 @@ from functools import lru_cache
 from projection import project
 
 _DATA = pathlib.Path(__file__).resolve().parent / "data" / "countries.json"
-# Texts whose workings-out are kept (here, text.py, news.py, ongoing.py, embed.py): every fetch
+# Texts whose workings-out are kept (here, text.py, news.py, embed.py): every fetch
 # reads the window's articles again, a few thousand texts, and the week's for the ongoing
 # situations, and a busy day has more. Each keeps its text, so no more.
 TEXTS = 8_000

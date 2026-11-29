@@ -1,5 +1,5 @@
-//! Dispatch's sections other than the papers: the print (prints.py), the poem (poems.py),
-//! the bird (birds.py) and the dates (dates.py), and what each has run (models.Shown).
+//! Dispatch's sections other than the papers: the print, the poem,
+//! the bird and the dates, and what each has run (the shown table).
 //!
 //! Each `take` gives what the issue keeps of its section, or None to go without it; it notes
 //! how its sources answered in `report` and what it ran in `shown`, written with the issue.

@@ -1,7 +1,7 @@
 //! Your judgements on /label (labels.py): which of two stories matters more, and would you
 //! want one on your page today. Each is asked about a saved snapshot of the articles
-//! (instance/snapshots/, one every SNAPSHOT_EVERY), so `flask evaluate` and `flask train`
-//! (still the Python app's, offline) can score the ranking on exactly what you judged.
+//! (instance/snapshots/, one every SNAPSHOT_EVERY), so tools/train.py (Python, offline, on
+//! a copy) can score the ranking on exactly what you judged and fit the rank model.
 
 use std::collections::HashSet;
 use std::io::{Read, Write};

@@ -1,16 +1,15 @@
-//! The port against the Python app (docs/rust-port.md): each test snapshot through the
-//! pipeline, one regrouping on a copy of a real database, one round of the server's loop on
-//! a recorded tape, each written as the parity/ scripts write the Python app's; and where the
-//! memory goes.
+//! Each test snapshot through the pipeline, written as the Python app wrote it when it was
+//! the reference (parity/reference/, rust/tests/parity.rs; docs/rust-port.md); and where
+//! the memory goes.
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
-use crate::{arg, db, dispatch, embed, forecast, geo, init, job, learn, news, ongoing, page, paths, pipeline, pyrandom, root, score, sources};
+use crate::{arg, db, embed, geo, init, learn, news, ongoing, page, paths, pipeline, root, score, sources};
 
-/// One snapshot through the pipeline, as parity/dump.py runs the Python app's.
+/// One snapshot through the pipeline, written as parity/reference/ holds them.
 pub fn snapshot(args: &[String]) -> Result<()> {
     let snapshot = PathBuf::from(args.get(2).context("parity <snapshot.json>")?);
     let tmp = std::env::temp_dir().join(format!("situation-parity-{}", std::process::id()));
@@ -61,21 +60,6 @@ pub fn snapshot(args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// One regrouping and the page on a copy of a real database, as parity/dump.py --db does.
-pub fn database(args: &[String]) -> Result<()> {
-    let path = PathBuf::from(args.get(2).context("parity-db <copy of situation.db> --now <ISO>")?);
-    let now = chrono::DateTime::parse_from_rfc3339(&arg(args, "--now").context("--now")?)?.to_utc();
-    let instance = path.parent().map(PathBuf::from).unwrap_or_default();
-    paths::init(root(), instance.clone(), Some(arg(args, "--models").map(PathBuf::from).unwrap_or_else(|| instance.join("no-models"))));
-    let conn = db::open(&path)?;
-    pipeline::regroup(&conn, now, None)?;
-    pipeline::tally(&conn, now)?;
-    let body: Value = serde_json::from_str(&page::publish(&conn, now)?)?;
-    let out = json!({"now": now.to_rfc3339(), "stories": dump_stories(&conn)?, "page": body});
-    std::fs::write(arg(args, "--out").context("--out")?, serde_json::to_string_pretty(&out)?)?;
-    Ok(())
-}
-
 fn dump_articles(conn: &rusqlite::Connection) -> Result<Vec<Value>> {
     let mut stmt = conn.prepare(&format!("SELECT {} FROM articles ORDER BY articles.url", pipeline::ARTICLE_COLUMNS))?;
     let rows = stmt.query_map([], pipeline::article_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
@@ -121,29 +105,6 @@ fn dump_stories(conn: &rusqlite::Connection) -> Result<Vec<Value>> {
         .collect();
     out.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
     Ok(out.into_iter().map(|(_, _, v)| v).collect())
-}
-
-/// One round of the server's loop on parity/live.py's tape, at its frozen moment.
-pub fn live(args: &[String]) -> Result<()> {
-    let work = PathBuf::from(args.get(2).context("parity-live <work dir>")?);
-    // SAFETY: set before any thread starts; the HTTP layer reads it once
-    unsafe {
-        std::env::set_var("SITUATION_TAPE", work.join("tape"));
-        std::env::set_var("SNAPSHOTS_DIR", work.join("snapshots-rust"));
-    }
-    let now = chrono::DateTime::parse_from_rfc3339(std::fs::read_to_string(work.join("now"))?.trim())?.to_utc();
-    let models = root().join("parity/models");
-    paths::init(root(), work.clone(), Some(models));
-    let db_path = work.join("rust.db");
-    std::fs::copy(work.join("base.db"), &db_path)?;
-    let conn = db::open(&db_path)?;
-    let r = job::fetch_once(&conn, now)?;
-    dispatch::publish(&conn, now)?;
-    if forecast::due(&conn, now)? {
-        forecast::run(&conn, now, &mut pyrandom::Random::from_int(0))?;
-    }
-    println!("rust: fetched {}, new {}, stories {}; {}", r.fetched, r.new, r.stories, db_path.display());
-    Ok(())
 }
 
 /// Where the memory goes: the peak resident size after loading each part, then a

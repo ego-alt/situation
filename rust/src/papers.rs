@@ -1,4 +1,4 @@
-//! Papers (papers.py): what the journals made more of, for Dispatch's front page. Read once a
+//! Papers: what the journals made more of, for Dispatch's front page. Read once a
 //! day from Europe PMC (and Nature's own pages and Crossref) as an issue is made up; each
 //! runs once, the longest out first.
 //!

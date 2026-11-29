@@ -1,19 +1,14 @@
 [project]
 name = "situation"
 version = "0.1.0"
-description = "Only the headlines that matter, for the home stack"
+description = "Situation's offline toolkit: the ground truth, the evaluations and the training (the app is rust/)"
 requires-python = ">=3.11"
 dependencies = [
-    "feedparser>=6.0.12",
-    "flask>=3.1.0",
-    "flask-sqlalchemy>=3.1.1",
-    "gunicorn>=23.0.0",
-    "holidays>=0.108",
+    "holidays>=0.108",          # tools/build_holidays.py
     "numpy>=2.4.6",
-    "requests>=2.32.0",
-    "scipy>=1.17.1",
-    "tokenizers>=0.23.3",
-    "tzdata>=2026.5",
+    "scipy>=1.17.1",            # cluster.by_meaning
+    "tokenizers>=0.23.3",       # embed.py
+    "tzdata>=2026.5",           # geo.timezone
 ]
 
 [dependency-groups]

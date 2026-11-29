@@ -1,6 +1,10 @@
-"""The small models (learn.py), your preference labels (labels.py), the
-off-the-shelf grouping, and the map's local times and country cards."""
+"""The small models (learn.py), your preference labels (labels.py) and their
+training (tools/train.py), the off-the-shelf grouping, and the countries' local
+times and cards."""
+import gzip
+import json
 import random
+import sqlite3
 
 import pytest
 
@@ -9,8 +13,8 @@ import embed
 import geo
 import labels
 import learn
-from models import Label
-from tests.conftest import NOW, snapshot_items
+import train
+from tests.conftest import SNAPSHOT_2, snapshot_items
 
 
 def test_ranking_weights_come_back_from_answers():
@@ -47,44 +51,25 @@ def test_meaning_likeness_sees_past_different_words():
     assert v[0] @ v[1] > 0.3 > v[0] @ v[2]
 
 
-def test_local_time_where_it_happens(loaded, app):
+def test_local_time_where_it_happens():
     assert geo.timezone("FR") == "Europe/Paris"
     assert geo.timezone("US", 34.05, -118.24) == "America/Los_Angeles"
     assert geo.timezone("US") == "America/New_York"                     # the capital's
     assert geo.timezone("RU", 43.1, 131.9) == "Asia/Vladivostok"
     assert geo.timezone("HK") == "Asia/Hong_Kong"
-    stories = app.test_client().get("/api/situation").get_json()["stories"]
-    france = next(s for s in stories if s["iso"] == "FR")
-    assert france["zone"] == "Europe/Paris"
 
 
-def test_country_card(loaded, app):
-    client = app.test_client()
-    card = client.get("/api/country/fr").get_json()
+def test_country_card():
+    card = geo.country("FR")
     assert [card[k] for k in ("name", "capital", "leader", "zone")] == ["France", "Paris", "Macron", "Europe/Paris"]
-    assert card["stories_30d"] >= 1 and card["last"]["headline"]
-    assert client.get("/api/country/XX").status_code == 404
-
-
-def test_would_you_show_it(loaded, app):
-    client = app.test_client()
-    q = labels.show_question(labels.current_snapshot(NOW), random.Random(4))
-    assert q["kind"] == "show" and q["story"]["headline"]
-    assert client.post("/api/label", json={**q, "answer": "maybe"}).status_code == 400
-    assert client.post("/api/label", json={**q, "answer": "yes"}).status_code == 200
-    r = labels.evaluate(Label.query.all())
-    assert r["bar_stories"] == 1 and r["bar_agreement"] in (0, 1)
-    name = labels.current_snapshot(NOW)
-    asked = {labels.show_question(name, random.Random(k))["story"]["headline"] for k in range(6)}
-    assert q["story"]["headline"] not in asked
+    assert geo.country("XX") is None
 
 
 @pytest.mark.skipif(not embed.available(), reason="the embedding model isn't here")
-def test_grouping_by_meaning_when_switched_on(loaded, app, tmp_path):
+def test_grouping_by_meaning_when_switched_on():
     """instance/models/meaning.json switches grouping from the hand rules to
     average linkage on meaning; every article lands in exactly one story."""
     items, _ = snapshot_items()
-    app.config["MODELS_DIR"] = str(tmp_path / "models")
     assert cluster.cluster(items) == cluster.by_rules(items)
     learn.save("meaning", {"cut": 0.55})
     groups = cluster.cluster(items)
@@ -92,21 +77,33 @@ def test_grouping_by_meaning_when_switched_on(loaded, app, tmp_path):
     assert sorted(i for g in groups for i in g) == list(range(len(items)))
 
 
-
-def test_rank_questions_answers_and_training(loaded, app, tmp_path):
-    """Rankings are asked, recorded, scored and trained on; the questions are
-    rankings and "would you show it?" only."""
-    client = app.test_client()
-    kinds = {labels.next_question(NOW, random.Random(k))["kind"] for k in range(20)}
-    assert kinds == {"rank", "show"}
-    name = labels.current_snapshot(NOW)
-    rng = random.Random(3)
-    for _ in range(8):
-        q = labels.rank_question(name, rng)
-        assert client.post("/api/label", json={**q, "answer": "a" if rng.random() < 0.5 else "b"}).status_code == 200
-    assert client.post("/api/label", json={**q, "answer": "maybe"}).status_code == 400
-    assert labels.evaluate(Label.query.all())["rank_pairs"] >= 1
-    assert len(labels.rank_examples(Label.query.all())) >= 5
-    app.config["MODELS_DIR"] = str(tmp_path / "models")
-    out = app.test_cli_runner().invoke(args=["train", "--only", "rank"]).output
-    assert "rank" in out
+def test_labels_are_scored_and_trained(tmp_path, capsys):
+    """Answers the app kept (its labels table, about a saved snapshot) are scored
+    against the ranking and the bar, and the rank model is fitted on them."""
+    name, older = "2026-10-19T1135", "2026-10-15T1135"       # the same articles, asked about twice
+    folder = labels.snapshots_dir()
+    folder.mkdir(parents=True)
+    for n in (name, older):
+        with gzip.open(folder / f"{n}.json.gz", "wt", encoding="utf-8") as f:
+            f.write(SNAPSHOT_2.read_text())
+    stories = sorted(((g, a) for g, a in labels.assessed(*labels.load_snapshot(name)) if a["outlets"] >= 2),
+                     key=lambda s: -s[1]["score"])
+    story = lambda k: {"headline": stories[k][1]["headline"], "urls": [a["url"] for a in stories[k][0]]}  # noqa: E731
+    rows = [("show", story(0), {}, "yes"), ("show", story(len(stories) - 1), {}, "borderline")]
+    rows += [("rank", story(k), story(k + 1), "a" if k % 3 else "b") for k in range(8)]
+    db = tmp_path / "situation.db"
+    with sqlite3.connect(db) as con:
+        con.execute("CREATE TABLE labels (id INTEGER PRIMARY KEY, kind, snapshot, a JSON, b JSON, answer, at, "
+                    "source DEFAULT 'you')")
+        con.executemany("INSERT INTO labels (kind, snapshot, a, b, answer) VALUES (?, ?, ?, ?, ?)",
+                        [(kind, n, json.dumps(a), json.dumps(b), answer) for n in (older, name)
+                         for kind, a, b, answer in rows])
+    judged = labels.read_labels(str(db))
+    r = labels.evaluate(judged)
+    assert r["bar_stories"] == 2 and r["bar_agreement"] == 1            # the top story is shown; borderline left out
+    assert r["rank_pairs"] == 16 and 0 < r["rank_agreement"] < 1
+    assert len(labels.rank_examples(judged)) == 16
+    assert labels.split_holdout(judged) == (judged[:10], judged[10:])     # the newest two days are held out
+    train.main(["train", str(db), "--only", "rank", "--save"])
+    assert "rank: breadth 1" in capsys.readouterr().out
+    assert learn.load("rank")["trained"]

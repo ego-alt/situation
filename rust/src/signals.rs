@@ -1,4 +1,4 @@
-//! What disaster monitors see (signals.py), often before the news does: GDACS's orange and
+//! What disaster monitors see, often before the news does: GDACS's orange and
 //! red alerts (earthquakes, cyclones, eruptions, floods) and USGS's strong earthquakes, the
 //! same earthquake from both one signal; and the ones the page shows.
 

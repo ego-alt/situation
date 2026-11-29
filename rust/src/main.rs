@@ -1,18 +1,14 @@
 //! Situation: an open-source intelligence wall for the home stack, in Rust.
 //!
 //!   situation serve [--port N]       the web server and the fetch loop (FETCH_LOOP=0: no loop)
-//!   situation fetch                  one round of the news now (flask fetch)
-//!   situation dispatch               make up today's issue now, if it isn't yet (flask dispatch)
-//!   situation forecast               ask today's question and look for results (flask forecast)
+//!   situation fetch                  one round of the news now
+//!   situation dispatch               make up today's issue now, if it isn't yet
+//!   situation forecast               ask today's question and look for results
 //!   situation healthcheck            exit 0 when the server's /healthz answers OK (the container's check)
 //!   situation check                  what's loaded: the embedding model, the learned models, the holidays
 //!   situation parity <snapshot.json> [--models DIR] [--out FILE]
 //!                                    one test snapshot through the pipeline, written as
-//!                                    parity/dump.py writes the Python app's, to compare
-//!   situation parity-db <db copy> --now <ISO> [--models DIR] --out FILE
-//!                                    one regrouping on a copy of a real database
-//!   situation parity-live <work dir> one round of the server's loop on the tape parity/live.py
-//!                                    recorded, on <work>/rust.db
+//!                                    parity/reference/ holds them (rust/tests/parity.rs)
 //!   situation memory                 where the memory goes, part by part
 
 
@@ -77,8 +73,6 @@ fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
         Some("parity") => parity::snapshot(&args),
-        Some("parity-db") => parity::database(&args),
-        Some("parity-live") => parity::live(&args),
         Some("memory") => parity::memory(&args),
         Some(cmd @ ("fetch" | "dispatch" | "forecast")) => {
             init(&args);
