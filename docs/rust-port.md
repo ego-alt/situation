@@ -36,13 +36,15 @@ The rest of the 350 MB on the Pi is fetching, Dispatch, the forecast and caches 
 | Flask + gunicorn | axum + tokio, one binary; the fetch loop is a task |
 | Jinja | minijinja |
 | SQLAlchemy | rusqlite, on the existing schema |
-| feedparser | feed-rs (checked against every source's real XML) |
-| requests | reqwest with rustls |
+| feedparser | a small reader of its own (`feed.rs`), with feedparser's rules where Situation leans on them |
+| requests | reqwest with rustls (ring, so no C toolchain or cmake for the Pi) |
 | tokenizers + potion-base-8M | the tokenizers crate (Rust already) + safetensors |
 | numpy | plain vector maths (norms, dot products) |
 | scipy `linkage`/`fcluster` (`cluster.py`) | kodama, or a small average-linkage |
-| `holidays` (Hong Kong, lunar dates) | a JSON table made by a Python tool, refreshed yearly |
-| `re` | regex, and fancy-regex for the 8 patterns with lookarounds or backreferences |
+| `holidays` (Hong Kong, lunar dates) | `data/holidays-hk.json`, written by `tools/build_holidays.py` (to 2038; `situation check` says when it runs short) |
+| `random.Random` (Dispatch's rotation) | CPython's Mersenne Twister and its str seeding (`pyrandom.rs`) |
+| `journals.py`'s word patterns | `rust/src/journals.rs`, written by `tools/build_journals_rs.py` |
+| `re` | regex, and fancy-regex for the patterns with lookarounds (the journals' fields, `clean`'s reference numbers) |
 | tzdata | chrono + chrono-tz |
 
 ## Parity
@@ -58,8 +60,14 @@ The references are deterministic: the same under different `PYTHONHASHSEED`s, so
 2. **The news pipeline** (done, `rust/src/`): `text`, `news` with the learned model and the embeddings, `score`, `geo`, `cluster`, `pipeline` (store, regroup, carry-over, tiers, tally), `situations`, `ongoing`, `page.publish`. Checked:
    - the three snapshots, hand rules and production's model: every article's news call, formats, cleaned title and places, every story and the page identical (`cargo test`, `rust/tests/parity.rs`);
    - one regrouping on a copy of the live database (29 Nov, 1,270 stories, 23 running): every story, id and running-story link, and the page, identical (`parity/dump.py --db` against `situation parity-db`); a second round 20 minutes on, each on its own database, identical; and the Python app's round on the database the port wrote, identical too, so the two can share a database.
-3. **Fetching**: `sources`, `fetch` (RSS, the Google News wires, Wikipedia's In the news and Ongoing), `signals` (GDACS, USGS).
-4. **Dispatch**: `poems`, `dates`, `prints`, `birds`, `papers`, `forecast`, and the POST routes.
+3. **Fetching** (done): `feed.rs` and `fetch.rs` (the feeds, the Google News wires, Wikipedia's In the news and Ongoing), `signals.rs` (GDACS, USGS), `job.rs` (the server's loop and the Sync button), `http.rs`.
+4. **Dispatch** (done): `papers.rs`, `sections.rs` (the print, the poem, the bird, the dates, and what each has run), `dispatch.rs` (making the issue up), `forecast.rs` (asking, settling, answering), `labels.rs` (/label), and the routes that change things: `/api/sync`, `/api/forecast/<edition>`, `/label`, `/api/label`.
+
+   Phases 3 and 4 read the network, so they're checked on a tape (`parity/live.py`): one round of the server's loop (the news, the disaster services, the page, then Dispatch and the forecast) recorded once from the Python app, live, every answer kept; then the Python app replayed on the tape is the reference, and the port replayed on the same tape must write the same tables. Two rounds, each on a copy of the live database:
+   - 29 Nov, 08:37 UTC, the day's issue undone: 91 answers; all 12 tables identical (24,989 articles, 1,235 stories, the page, 30 source statuses, the issue with all five sections, the question chosen and an older one settled, what each section ran).
+   - 29 Nov, 09:23 UTC, the papers and signals wiped as well, so everything is read afresh: 180 answers, among them 66 publisher pages, Crossref, Elsevier's figure checks and the cover story; all tables identical again (224 papers stored, 6 figures, 27 commentaries tied to their papers, 4 signals).
+
+   And by hand, both servers on the same database with the tape answering for Polymarket: a forecast answer (and six bad ones) give the same responses and the same guesses; Dispatch's page after answering is the same byte for byte; the label questions the port asks are among Python's, story for story. The port's own loop on the tape made the issue up and asked its question; one live round reached all 19 feeds.
 5. **Shadow run, then cutover**: a week beside production on a copy of the database, live feeds, not serving; compare its page and Dispatch with production's; then one deploy. Rolling back is reverting that commit.
 
 Python's features are frozen while the port runs, so nothing has to be written twice.
@@ -82,6 +90,8 @@ Not ported: grouping by meaning (`cluster.by_meaning`, switched on by `instance/
 
 On the Mac: the Rust server serving pages holds 11.5 MB (the Python one, serving the same database, 98 MB before any regrouping); a full regrouping and publish on the live database peaks at 94 MB, the 30 MB embedding model mapped in included (Python: 202 MB), in 2 s (Python: 8 s).
 
+A whole round of the loop (the news, then Dispatch, then the forecast) peaked at 395 MB at first: Polymarket's event pages come to about 100 MB of JSON, and the port held every event whole. Read as only the fields the choosing looks at, and each event judged as its page comes in, the forecast alone peaks at 58 MB, the news at 74 MB, Dispatch at 51 MB; a whole round in one process at 134 MB, and the server holds 107 MB after one (the allocator keeps the round's peak; Python's worker holds 350 MB on the Pi). mimalloc did worse here (157 MB, 133 MB after). The Pi's own numbers are phase 5's: glibc's malloc_trim after a round may bring it down further.
+
 ## Running it
 
 From the repo root (the binary finds `static/`, `templates/` and `data/` there):
@@ -93,4 +103,15 @@ cargo build --release --manifest-path rust/Cargo.toml
 ./rust/target/release/situation parity tests/fixtures/snapshot-2026-10-18.json --out out.json
 uv run python parity/compare.py parity/reference/rules/2026-10-18.json out.json
 cargo test --release --manifest-path rust/Cargo.toml     # the parity tests
+./rust/target/release/situation fetch                    # a round of the news now (also dispatch, forecast)
+```
+
+A round on tape (it reads the live sites once, for a few minutes):
+
+```sh
+uv run python parity/live.py prepare <copy of situation.db> work --now "$(date -u +%Y-%m-%dT%H:%M:%S+00:00)" [--wipe papers,signals]
+uv run python parity/live.py record work --out work/record.json
+uv run python parity/live.py replay work --out work/replay.json    # the reference (and the same as record.json)
+./rust/target/release/situation parity-live work
+uv run python parity/live.py dump work/rust.db --out work/rust.json   # then compare the two JSON files table by table
 ```
