@@ -17,7 +17,7 @@ So the job isn't "more news". It's a **filter with a high bar**, delivered somew
 1. **Few, and only what matters.** A normal day shows five to ten stories out of several hundred. A quiet day shows fewer, and the page says so. Nothing is padded.
 2. **Headlines first.** Each story is one line saying what happened, plus the outlets that carry it. Reading more is one tap away, at the source.
 3. **Importance comes from evidence, not an algorithm tuned for clicks.** The signals are public and explainable: how many independent newsrooms lead with a story, and whether Wikipedia's editors put it "In the news".
-4. **One notification a day, at most one more.** A morning brief, and a second push only for something historic. Never a stream.
+4. **No notifications.** Nothing is pushed: the page is there when you want to look.
 5. **Storylines over items.** Ongoing situations (a war, an outbreak, unrest) are tracked as one thing that develops, not re-announced every day.
 6. **Works without AI.** Grouping, scoring and tiering run on the Pi with no language model. Claude labels data offline, to measure and train against (below); the live app needs no key.
 
@@ -45,8 +45,8 @@ Every fetch (every 15 minutes):
    - **region:** a bonus for Hong Kong, Taiwan, China and the UK.
    - **freshness:** full for 8 hours from when the story broke (a second outlet picked it up), then halving every 12 hours, unless three or more outlets are still writing about it; so yesterday's story yields to today's.
 4. **Tier** each story:
-   - **Major:** carried by six or more outlets with at least two leading with it, or new on ITN (within a day) and carried by four or more. These can trigger the second push.
-   - **Headline:** carried by four or more outlets, or three when one of them leads with it; for Hong Kong, Taiwan, China and the UK, a weighted breadth of 2. These are shown on the page and in the brief, at most ten at a time (the best by score).
+   - **Major:** carried by six or more outlets with at least two leading with it, or new on ITN (within a day) and carried by four or more.
+   - **Headline:** carried by four or more outlets, or three when one of them leads with it; for Hong Kong, Taiwan, China and the UK, a weighted breadth of 2. These are shown on the page, at most ten at a time (the best by score).
    - Sport and entertainment stay below the bar, even on ITN, which lists recurring finals.
    - Everything else stays out of sight. It's searchable later, never shown by default.
 5. **Running stories** (`situations.py`): many events that are part of one thing, found from the news itself. Words whose use jumps over the last day against the fortnight before (at least 12 articles, 6 outlets, three times the usual rate; never a name that's always in the news, like "Trump") and mostly appear together are one candidate. An event joins when most of its articles use its words and it's near the candidate in meaning; a story stays in one country, needs three events, two of them carried by two or more outlets and none holding more than 70% of its articles (one big event is already a story), and words besides place names ("White House" is where, not what). It's named for a phrase at least three of its events use ("US midterm elections"), as their headlines write it; with none, its words were only shared by the day's stories ("president"), and there's no running story. It's scored over all its articles, as fresh as its newest developments, and FLASH with 8+ outlets and 3+ developments carried by two or more in the last 12 hours. The page shows it once, its events as developments. Within a running story, an article the learned news filter doubts counts when the stricter rules call it news ("US midterms: Democrat wins North Carolina" is how running stories are headlined); election results pages are never news.
@@ -154,14 +154,11 @@ Ordered by what matters most now. The learning stages come first; then the produ
 - [ ] Situations as a layer over events (shown together, not merged), anchored on Wikipedia's "Ongoing" list.
 
 **The product** (not built yet)
-- **Delivery through ntfy, with quiet hours.** A morning brief (one push at a set time with the top three to five headlines and a link; none on a day with nothing at Headline or above), and a Major alert (at most one a day, outside quiet hours, only for Major stories that weren't in the brief). Stories that were shown are closed rather than deleted, keeping their ids, so nothing will be pushed twice.
 - **Claude's headlines** (optional, `ANTHROPIC_API_KEY`): for each Headline-or-higher story, a neutral headline of 12 words or fewer, a "why it matters" line, and a 1-to-5 significance rating that can move a story one tier at most. Without a key, the most-shared outlet title stays.
 - **The dashboard tile shows the top headline**, so it's visible wherever you already look.
 - **Later:** a weekly recap, an MCP tool ("what's going on in the world?"), per-region bars you can tune, and timelines for each ongoing situation.
 
-**Decisions for you** (when delivery is built)
-- **Brief time and quiet hours.** The defaults are a 08:00 brief and quiet hours from 22:00 to 08:00, in your local time.
-- **Notifications through ntfy?** It's self-hostable and works on Android without Google services; the public ntfy.sh with a private topic name is fine to start.
+**Decisions for you**
 - **Regions.** The default boosts are Hong Kong, Taiwan, China and the UK. Add or remove any.
 - **Outlets.** Add an outlet you trust or drop one you don't.
 
