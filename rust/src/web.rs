@@ -415,7 +415,29 @@ fn router(app: Shared) -> Router {
         .route("/favicon.ico", get(favicon))
         .route("/healthz", get(healthz))
         .route("/static/{*file}", get(static_file))
+        .layer(axum::middleware::from_fn(through_the_proxy))
         .with_state(app)
+}
+
+/// INTERNAL_AUTH_SECRET, when set: what nginx sends as X-Internal-Auth with who you are.
+static INTERNAL_AUTH: std::sync::LazyLock<Option<String>> =
+    std::sync::LazyLock::new(|| std::env::var("INTERNAL_AUTH_SECRET").ok().filter(|s| !s.is_empty()));
+
+/// Only requests that came through nginx, once the stack has a secret: another container on
+/// the network can't sync, answer or label as you. /healthz stays open for the container's check.
+async fn through_the_proxy(req: Request, next: axum::middleware::Next) -> Response {
+    if req.uri().path() == "/healthz" || proxied(req.headers(), INTERNAL_AUTH.as_deref()) {
+        next.run(req).await
+    } else {
+        error(StatusCode::UNAUTHORIZED, "not through the home stack")
+    }
+}
+
+fn proxied(headers: &HeaderMap, secret: Option<&str>) -> bool {
+    let Some(secret) = secret else { return true };
+    let sent = headers.get("x-internal-auth").map(|v| v.as_bytes()).unwrap_or_default();
+    // compared in full whatever matches, so the time taken says nothing about the secret
+    sent.len() == secret.len() && sent.iter().zip(secret.as_bytes()).fold(0, |d, (a, b)| d | (a ^ b)) == 0
 }
 
 pub fn serve(port: u16) -> Result<()> {
@@ -455,5 +477,20 @@ mod tests {
         assert!(has(&asked("\"x\", W/\"ab\""), "\"ab\""));
         assert!(!has(&asked("W/\"abc\""), "\"ab\""));
         assert!(!has(&HeaderMap::new(), "\"ab\""));
+    }
+
+    #[test]
+    fn only_the_proxy_once_there_is_a_secret() {
+        let sent = |v: &str| {
+            let mut h = HeaderMap::new();
+            h.insert("x-internal-auth", v.parse().unwrap());
+            h
+        };
+        assert!(proxied(&HeaderMap::new(), None));
+        assert!(proxied(&sent("s3cret"), Some("s3cret")));
+        for wrong in ["", "s3cre", "s3cret!", "S3CRET"] {
+            assert!(!proxied(&sent(wrong), Some("s3cret")));
+        }
+        assert!(!proxied(&HeaderMap::new(), Some("s3cret")));
     }
 }
