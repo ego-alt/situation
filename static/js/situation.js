@@ -484,7 +484,9 @@
             { x, y: y - gap, anchor: 'middle', box: [x - w / 2, y - gap - h] },
             { x, y: y + gap + h * 0.8, anchor: 'middle', box: [x - w / 2, y + gap] },
         ];
-        const clear = ([bx, by]) => !taken.some(([tx, ty, tw, th]) => bx < tx + tw && tx < bx + w && by < ty + th && ty < by + h);
+        // clear of every label placed, by a few pixels: labels that only touch read as one
+        const m = 3 * upp;
+        const clear = ([bx, by]) => !taken.some(([tx, ty, tw, th]) => bx < tx + tw + m && tx < bx + w + m && by < ty + th + m && ty < by + h + m);
         // inside the map, clear of its edges, if any side allows it (Greenland's label goes below, not off the top)
         const pad = 4 * upp;
         const inside = ([bx, by]) => !frame || (bx >= frame.x + pad && by >= frame.y + pad
