@@ -663,6 +663,10 @@
     }
 
     function itemHtml(s) {
+        if (s.id === hiding) {
+            return `<div class="item undo" data-undo="${s.id}">Hidden from your list.
+                <button type="button" class="btn btn-ghost undo-button">Undo</button></div>`;
+        }
         const kind = s.tier === 'major' ? 'flash' : 'priority';
         const sources = s.sources.map((a) => {
             const link = webLink(a.url);
@@ -862,8 +866,9 @@
                 ? '<div class="empty">Nothing at headline level here today.</div>'
                 : '<div class="empty">Quiet. Nothing at headline level in the last 24 hours.</div>';
         }
-        if (!filter && data.cleared > data.stories.length) {
-            html += `<div class="capped">${data.cleared - data.stories.length} more cleared the bar today; showing the top ${data.stories.length}.</div>`;
+        const top = sent.stories.length;     // what you dismissed still counts as shown
+        if (!filter && data.cleared > top) {
+            html += `<div class="capped">${data.cleared - top} more cleared the bar today; showing the top ${top}.</div>`;
         }
         html += signalsHtml((data.signals || []).filter((g) => !filter || (!filter.ids && filter.isos.has(g.iso))));
         if (!filter) html += situationsHtml(data.ongoing.filter((o) => o.topic));
@@ -994,6 +999,8 @@
         if (e.target.closest('a')) return;
         if (e.target.closest('.filter-clear')) return clearFilter();
         if (e.target.closest('.retry')) return refresh();
+        const undo = e.target.closest('.undo-button');
+        if (undo) return restore(Number(undo.closest('[data-undo]').dataset.undo));
         const signal = e.target.closest('.item[data-signal]');
         if (signal) return showSignal(signal.dataset.signal);
         const situation = e.target.closest('.item[data-situation]');
@@ -1006,6 +1013,8 @@
         if (item) toggle(Number(item.dataset.id));
     });
     $('feed').addEventListener('keydown', (e) => {
+        const story = e.target.closest('.item[data-id]');
+        if (story && (e.key === 'Delete' || e.key === 'Backspace')) return dismiss(story);
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const item = e.target.closest('.item[data-id], .item[data-situation], .item[data-signal]');
         if (!item) return;
@@ -1017,6 +1026,88 @@
         document.querySelectorAll('.news-mark.active').forEach((n) => n.classList.remove('active'));
         if (item?.dataset.iso) document.querySelector(`.news-mark[data-iso="${item.dataset.iso}"]`)?.classList.add('active');
     });
+
+    // ---------- swiping a headline away ----------
+    // Right to left takes a headline off your list (and the map) for good: the server keeps
+    // it as one you weren't interested in. Its place says so for a few seconds, with Undo.
+
+    const dismissed = new Set(JSON.parse($('dismissed').textContent));
+    let sent = null;        // the news as the server sent it, before what you dismissed is left out
+    let hiding = null;      // the one just dismissed, its Undo showing in its place
+    let hidingTimer = 0;
+    const UNDO_MS = 6000;
+    const SWIPE_AWAY = 0.35;   // of the row's width
+
+    function withoutDismissed(news) {
+        return { ...news, stories: news.stories.filter((s) => s.id === hiding || !dismissed.has(s.id)) };
+    }
+
+    function dismiss(item) {
+        const id = Number(item.dataset.id);
+        if (openId === id) toggle(id);
+        dismissed.add(id);
+        hiding = id;
+        clearTimeout(hidingTimer);
+        hidingTimer = setTimeout(() => { hiding = null; show(sent, etag); }, UNDO_MS);
+        show(sent, etag);
+        fetch(url(`/api/dismiss/${id}`), { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+    }
+
+    function restore(id) {
+        dismissed.delete(id);
+        hiding = null;
+        clearTimeout(hidingTimer);
+        show(sent, etag);
+        fetch(url(`/api/dismiss/${id}`), { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+    }
+
+    /** A headline follows the finger leftwards; past a third of its width it goes. Up and
+     * down is the page scrolling, and a swipe isn't also a tap that opens it. */
+    function startSwipes() {
+        const feed = $('feed');
+        let drag = null;
+        let swiped = false;
+        feed.addEventListener('pointerdown', (e) => {
+            const item = e.target.closest('.item[data-id]');
+            if (item && e.isPrimary && e.button === 0 && !e.target.closest('a, button')) {
+                drag = { item, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, moving: false };
+            }
+        });
+        feed.addEventListener('pointermove', (e) => {
+            if (!drag || e.pointerId !== drag.id) return;
+            const dx = e.clientX - drag.x;
+            const dy = e.clientY - drag.y;
+            if (!drag.moving) {
+                if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+                if (dx > -12) return;
+                drag.moving = true;
+                drag.item.setPointerCapture(e.pointerId);
+                drag.item.classList.add('swiping');
+            }
+            drag.dx = Math.min(0, dx);
+            drag.item.style.transform = `translateX(${drag.dx}px)`;
+        });
+        const end = () => {
+            if (!drag) return;
+            const { item, dx, moving } = drag;
+            drag = null;
+            if (!moving) return;
+            swiped = true;
+            item.classList.remove('swiping');
+            if (-dx > item.offsetWidth * SWIPE_AWAY) {
+                item.style.transform = 'translateX(-100%)';
+                item.classList.add('gone');
+                setTimeout(() => dismiss(item), 180);
+            } else {
+                item.style.transform = '';
+            }
+        };
+        feed.addEventListener('pointerup', end);
+        feed.addEventListener('pointercancel', end);
+        feed.addEventListener('click', (e) => {
+            if (swiped) { swiped = false; e.stopPropagation(); }
+        }, true);
+    }
 
     // ---------- clocks + refresh ----------
 
@@ -1043,7 +1134,8 @@
 
     /** Show news: the page's own (the server puts it in) or a poll's. */
     function show(news, tag) {
-        data = news;
+        sent = news;
+        data = withoutDismissed(news);
         etag = tag;
         remember();
         drawFeed();
@@ -1124,6 +1216,7 @@
 
     function start() {
         $('syncButton').addEventListener('click', syncNow);
+        startSwipes();
         tick();
         setInterval(tick, 15000);
         // The stories don't wait for the map: the list is what matters. The page came with them.

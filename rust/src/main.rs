@@ -15,6 +15,7 @@
 
 mod cluster;
 mod db;
+mod dismissed;
 mod dispatch;
 mod embed;
 mod feed;

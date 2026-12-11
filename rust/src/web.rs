@@ -190,13 +190,15 @@ fn html(text: String) -> Response {
 
 async fn index(State(app): State<Shared>, headers: HeaderMap, req: Request) -> Answer {
     let a = app.clone();
-    let news = query(&app, move |c| news(&a, c)).await?;
+    let who = user(&headers);
+    let (news, dismissed) = query(&app, move |c| Ok((news(&a, c)?, crate::dismissed::recent(c, &who, db::now_utc())?))).await?;
     let tag = news.etag.to_string();
     let safe = news.body.replace('<', "\\u003c");
     let asked = req.uri().query().unwrap_or("").to_string();
     let text = app.templates.get_template("index.html")?.render(minijinja::context! {
         news => JValue::from_safe_string(safe),
         etag => tag,
+        dismissed => dismissed,
         request => request_ctx(&headers, json!({}), &asked),
     })?;
     Ok(html(text))
@@ -211,6 +213,28 @@ async fn situation(State(app): State<Shared>, headers: HeaderMap) -> Answer {
     }
     Ok(([(header::CONTENT_TYPE, "application/json".to_string()), (header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())], news.body.to_string())
         .into_response())
+}
+
+/// Hide a headline from the reader: the story as the published page shows it is kept.
+async fn dismiss(State(app): State<Shared>, headers: HeaderMap, Path(id): Path<i64>) -> Answer {
+    let who = user(&headers);
+    let a = app.clone();
+    let found = query(&app, move |c| {
+        let story = crate::dismissed::on_page(&news(&a, c)?.body, id);
+        if let Some(story) = &story {
+            crate::dismissed::dismiss(c, &who, story, db::now_utc())?;
+        }
+        Ok(story.is_some())
+    })
+    .await?;
+    Ok(if found { StatusCode::NO_CONTENT.into_response() } else { error(StatusCode::NOT_FOUND, "That story isn't on the page any more.") })
+}
+
+/// Show a dismissed headline again (the Undo).
+async fn undismiss(State(app): State<Shared>, headers: HeaderMap, Path(id): Path<i64>) -> Answer {
+    let who = user(&headers);
+    query(&app, move |c| crate::dismissed::restore(c, &who, id)).await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 /// One line for the app's tile on the dashboard (homestack.toml's `glance`): the top story.
@@ -425,6 +449,7 @@ fn router(app: Shared) -> Router {
         .route("/api/situation", get(situation))
         .route("/api/country/{iso}", get(country_card))
         .route("/glance", get(glance))
+        .route("/api/dismiss/{id}", post(dismiss).delete(undismiss))
         .route("/api/sync", post(sync))
         .route("/dispatch", get(dispatch_index))
         .route("/dispatch/", get(dispatch_index))

@@ -43,5 +43,7 @@
 
     <!-- The news as /api/situation last gave it, with its ETag. -->
     <script id="news" type="application/json" data-etag="{{ etag }}">{{ news }}</script>
+    <!-- The headlines you swiped away lately: left out of the list and the map. -->
+    <script id="dismissed" type="application/json">{{ dismissed | tojson }}</script>
 </body>
 </html>

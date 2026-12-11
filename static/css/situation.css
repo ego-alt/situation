@@ -205,6 +205,15 @@ body {
 .empty { padding: var(--space-6) var(--space-4); color: var(--color-text-muted); font: var(--text-sm) var(--font-mono); }
 .empty .retry, .filter-clear { margin-left: var(--space-2); }
 
+/* A headline swiped away (situation.js): it follows the finger, then its place offers Undo. */
+.item[data-id] { touch-action: pan-y; transition: transform 0.18s ease-out, opacity 0.18s ease-out; }
+.item.swiping { transition: none; }
+.item.gone { opacity: 0; }
+.item.undo {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    color: var(--color-text-muted); font: var(--text-sm) var(--font-mono);
+}
+
 /* What's on screen isn't current: say so above the list. */
 .notice {
     padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-flash-dim); background: var(--color-flash-wash);
