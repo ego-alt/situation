@@ -295,7 +295,34 @@ fn names(terms: &Terms) -> HashSet<String> {
     terms.iter().filter(|(t, n)| **n >= 2 && !NOT_NAMES.contains(*t)).map(|(t, _)| t.clone()).collect()
 }
 
-/// The articles from the week before `start` that share a name with the question, most alike first.
+/// A term without the apostrophe a possessive leaves on it ("China's" is `china’`).
+fn bare(term: &str) -> &str {
+    term.trim_matches(['\'', '’'])
+}
+
+/// Which of the week's headlines are about the question: each names every distinctive name in it
+/// (one in at most 1% of the week's headlines, so not "President" or "China") and shares
+/// another word with it too. Sharing one name was too loose: a Swiss Federal Council question drew
+/// "European Security Council", one on Brazil's GDP drew Singapore's. None beats a wrong one.
+fn about(question: &Terms, docs: &[Terms]) -> Vec<bool> {
+    let words: Vec<HashSet<&str>> = docs.iter().map(|d| d.keys().map(|k| bare(k)).collect()).collect();
+    let mut df: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for w in &words {
+        for k in w {
+            *df.entry(k).or_insert(0) += 1;
+        }
+    }
+    let cap = docs.len() / 100;
+    let asked: HashSet<&str> = question.keys().map(|k| bare(k)).collect();
+    let named = names(question);
+    let distinctive: HashSet<&str> = named.iter().map(|n| bare(n)).filter(|n| df.get(n).is_none_or(|c| *c <= cap)).collect();
+    words
+        .iter()
+        .map(|w| !distinctive.is_empty() && distinctive.iter().all(|n| w.contains(n)) && w.intersection(&asked).count() >= 2)
+        .collect()
+}
+
+/// The articles from the week before `start` that are about the question, most alike first.
 fn coverage(conn: &Connection, title: &str, start: Time, limit: usize) -> Result<Value> {
     let mut stmt = conn.prepare(&format!(
         "SELECT {} FROM articles WHERE articles.fetched >= ? AND articles.fetched < ?",
@@ -307,12 +334,11 @@ fn coverage(conn: &Connection, title: &str, start: Time, limit: usize) -> Result
     let mut all = vec![question.clone()];
     all.extend(docs.iter().cloned());
     let vectors = tfidf(&all);
-    let asked = names(&question);
     let mut alike: Vec<(f64, &crate::pipeline::Article)> = vectors[1..]
         .iter()
         .zip(&articles)
-        .zip(&docs)
-        .filter(|(_, d)| !asked.is_disjoint(&names(d)))
+        .zip(about(&question, &docs))
+        .filter(|(_, keep)| *keep)
         .map(|((v, a), _)| (cosine(&vectors[0], v), a))
         .collect();
     alike.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
@@ -576,4 +602,44 @@ pub fn view(conn: &Connection, edition: Option<&str>, user: &str, now: Time) -> 
         "pending": pending,
         "results": report.iter().map(|p| question_json(p, guesses.get(&p.edition).copied(), now)).collect::<Vec<_>>(),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A week of headlines: the ones named, then enough filler that a name in a few is distinctive.
+    fn week(headlines: &[&str]) -> Vec<Terms> {
+        let filler = (0..400).map(|i| format!("Markets steady as traders weigh outlook {i}"));
+        headlines.iter().map(|h| h.to_string()).chain(filler).map(|h| tokens(&h)).collect()
+    }
+
+    fn kept(question: &str, headlines: &[&str]) -> Vec<String> {
+        let docs = week(headlines);
+        about(&tokens(question), &docs).iter().zip(headlines).filter(|(k, _)| **k).map(|(_, h)| h.to_string()).collect()
+    }
+
+    #[test]
+    fn a_shared_title_word_is_not_enough() {
+        let q = "Will Thomas Aeschi win the Swiss Federal Council by-election?";
+        assert!(kept(q, &["A European Security Council destroys European unity", "Neutral Swiss vote on arms exports"]).is_empty());
+        let q = "Will Brazil's Q3 2026 GDP growth rate (QoQ) be between -0.3% and -0.1%?";
+        assert!(kept(q, &["Singapore upgrades 2026 GDP growth forecast; economy expanded 6.1% in Q3"]).is_empty());
+    }
+
+    #[test]
+    fn one_name_alone_is_not_enough() {
+        let q = "Will November 2026 CPI MoM be -0.1%?";
+        assert!(kept(q, &["Shuttered Crystal Jade central kitchen under MOM investigation"]).is_empty());
+    }
+
+    #[test]
+    fn headlines_about_it_are_kept_possessives_and_all() {
+        let q = "Will 14+ ships transit the Strait of Hormuz week of November 30?";
+        let h = ["Iran says its mines struck three more ships in the Strait of Hormuz", "Flames rise from a ship in Hamburg"];
+        assert_eq!(kept(q, &h), vec![h[0]]);
+        let q = "Will Chile's central bank cut its rate?";
+        let h = ["Chile's central bank holds its rate at 4.5%"];
+        assert_eq!(kept(q, &h), vec![h[0]]);
+    }
 }
