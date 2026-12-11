@@ -1,9 +1,9 @@
-//! Stage 3 of the pipeline: running stories (situations.py), many events that are part
-//! of one thing, found from words whose use suddenly bursts.
+//! Stage 3 of the pipeline: running stories, many events that are part of one thing,
+//! found from words whose use suddenly bursts. Rust only: the Python copy went once
+//! nothing offline used it (it's in the history before December 2026).
 //!
-//! Where situations.py iterates a Python set, its order follows string hashes, so Python
-//! itself doesn't fix it; here those iterations are in sorted order, which only decides
-//! ties (which of two equally used words is a story's main word, say).
+//! Where words are iterated, it's in sorted order, which only decides ties (which of two
+//! equally used words is a story's main word, say).
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::LazyLock;

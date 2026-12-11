@@ -79,7 +79,7 @@ The thresholds sit on exact numbers, so the port copies CPython 3.11 where it ma
 - Python's `$` also matches before a final newline (`\n?\z` here); `str.split()` and `isspace()` count U+001C–U+001F as space, which Rust's `is_whitespace` doesn't.
 - SQLAlchemy reloads a story once a regrouping lets go of it, so the page sees a story's articles in `story_articles` key order (article id), not the group's: the port reads them that way.
 - New stories get the ids SQLite would give them in SQLAlchemy's order: the new events inserted, then the stories that left the window deleted, then each new running story.
-- Where `situations.py` iterates a Python set, the order follows string hashes, so Python itself isn't fixed there (ties only); the port uses sorted order.
+- Where `situations.py` iterated a Python set, the order followed string hashes, so Python itself wasn't fixed there (ties only); the port uses sorted order. (`situations.py` has since gone: nothing offline used it.)
 - The embeddings: numpy sums a text's pieces in f32 and divides by the f32 norm; BLAS orders its dot products its own way, so meaning likeness agrees to about 1e-7, which only matters right at a threshold. None of the checks above hit one.
 
 Not ported: grouping by meaning (`cluster.by_meaning`, switched on by `instance/models/meaning.json`), which isn't deployed; with that file present the port says so and keeps to the rules.
