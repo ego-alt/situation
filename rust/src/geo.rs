@@ -483,6 +483,12 @@ static FACTS: LazyLock<Map<String, Value>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../data/country_facts.json")).unwrap_or_default()
 });
 
+/// A country's everyday name, by its ISO code: the shortest it goes by ("United States").
+pub fn short_name(iso: &str) -> Option<&'static str> {
+    let c = TABLE.countries.get(iso)?;
+    std::iter::once(&c.name).chain(&c.names).map(String::as_str).min_by_key(|n| n.chars().count())
+}
+
 /// What a country card says.
 pub fn country(iso: &str) -> Option<Map<String, Value>> {
     let c = TABLE.countries.get(iso)?;

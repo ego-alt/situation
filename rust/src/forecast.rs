@@ -219,6 +219,8 @@ struct Pick {
     market: String,
     event: String,
     slug: Option<String>,
+    /// as Polymarket asks it; `title` adds its country when it leaves it out
+    question: String,
     title: String,
     rule: String,
     source: Option<String>,
@@ -226,6 +228,24 @@ struct Pick {
     closes: Option<Time>,
     crowd: f64,
     volume: f64,
+}
+
+/// The US agencies whose figures a question can be about without naming the country.
+const US_AGENCIES: &[&str] = &["Bureau of Labor Statistics", "Bureau of Economic Analysis", "Federal Reserve", "FOMC"];
+
+/// The question as asked, with its country added when it doesn't name one and its event's title
+/// or the agency its rule cites does: Polymarket's American questions often leave it out
+/// ("Will annual inflation be 3.7% in November?" is about the US).
+fn placed(question: &str, event: &str, rule: &str) -> String {
+    let named = |text: &str| crate::geo::mentions(text).into_iter().find(|(_, kind)| *kind != "leader").map(|(iso, _)| iso);
+    if named(question).is_some() {
+        return question.to_string();
+    }
+    let iso = named(event).or_else(|| US_AGENCIES.iter().any(|a| rule.contains(a)).then(|| "US".to_string()));
+    match iso.as_deref().and_then(crate::geo::short_name) {
+        Some(country) => format!("{question} ({country})"),
+        None => question.to_string(),
+    }
 }
 
 /// The question one event could ask: its market nearest 50%, if any will do.
@@ -262,7 +282,8 @@ fn eligible(e: &Value, start: Time, end: Time) -> Result<Option<Pick>, Failure> 
             market: py_str(m.at("id")?),
             event: py_str(e.at("id")?),
             slug: e.get("slug").and_then(Value::as_str).map(str::to_string),
-            title: m.at("question")?.as_str().unwrap_or("").to_string(),
+            question: s(m, "question").to_string(),
+            title: placed(s(m, "question"), s(e, "title"), rule),
             rule: crate::py::strip(rule).to_string(),
             source: source.starts_with("https://").then(|| source.to_string()),
             subject: subject.unwrap(),
@@ -391,7 +412,7 @@ fn ask(conn: &Connection, edition: &str, now: Time, rng: &mut Random) -> Result<
             conn.execute("INSERT INTO questions (edition, state, asked) VALUES (?, 'none', ?)", params![edition, t(now)])?;
         }
         Some(p) => {
-            let news = coverage(conn, &p.title, start, 3)?;
+            let news = coverage(conn, &p.question, start, 3)?;
             conn.execute(
                 "INSERT INTO questions (edition, state, asked, market, event, slug, title, rule, source, subject, closes, crowd, volume, news) \
                  VALUES (?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -625,6 +646,17 @@ mod tests {
         assert!(kept(q, &["A European Security Council destroys European unity", "Neutral Swiss vote on arms exports"]).is_empty());
         let q = "Will Brazil's Q3 2026 GDP growth rate (QoQ) be between -0.3% and -0.1%?";
         assert!(kept(q, &["Singapore upgrades 2026 GDP growth forecast; economy expanded 6.1% in Q3"]).is_empty());
+    }
+
+    #[test]
+    fn a_question_without_its_country_gets_it() {
+        let bls = "inflation over the 12-month period, as reported by the Bureau of Labor Statistics.";
+        assert_eq!(placed("Will annual inflation be 3.7% in November?", "November Inflation US - Annual", bls), "Will annual inflation be 3.7% in November? (United States)");
+        assert_eq!(placed("Will Core PCE YoY be 3.2% in October?", "Core PCE YoY - October 2026", "the Bureau of Economic Analysis"), "Will Core PCE YoY be 3.2% in October? (United States)");
+        let chile = "Will the Central Bank of Chile make no change at the December meeting?";
+        assert_eq!(placed(chile, "Central Bank of Chile decision in December", ""), chile);
+        let quakes = "Will there be more than 13 earthquakes of 5.5 or above magnitude worldwide?";
+        assert_eq!(placed(quakes, "How many 5.5+ earthquakes worldwide", "the United States Geological Survey"), quakes);
     }
 
     #[test]
