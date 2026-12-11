@@ -237,25 +237,6 @@ async fn undismiss(State(app): State<Shared>, headers: HeaderMap, Path(id): Path
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
-/// One line for the app's tile on the dashboard (homestack.toml's `glance`): the top story.
-async fn glance(State(app): State<Shared>) -> Answer {
-    let a = app.clone();
-    let news = query(&app, move |c| news(&a, c)).await?;
-    Ok(axum::Json(json!({"text": top_story(&news.body)})).into_response())
-}
-
-/// The first story's headline in a published page, or a quiet day's line.
-fn top_story(page: &str) -> String {
-    let page: Value = serde_json::from_str(page).unwrap_or(Value::Null);
-    match page["stories"].get(0) {
-        Some(s) => {
-            let place = s["place"].as_str().map(|p| format!("{p}: ")).unwrap_or_default();
-            format!("{place}{}", s["headline"].as_str().unwrap_or(""))
-        }
-        None => "Nothing clears the bar right now.".into(),
-    }
-}
-
 async fn country_card(State(app): State<Shared>, Path(iso): Path<String>) -> Answer {
     let card = query(&app, move |c| page::country(c, &iso.to_uppercase(), db::now_utc())).await?;
     Ok(match card {
@@ -448,7 +429,6 @@ fn router(app: Shared) -> Router {
         .route("/", get(index))
         .route("/api/situation", get(situation))
         .route("/api/country/{iso}", get(country_card))
-        .route("/glance", get(glance))
         .route("/api/dismiss/{id}", post(dismiss).delete(undismiss))
         .route("/api/sync", post(sync))
         .route("/dispatch", get(dispatch_index))
@@ -523,13 +503,6 @@ mod tests {
         assert!(has(&asked("\"x\", W/\"ab\""), "\"ab\""));
         assert!(!has(&asked("W/\"abc\""), "\"ab\""));
         assert!(!has(&HeaderMap::new(), "\"ab\""));
-    }
-
-    #[test]
-    fn the_glance_is_the_top_story_or_a_quiet_line() {
-        let page = r#"{"stories": [{"place": "Israel", "headline": "Eisenkot sworn in"}, {"place": "Japan", "headline": "Punch dies"}]}"#;
-        assert_eq!(top_story(page), "Israel: Eisenkot sworn in");
-        assert_eq!(top_story(r#"{"stories": []}"#), "Nothing clears the bar right now.");
     }
 
     #[test]

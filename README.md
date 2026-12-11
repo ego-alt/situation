@@ -30,7 +30,7 @@ An open-source intelligence wall for the home stack: the world map with the coun
 - **Local time.** Each story shows when its latest report came on the clocks where it's happening, when they differ from yours.
 - **Sources a tap away.** Open a story to see every outlet's own headline and link; the map goes to the places it names, and back when you close it.
 - **Phone-first.** The map on top, the list under it.
-- **On the dashboard and to assistants.** The home stack's Services tile shows the top story (`/glance`), and the stack's MCP server reads the news and the day's issue for an assistant.
+- **To assistants.** The home stack's MCP server reads the news and the day's issue for an assistant.
 
 How importance is decided, and what comes next: [`docs/design.md`](docs/design.md).
 

@@ -6,4 +6,3 @@ accent = "#ffb020"
 port = 8000
 health = "/healthz"
 data = "/app/instance"
-glance = "/glance"
