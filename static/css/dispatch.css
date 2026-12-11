@@ -141,9 +141,12 @@
 /* ---- the sections after the stories; the dates coming a few lines each, down two columns ---- */
 .rest { margin-top: var(--space-6); }
 /* Dates (dispatch.js): a row each, the date in its own column, what it is beside it. */
-.dates { margin: 0; padding: var(--space-3) 0 0; list-style: none; display: grid; gap: var(--space-3); }
-.date { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: var(--space-3); align-items: baseline; }
-.date-when { white-space: nowrap; font: var(--text-xs)/var(--leading-text) var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-secondary); }
+.dates {
+    margin: 0; padding: var(--space-3) 0 0; list-style: none;
+    display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--space-4); row-gap: var(--space-3); align-items: baseline;
+}
+.date { display: contents; }   /* its two parts sit in the list's columns: the dates as wide as the widest */
+.date-when { white-space: nowrap; font: var(--text-sm)/var(--leading-text) var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-secondary); }
 .date-title { margin: 0; font-weight: 500; color: var(--color-text-primary); }
 .date-meta { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
 .date-parts { margin: var(--space-1) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--color-text-secondary); }
