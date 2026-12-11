@@ -46,7 +46,7 @@ fn round_line(report: &db::Report, r: &pipeline::RunResult, took: std::time::Dur
     let silent: Vec<&str> = report.iter().filter(|(_, _, err)| err.is_some()).map(|(key, _, _)| key.as_str()).collect();
     let feeds = format!("{}/{} feeds", report.len() - silent.len(), report.len());
     let feeds = if silent.is_empty() { feeds } else { format!("{feeds} ({} silent)", silent.join(", ")) };
-    format!("news: {feeds}, {} items ({} new), {} stories, {} on the page, {:.1}s", r.fetched, r.new, r.stories, r.shown, took.as_secs_f64())
+    format!("news: {feeds}, {} items ({} new), {} stories, {} clear the bar, {:.1}s", r.fetched, r.new, r.stories, r.cleared, took.as_secs_f64())
 }
 
 /// The rest of a round after the news: Dispatch, then the forecast, each on its own.
@@ -127,8 +127,8 @@ mod tests {
     #[test]
     fn a_round_is_one_line_naming_the_silent_feeds() {
         let report = vec![("bbc".to_string(), 40, None), ("npr".to_string(), 0, Some("ReadTimeout".to_string()))];
-        let r = pipeline::RunResult { fetched: 40, new: 3, stories: 120, shown: 10 };
+        let r = pipeline::RunResult { fetched: 40, new: 3, stories: 120, cleared: 10 };
         let line = round_line(&report, &r, std::time::Duration::from_millis(4120));
-        assert_eq!(line, "news: 1/2 feeds (npr silent), 40 items (3 new), 120 stories, 10 on the page, 4.1s");
+        assert_eq!(line, "news: 1/2 feeds (npr silent), 40 items (3 new), 120 stories, 10 clear the bar, 4.1s");
     }
 }

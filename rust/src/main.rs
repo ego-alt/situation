@@ -1,7 +1,7 @@
 //! Situation: an open-source intelligence wall for the home stack, in Rust.
 //!
 //!   situation serve [--port N]       the web server and the fetch loop (FETCH_LOOP=0: no loop)
-//!   situation fetch                  one round of the news now
+//!   situation fetch                  one round of the news now (its line goes to stderr)
 //!   situation dispatch               make up today's issue now, if it isn't yet
 //!   situation forecast               ask today's question and look for results
 //!   situation healthcheck            exit 0 when the server's /healthz answers OK (the container's check)
@@ -79,10 +79,7 @@ fn main() -> Result<()> {
             let conn = db::open(&paths::instance().join("situation.db"))?;
             let now = db::now_utc();
             match cmd {
-                "fetch" => {
-                    let r = job::fetch_once(&conn, now)?;
-                    println!("{{'fetched': {}, 'new': {}, 'stories': {}, 'shown': {}}}", r.fetched, r.new, r.stories, r.shown);
-                }
+                "fetch" => drop(job::fetch_once(&conn, now)?),     // it logs its own line
                 "dispatch" => println!("published: {}", dispatch::publish(&conn, now)?.unwrap_or_else(|| "None".into())),
                 _ => {
                     forecast::run(&conn, now, &mut random::Random::fresh())?;

@@ -46,7 +46,7 @@ pub fn snapshot(args: &[String]) -> Result<()> {
     let out = json!({
         "snapshot": snapshot.file_name().unwrap().to_string_lossy(),
         "now": data["taken"],
-        "run": {"fetched": result.fetched, "new": result.new, "stories": result.stories, "shown": result.shown},
+        "run": {"fetched": result.fetched, "new": result.new, "stories": result.stories, "shown": result.cleared},
         "articles": dump_articles(&conn)?,
         "stories": dump_stories(&conn)?,
         "page": body,

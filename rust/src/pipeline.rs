@@ -713,7 +713,8 @@ pub struct RunResult {
     pub fetched: usize,
     pub new: usize,
     pub stories: usize,
-    pub shown: usize,
+    /// at Headline or above (the page shows the best MAX_SHOWN of them)
+    pub cleared: usize,
 }
 
 /// One round: store, keep "In the news", regroup, tally.
@@ -722,5 +723,5 @@ pub fn run(conn: &Connection, items: &[FeedItem], itn: &Itn, now: Time) -> Resul
     save_itn(conn, itn, now)?;
     let stories = regroup(conn, now, if itn.items.is_empty() { None } else { Some(itn) })?;
     tally(conn, now)?;
-    Ok(RunResult { fetched: items.len(), new: added, stories: stories.len(), shown: stories.iter().filter(|s| s.tier != BACKGROUND).count() })
+    Ok(RunResult { fetched: items.len(), new: added, stories: stories.len(), cleared: stories.iter().filter(|s| s.tier != BACKGROUND).count() })
 }
