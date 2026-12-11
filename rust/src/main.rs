@@ -79,7 +79,9 @@ fn main() -> Result<()> {
             let conn = db::open(&paths::instance().join("situation.db"))?;
             let now = db::now_utc();
             match cmd {
-                "fetch" => drop(job::fetch_once(&conn, now)?),     // it logs its own line
+                "fetch" => {
+                    job::fetch_once(&conn, now)?;     // it logs its own line
+                }
                 "dispatch" => println!("published: {}", dispatch::publish(&conn, now)?.unwrap_or_else(|| "None".into())),
                 _ => {
                     forecast::run(&conn, now, &mut random::Random::fresh())?;
