@@ -648,6 +648,37 @@ mod tests {
         assert!(kept(q, &["Singapore upgrades 2026 GDP growth forecast; economy expanded 6.1% in Q3"]).is_empty());
     }
 
+    fn pick(event: &str, volume: f64) -> Pick {
+        Pick {
+            market: event.into(), event: event.into(), slug: None, question: event.into(), title: event.into(), rule: String::new(),
+            source: None, subject: "elections", closes: None, crowd: 0.5, volume,
+        }
+    }
+
+    #[test]
+    fn the_most_traded_new_event_wins_and_near_ties_are_drawn() {
+        let asked: HashSet<String> = ["old".to_string()].into();
+        let mut rng = Random::from_str("t");
+        let won = choose(vec![pick("old", 900.0), pick("big", 500.0), pick("small", 100.0)], &asked, &mut rng).unwrap();
+        assert_eq!(won.event, "big", "never an event asked before");
+        let drawn: HashSet<String> = (0..60).map(|_| choose(vec![pick("a", 100.0), pick("b", 95.0), pick("c", 80.0)], &asked, &mut rng).unwrap().event).collect();
+        assert_eq!(drawn, ["a".to_string(), "b".to_string()].into(), "within 10% is a tie; further isn't");
+        assert!(choose(vec![pick("old", 1.0)], &asked, &mut rng).is_none());
+    }
+
+    #[test]
+    fn a_question_moves_only_forward() {
+        let conn = crate::db::open(std::path::Path::new(":memory:")).unwrap();
+        conn.execute("INSERT INTO questions (edition, state, asked) VALUES ('2026-12-11', 'open', '2026-12-11 00:00:00')", []).unwrap();
+        let now = db::now_utc();
+        assert!(move_to(&conn, "2026-12-11", "open", "closed", now).is_ok());
+        assert!(move_to(&conn, "2026-12-11", "closed", "open", now).is_err());
+        assert!(move_to(&conn, "2026-12-11", "closed", "yes", now).is_ok());
+        assert!(move_to(&conn, "2026-12-11", "yes", "no", now).is_err(), "a result is final");
+        let settled: Option<String> = conn.query_row("SELECT settled FROM questions WHERE edition = '2026-12-11'", [], |r| r.get(0)).unwrap();
+        assert!(settled.is_some());
+    }
+
     #[test]
     fn a_question_without_its_country_gets_it() {
         let bls = "inflation over the 12-month period, as reported by the Bureau of Labor Statistics.";

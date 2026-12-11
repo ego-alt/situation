@@ -537,3 +537,57 @@ pub fn dates(day: NaiveDate, report: &mut Report) -> Result<Value> {
     due_now.sort_by(|a, b| (s(a, "day"), s(a, "kind"), s(a, "title")).cmp(&(s(b, "day"), s(b, "kind"), s(b, "title"))));
     Ok(json!(due_now))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn day(s: &str) -> NaiveDate {
+        NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
+    }
+
+    fn keys(names: &[&str]) -> Vec<String> {
+        names.iter().map(|k| k.to_string()).collect()
+    }
+
+    #[test]
+    fn a_section_runs_everything_once_before_anything_again() {
+        let conn = crate::db::open(std::path::Path::new(":memory:")).unwrap();
+        let all = keys(&["a", "b", "c", "d", "e"]);
+        assert_eq!(order(&conn, "poem", &all, "2026-12-11").unwrap(), order(&conn, "poem", &all, "2026-12-11").unwrap());
+        let mut ran = vec![];
+        for n in 0..5 {
+            let edition = format!("2026-12-{:02}", 10 + n);
+            let next = order(&conn, "poem", &all, &edition).unwrap();
+            assert_eq!(next.len(), 5 - n, "only what hasn't run is left");
+            mark(&conn, "poem", &next[0], &edition).unwrap();
+            ran.push(next[0].clone());
+        }
+        ran.sort();
+        assert_eq!(ran, all);
+        assert_eq!(order(&conn, "poem", &all, "2026-12-20").unwrap().len(), 5, "then all of them again");
+        assert_eq!(order(&conn, "bird", &all, "2026-12-20").unwrap().len(), 5, "each section has its own memory");
+    }
+
+    #[test]
+    fn a_run_of_holidays_is_one_break() {
+        crate::paths::for_tests();
+        let christmas = breaks(day("2026-12-20"), day("2026-12-31"));
+        assert_eq!(christmas.len(), 1);
+        assert_eq!((s(&christmas[0], "title"), s(&christmas[0], "day"), s(&christmas[0], "until")), ("Christmas Day", "2026-12-25", "2026-12-26"));
+        let easter = breaks(day("2026-04-01"), day("2026-04-10"));
+        assert_eq!(easter.len(), 1, "Good Friday to the day after Easter Monday, over the weekend");
+        assert_eq!((s(&easter[0], "day"), s(&easter[0], "until")), ("2026-04-03", "2026-04-07"));
+    }
+
+    #[test]
+    fn a_date_is_said_two_weeks_a_week_and_a_day_ahead_and_while_it_is_on() {
+        let christmas = json!({"day": "2026-12-25", "until": "2026-12-26"});
+        let said: Vec<String> = (0..30)
+            .map(|n| day("2026-12-01") + Duration::days(n))
+            .filter(|d| due(&christmas, *d))
+            .map(|d| d.format("%d").to_string())
+            .collect();
+        assert_eq!(said, ["11", "18", "24", "25", "26"]);
+    }
+}

@@ -40,3 +40,10 @@ pub fn models() -> &'static Path {
 pub fn embed() -> &'static Path {
     &get().embed
 }
+
+/// For tests: the repo as the app's folder, and a scratch instance folder.
+#[cfg(test)]
+pub fn for_tests() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("the repo").to_path_buf();
+    init(root, std::env::temp_dir().join("situation-tests"), None);
+}
