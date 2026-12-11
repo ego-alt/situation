@@ -357,7 +357,7 @@ fn entry(kind: &str, title: &str, day: NaiveDate, until: Option<NaiveDate>, more
     e.insert("title".into(), json!(title));
     e.insert("day".into(), json!(crate::db::date(day)));
     e.insert("until".into(), json!(crate::db::date(until.unwrap_or(day))));
-    for k in ["place", "note", "link"] {
+    for k in ["place", "note"] {
         e.insert(k.into(), Value::Null);
     }
     e.insert("parts".into(), json!([]));
@@ -371,12 +371,12 @@ fn moment(text: &str) -> Result<crate::model::Time, Failure> {
     py::fromisoformat(text).ok_or_else(|| fail("ValueError", format!("Invalid isoformat string: {text}")))
 }
 
-fn part(name: &Value, starts: &str, ends: &Value, link: Option<&Value>) -> Result<Value, Failure> {
+fn part(name: &Value, starts: &str, ends: &Value) -> Result<Value, Failure> {
     let ends = match ends.as_str() {
         Some(e) if !e.is_empty() => iso(Some(moment(e)?)),
         _ => ends.clone(),
     };
-    Ok(json!({"name": name, "starts": iso(Some(moment(starts)?)), "ends": ends, "link": link.cloned().unwrap_or(Value::Null)}))
+    Ok(json!({"name": name, "starts": iso(Some(moment(starts)?)), "ends": ends}))
 }
 
 fn hk_day(text: &str) -> Result<NaiveDate, Failure> {
@@ -453,7 +453,7 @@ fn climbing(calendar: &Value) -> Result<Vec<Value>, Failure> {
         let starts = |r: &Value| -> Result<String, Failure> { Ok(r.at("starts_at")?.as_str().unwrap_or("").to_string()) };
         let parts: Vec<Value> = rounds
             .iter()
-            .map(|r| part(r.at("name")?, &starts(r)?, r.at("ends_at")?, r.get("stream_url")))
+            .map(|r| part(r.at("name")?, &starts(r)?, r.at("ends_at")?))
             .collect::<Result<_, _>>()?;
         out.push(entry(
             "Climbing",
@@ -463,7 +463,6 @@ fn climbing(calendar: &Value) -> Result<Vec<Value>, Failure> {
             &[
                 ("place", json!(format!("{}, {}", py_str(e.at("location")?), py_str(e.at("country_name")?)))),
                 ("note", json!(py::capitalize(&held.join(" and ")))),
-                ("link", e.get("site_url").cloned().unwrap_or(Value::Null)),
                 ("parts", json!(parts)),
             ],
         ));
@@ -491,10 +490,6 @@ fn cards(schedule: &Value) -> Result<Vec<Value>, Failure> {
         let venue = e.get("venues").and_then(Value::as_array).filter(|v| !v.is_empty()).map_or(&empty, |v| &v[0]);
         let address = venue.get("address").unwrap_or(&empty);
         let place: Vec<&str> = ["city", "country"].iter().filter_map(|k| address.get(*k).and_then(Value::as_str).filter(|v| !v.is_empty())).collect();
-        let link = match e.get("links").and_then(Value::as_array).and_then(|l| l.first()) {
-            Some(l) => l.at("href")?.clone(),
-            None => Value::Null,
-        };
         out.push(entry(
             "UFC",
             name,
@@ -502,8 +497,7 @@ fn cards(schedule: &Value) -> Result<Vec<Value>, Failure> {
             None,
             &[
                 ("place", if place.is_empty() { Value::Null } else { json!(place.join(", ")) }),
-                ("link", link),
-                ("parts", json!([part(&json!("Main card"), &main, &Value::Null, None)?])),
+                ("parts", json!([part(&json!("Main card"), &main, &Value::Null)?])),
             ],
         ));
     }

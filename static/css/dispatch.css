@@ -87,7 +87,7 @@
 .standfirst { margin: var(--space-3) 0 0; padding-left: var(--space-3); border-left: 2px solid var(--color-border); }
 .standfirst-head { margin: 0; font-size: var(--text-sm); line-height: var(--leading-text); color: var(--color-text-primary); }
 /* A link in a line of text reads as the text; its arrow says it goes out. */
-:is(.standfirst-head, .s-line .story-title) a { color: inherit; text-decoration: none; }
+.standfirst-head a { color: inherit; text-decoration: none; }
 .s-lead .standfirst-head { font-size: var(--text-base); }
 .standfirst-sum {
     margin: var(--space-1) 0 0; font-size: var(--text-sm); line-height: var(--leading-text); font-style: italic; color: var(--color-text-secondary);
@@ -140,13 +140,16 @@
 
 /* ---- the sections after the stories; the dates coming a few lines each, down two columns ---- */
 .rest { margin-top: var(--space-6); }
-.rest-list { columns: 2; column-gap: var(--space-8); column-rule: 1px solid var(--color-border-soft); }
-.s-line { break-inside: avoid; padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border-soft); }
-.s-line .kicker { margin-bottom: var(--space-1); }
-.s-line .story-title { font-weight: 500; }
+/* Dates (dispatch.js): a row each, the date in its own column, what it is beside it. */
+.dates { margin: 0; padding: var(--space-3) 0 0; list-style: none; display: grid; gap: var(--space-3); }
+.date { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: var(--space-3); align-items: baseline; }
+.date-when { white-space: nowrap; font: var(--text-xs)/var(--leading-text) var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-secondary); }
+.date-title { margin: 0; font-weight: 500; color: var(--color-text-primary); }
+.date-meta { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.date-parts { margin: var(--space-1) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.date-at { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-muted); }
 @media (hover: hover) {
     :is(.links, .standfirst-head) a:hover { color: var(--color-text-primary); }
-    .s-line .story-title a:hover { color: var(--color-accent); }
 }
 /* On a desktop a commentary's paper in the rail, and a narrow slot with a wide figure, go without
    theirs; the print and the bird are as wide as their height allows. */
@@ -277,23 +280,18 @@
     .links { row-gap: 0; margin-top: 0; }    /* the links' own finger-sized height (.tap) is the room above them */
     .asking > .story:first-child { padding-bottom: 0; border-bottom: 0; }
     .asking > .answer { padding-top: 0; }
-    :is(.links, .s-line .story-title) a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); }
+    .links a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); }
     .s-lead .abstract, .s-lead:not(.has-fig) .abstract { columns: auto; margin-top: var(--space-3); font-size: var(--text-sm); }
     .s-lead:not(.open) .abstract { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
     .rail-cover { margin: 0; padding: var(--space-4) 0; }
     .rail-cover img { width: 40%; }
-    .rest-list { columns: auto; }
     .back { display: block; }
     /* One rule between sections: the last story or item before one goes without its own. */
-    .row:last-child .story:last-child, .rest .s-line:last-child { border-bottom: 0; }
+    .row:last-child .story:last-child { border-bottom: 0; }
     /* Compact: a section is its heading on one hairline, no rule under it, and close to the
        section before; a section's list (the dates, the questions asked before) is one block. */
     .rest { margin-top: var(--space-4); }
     .press .section-head { padding: var(--space-2) 0 0; border-bottom: 0; }
     .rest .story { padding: var(--space-2) 0; border-bottom: 0; }
-    .rest .s-line + .s-line { padding-top: var(--space-1); }
-    .rest .s-line .story-title { font-size: var(--text-base); }
-    .rest .s-line .links { margin-top: 0; }
-    .rest .s-line .links a, .rest .s-line .story-title a { min-height: 32px; }
     .rest .section-head + * > .story:first-child, .rest .section-head + .story { padding-top: var(--space-3); }
 }

@@ -334,34 +334,42 @@
     /** The days from the issue's to a date's first. */
     const off = (d) => Math.round((Date.parse(d.day) - Date.parse(data.edition.id)) / 864e5);
 
-    /** How far off a date is: the beat it's said on (dates.py), in words. */
+    /** How far off a date is: the beat it's said on (sections.rs), in words. */
     function beat(d) {
         const days = off(d);
-        if (days > 1) return { 7: 'In a week', 14: 'In two weeks' }[days] || `In ${days} days`;
-        return days === 1 ? 'Tomorrow' : days === 0 ? 'Today' : d.until === data.edition.id ? 'Last day' : 'On now';
+        if (days > 1) return { 7: 'in a week', 14: 'in two weeks' }[days] || `in ${days} days`;
+        return days === 1 ? 'tomorrow' : days === 0 ? 'today' : d.until === data.edition.id ? 'last day' : 'on now';
     }
 
-    /** Something of a date to watch, at its hour on your clock: its stream, when it has one. */
+    /** "Fri 25 Dec", or a span: "25–26 Dec", "30 Nov – 1 Dec". */
+    function when(d) {
+        if (d.until === d.day) return day(d.day, { weekday: 'short', day: 'numeric', month: 'short' });
+        if (d.day.slice(0, 7) === d.until.slice(0, 7)) return `${Number(d.day.slice(8))}–${day(d.until)}`;
+        return `${day(d.day)} – ${day(d.until)}`;
+    }
+
+    /** What there is to watch of a date, at its hour on your clock, from the day before. */
     function part(p) {
-        const state = Date.now() < new Date(p.starts) || !p.ends ? '' : Date.now() < new Date(p.ends) ? 'Live · ' : 'Replay · ';
-        const label = `${state}${new Date(p.starts).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} ${p.name}`;
-        return away(p.link, label) || `<span>${esc(label)}</span>`;
+        const state = Date.now() < new Date(p.starts) || !p.ends ? '' : Date.now() < new Date(p.ends) ? ' · Live' : ' · Replay';
+        const at = new Date(p.starts).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+        return `<li><span class="date-at">${esc(at)}</span> ${esc(p.name)}${state}</li>`;
     }
 
-    /** The dates coming (dates.py): a holiday, a climbing World Cup, a UFC card, each said two weeks
-     * ahead, a week ahead, the day before and while it's on. From the day before, what there is to
-     * watch of it. A section only when there are some. */
+    /** The dates coming (sections.rs): a holiday, a climbing World Cup, a UFC card, each said two
+     * weeks ahead, a week ahead, the day before and while it's on. One row each: the date, then
+     * what it is, with where and how far off under it. A section only when there are some. */
     function drawDates() {
         const dates = section('dates') || [];
         const el = $('dates');
         el.hidden = !dates.length;
-        const span = (d) => [...new Set([d.day, d.until])].map((iso) => day(iso, { weekday: 'short', day: 'numeric', month: 'short' })).join(' – ');
         el.innerHTML = el.hidden ? '' : `<h2 class="section-head"><span>Dates</span><span class="n">the two weeks ahead</span></h2>
-            <div class="rest-list">${dates.map((d) => `<article class="story open s-line"><p class="kicker"><span class="kicker-k">${beat(d)}</span>
-                <span>${esc(span(d))}</span><span>${esc(d.kind)}</span>${d.place ? `<span>${esc(d.place)}</span>` : ''}</p>
-                <h2 class="story-title">${away(d.link, d.title) || esc(d.title)}</h2>
-                ${d.note ? `<p class="byline">${esc(d.note)}</p>` : ''}
-                ${d.parts.length && off(d) <= 1 ? `<p class="links">${d.parts.map(part).join('')}</p>` : ''}</article>`).join('')}</div>`;
+            <ul class="dates">${dates.map((d) => `<li class="date">
+                <span class="date-when">${esc(when(d))}</span>
+                <div class="date-what">
+                    <p class="date-title">${esc(d.title)}</p>
+                    <p class="date-meta">${[d.kind, d.place, d.note, beat(d)].filter(Boolean).map(esc).join(' · ')}</p>
+                    ${d.parts.length && off(d) <= 1 ? `<ul class="date-parts">${d.parts.map(part).join('')}</ul>` : ''}
+                </div></li>`).join('')}</ul>`;
     }
 
     /** A picture with its text, set as a story, the whole of it beside the text: under its
