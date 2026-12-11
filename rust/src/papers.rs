@@ -417,7 +417,10 @@ pub fn fetch(conn: &Connection, now: Time) -> Result<()> {
     let (since, until) = ((now - window()).date_naive(), now.date_naive());
     let mut report = vec![];
     for j in JOURNALS {
-        match read(conn, j, since, until) {
+        // A journal's site that times out once at midnight usually answers a moment later:
+        // one more try, so an issue isn't short of it for one slow answer.
+        let slow = |e: &anyhow::Error| e.downcast_ref::<Failure>().is_some_and(|f| f.name.ends_with("Timeout"));
+        match read(conn, j, since, until).or_else(|e| if slow(&e) { read(conn, j, since, until) } else { Err(e) }) {
             Ok(n) => report.push((format!("papers:{}", j.key), n, None)),
             Err(e) if stepped_over(&e) => report.push((format!("papers:{}", j.key), 0, Some(http::name_of(&e).to_string()))),
             Err(e) => return Err(e),
