@@ -8,7 +8,7 @@ use chrono::Duration;
 use rusqlite::Connection;
 
 use crate::model::Time;
-use crate::pyrandom::Random;
+use crate::random::Random;
 use crate::{db, dispatch, fetch, forecast, labels, page, pipeline, signals};
 
 /// One fetch at a time: the loop and the Sync button share it.
@@ -47,12 +47,6 @@ fn round_line(report: &db::Report, r: &pipeline::RunResult, took: std::time::Dur
     let feeds = format!("{}/{} feeds", report.len() - silent.len(), report.len());
     let feeds = if silent.is_empty() { feeds } else { format!("{feeds} ({} silent)", silent.join(", ")) };
     format!("news: {feeds}, {} items ({} new), {} stories, {} on the page, {:.1}s", r.fetched, r.new, r.stories, r.shown, took.as_secs_f64())
-}
-
-/// A seed for the forecast's draw, as Python's Random() takes one from the system.
-pub fn fresh_random() -> Random {
-    let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    Random::from_int(n ^ (std::process::id() as u128) << 64)
 }
 
 /// The rest of a round after the news: Dispatch, then the forecast, each on its own.
@@ -105,7 +99,7 @@ pub fn start(db_path: std::path::PathBuf) {
     std::thread::Builder::new()
         .name("situation-fetch".into())
         .spawn(move || {
-            let mut rng = fresh_random();
+            let mut rng = Random::fresh();
             loop {
                 match db::open(&db_path) {
                     Ok(conn) => {

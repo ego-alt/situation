@@ -21,6 +21,7 @@ use rusqlite::OptionalExtension;
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 
+use crate::random::Random;
 use crate::{db, dispatch, page, paths, pipeline};
 
 const KEEP_STATIC: u64 = 365 * 24 * 3600;
@@ -340,7 +341,7 @@ async fn forecast_answer(State(app): State<Shared>, headers: HeaderMap, Path(edi
 /// A question to judge (labels.rs), and how many you've answered.
 fn label_data(c: &rusqlite::Connection) -> Result<Value> {
     let now = db::now_utc();
-    let mut rng = crate::job::fresh_random();
+    let mut rng = Random::fresh();
     Ok(json!({"question": crate::labels::next_question(c, now, &mut rng)?, "counts": crate::labels::counts(c, now)?}))
 }
 

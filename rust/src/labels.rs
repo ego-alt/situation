@@ -21,7 +21,7 @@ use crate::model::{Item, Time};
 use crate::news::news_only;
 use crate::page::iso;
 use crate::pipeline;
-use crate::pyrandom::Random;
+use crate::random::Random;
 use crate::score::{assess, match_itn};
 use crate::sources::by_key;
 

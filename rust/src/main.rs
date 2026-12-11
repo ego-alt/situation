@@ -42,7 +42,7 @@ mod text;
 mod papers;
 mod parity;
 mod pyjson;
-mod pyrandom;
+mod random;
 mod sections;
 mod web;
 mod wordpiece;
@@ -85,7 +85,7 @@ fn main() -> Result<()> {
                 }
                 "dispatch" => println!("published: {}", dispatch::publish(&conn, now)?.unwrap_or_else(|| "None".into())),
                 _ => {
-                    forecast::run(&conn, now, &mut job::fresh_random())?;
+                    forecast::run(&conn, now, &mut random::Random::fresh())?;
                     let mut stmt = conn.prepare("SELECT edition, state, title FROM questions ORDER BY edition DESC LIMIT 4")?;
                     for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?)))? {
                         let (e, st, t) = row?;

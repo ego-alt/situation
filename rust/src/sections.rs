@@ -18,7 +18,7 @@ use crate::http;
 use crate::pyjson::{Failure, Py, fail, int, py_str, s, truthy};
 use crate::page::iso;
 use crate::py;
-use crate::pyrandom::Random;
+use crate::random::Random;
 use crate::sources::clean;
 
 

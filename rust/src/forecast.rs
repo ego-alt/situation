@@ -20,7 +20,7 @@ use crate::http;
 use crate::pyjson::{Failure, Py, fail, float_or_zero, py_str, s, truthy};
 use crate::model::Time;
 use crate::page::iso;
-use crate::pyrandom::Random;
+use crate::random::Random;
 use crate::sources::by_key;
 use crate::text::{Terms, cosine, tfidf, tokens};
 

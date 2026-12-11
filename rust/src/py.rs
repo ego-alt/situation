@@ -185,33 +185,7 @@ pub fn url_path(url: &str) -> &str {
     rest
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
 
-    #[test]
-    fn rounding_is_cpythons() {
-        assert_eq!(round(2.675, 2), 2.67); // 2.675 is just under in binary
-        assert_eq!(round(0.125, 2), 0.12);
-        assert_eq!(round_int(2.5), 2);
-        assert_eq!(round_int(3.5), 4);
-    }
-
-    #[test]
-    fn paths_as_urlparse_gives_them() {
-        assert_eq!(url_path("https://www.bbc.co.uk/news/articles/x?at=1#y"), "/news/articles/x");
-        assert_eq!(url_path("https://example.com"), "");
-        assert_eq!(url_path("https://e.com/a;b/c;d?q"), "/a;b/c");
-    }
-
-    #[test]
-    fn strings() {
-        assert!(is_upper("U.S."));
-        assert!(!is_upper("Us"));
-        assert_eq!(title("o'neil"), "O'Neil");
-        assert_eq!(squash("  a \u{a0} b\n"), "a b");
-    }
-}
 
 /// `datetime.fromisoformat` (3.11): a date, or a date and time with an optional fraction and
 /// zone ("Z", "+08:00", "+0800"); a time without a zone is taken as UTC.
@@ -258,5 +232,33 @@ pub fn capitalize(s: &str) -> String {
     match c.next() {
         Some(f) => f.to_uppercase().chain(c.flat_map(char::to_lowercase)).collect(),
         None => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rounding_is_cpythons() {
+        assert_eq!(round(2.675, 2), 2.67); // 2.675 is just under in binary
+        assert_eq!(round(0.125, 2), 0.12);
+        assert_eq!(round_int(2.5), 2);
+        assert_eq!(round_int(3.5), 4);
+    }
+
+    #[test]
+    fn paths_as_urlparse_gives_them() {
+        assert_eq!(url_path("https://www.bbc.co.uk/news/articles/x?at=1#y"), "/news/articles/x");
+        assert_eq!(url_path("https://example.com"), "");
+        assert_eq!(url_path("https://e.com/a;b/c;d?q"), "/a;b/c");
+    }
+
+    #[test]
+    fn strings() {
+        assert!(is_upper("U.S."));
+        assert!(!is_upper("Us"));
+        assert_eq!(title("o'neil"), "O'Neil");
+        assert_eq!(squash("  a \u{a0} b\n"), "a b");
     }
 }

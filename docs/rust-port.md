@@ -42,7 +42,7 @@ The rest of the 350 MB on the Pi is fetching, Dispatch, the forecast and caches 
 | numpy | plain vector maths (norms, dot products) |
 | scipy `linkage`/`fcluster` (`cluster.py`) | kodama, or a small average-linkage |
 | `holidays` (Hong Kong, lunar dates) | `data/holidays-hk.json`, written by `tools/build_holidays.py` (to 2038; `situation check` says when it runs short) |
-| `random.Random` (Dispatch's rotation) | CPython's Mersenne Twister and its str seeding (`pyrandom.rs`) |
+| `random.Random` (Dispatch's rotation) | `random.rs`: SplitMix64, seeded by the edition's SHA-256 (was CPython's Mersenne Twister, kept while the two apps had to agree) |
 | `journals.py`'s word patterns | `rust/src/journals.rs`, written once from it and edited there now |
 | `re` | regex, and fancy-regex for the patterns with lookarounds (the journals' fields, `clean`'s reference numbers) |
 | tzdata | chrono + chrono-tz |
