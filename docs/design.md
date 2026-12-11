@@ -156,7 +156,8 @@ Ordered by what matters most now. The learning stages come first; then the produ
 **The product** (not built yet)
 - **Claude's headlines** (optional, `ANTHROPIC_API_KEY`): for each Headline-or-higher story, a neutral headline of 12 words or fewer, a "why it matters" line, and a 1-to-5 significance rating that can move a story one tier at most. Without a key, the most-shared outlet title stays.
 - **The dashboard tile shows the top headline**, so it's visible wherever you already look.
-- **Later:** a weekly recap, an MCP tool ("what's going on in the world?"), per-region bars you can tune, and timelines for each ongoing situation.
+- **Assistants can read it** (11 Dec 2026): the home stack's MCP server has `situation_news` (the stories, ongoing situations, alerts) and `situation_dispatch` (a day's issue), read-only.
+- **Later:** a weekly recap, per-region bars you can tune, and timelines for each ongoing situation.
 
 **Decisions for you**
 - **Regions.** The default boosts are Hong Kong, Taiwan, China and the UK. Add or remove any.
