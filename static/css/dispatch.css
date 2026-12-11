@@ -286,4 +286,14 @@
     .back { display: block; }
     /* One rule between sections: the last story or item before one goes without its own. */
     .row:last-child .story:last-child, .rest .s-line:last-child { border-bottom: 0; }
+    /* Compact: a section is its heading on one hairline, no rule under it, and close to the
+       section before; a section's list (the dates, the questions asked before) is one block. */
+    .rest { margin-top: var(--space-4); }
+    .press .section-head { padding: var(--space-2) 0 0; border-bottom: 0; }
+    .rest .story { padding: var(--space-2) 0; border-bottom: 0; }
+    .rest .s-line + .s-line { padding-top: var(--space-1); }
+    .rest .s-line .story-title { font-size: var(--text-base); }
+    .rest .s-line .links { margin-top: 0; }
+    .rest .s-line .links a, .rest .s-line .story-title a { min-height: 32px; }
+    .rest .section-head + * > .story:first-child, .rest .section-head + .story { padding-top: var(--space-3); }
 }
