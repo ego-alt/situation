@@ -114,6 +114,6 @@ cargo build --release --manifest-path rust/Cargo.toml
 ./rust/target/release/situation serve --port 8000        # instance/situation.db, or SITUATION_INSTANCE=<folder>
 ./rust/target/release/situation check                    # the embedding model and the learned models it found
 ./rust/target/release/situation fetch                    # a round of the news now (also dispatch, forecast)
-./rust/target/release/situation parity tests/fixtures/snapshot-2026-10-18.json --out out.json   # one snapshot, as parity/reference/ holds them
+./rust/target/release/situation parity parity/snapshots/snapshot-2026-10-18.json --out out.json   # one snapshot, as parity/reference/ holds them
 cargo test --release --manifest-path rust/Cargo.toml     # the parity tests
 ```

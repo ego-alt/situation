@@ -1,17 +1,19 @@
-"""Label one week of news into events with Claude, for the ground truth (evaluation/groundtruth.py).
+"""Label one week of news into events with Claude, for the ground truth (tools/groundtruth.py).
 
     # on the Pi, as root (the database keeps a write-ahead log the Pi's user can't open)
     sudo sqlite3 ~/Projects/situation/instance/situation.db ".backup /tmp/situation.db"
     sudo chown $USER /tmp/situation.db
     scp pi:/tmp/situation.db /tmp/situation.db
-    uv run --with anthropic python -I tools/label_week.py /tmp/situation.db --dry-run
-    uv run --with anthropic python -I tools/label_week.py /tmp/situation.db             # last full week
-    uv run --with anthropic python -I tools/label_week.py /tmp/situation.db --week 2026-W44
+    rust/target/release/situation export week /tmp/situation.db /tmp/week.json        # last full week
+    rust/target/release/situation export week /tmp/situation.db --week 2026-W44 /tmp/week.json
+    uv run --with anthropic python -I tools/label_week.py /tmp/week.json --dry-run
+    uv run --with anthropic python -I tools/label_week.py /tmp/week.json
+    rust/target/release/situation train grouping                                      # each window's review
     scp instance/groundtruth/2026-W44.json.gz pi:Projects/situation/instance/groundtruth/   # backed up there
 
-It cuts two 48-hour windows from a copy of the database (never the live one):
+The app cuts two 48-hour windows from a copy of the database (never the live one):
 Monday to Wednesday morning and Friday to Sunday morning (UTC), a weekday and
-a weekend, every article in them. Claude labels two things, in one batch:
+a weekend, every article in them, and bundles them. Claude labels two things, in one batch:
 
   news    each article news or not (NEWS_RUBRIC), 40 at a time: the truth
           for stage 1
@@ -21,33 +23,22 @@ a weekend, every article in them. Claude labels two things, in one batch:
           in no bundle are one-article events
 Claude labels the bundles through the Message Batches API (half the price,
 usually within the hour; --direct asks one bundle at a time). The week is
-written to the ground truth folder, and each window's review is printed:
-check it before trusting the week. Needs ANTHROPIC_API_KEY; if the wait is
+written to the ground truth folder: check its windows' reviews (situation train grouping)
+before trusting it. Needs ANTHROPIC_API_KEY; if the wait is
 interrupted, run it again with --resume.
 """
 import argparse
 import json
 import pathlib
-import sqlite3
 import sys
 import time
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime
 from urllib.parse import urlparse
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-import embed  # noqa: E402
-import text  # noqa: E402
-from evaluation import groundtruth  # noqa: E402
-from geo import _table  # noqa: E402
-from labels import name_of, read_snapshot  # noqa: E402
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import groundtruth  # noqa: E402
 
 MODEL = "claude-sonnet-5-5"
-WINDOW = timedelta(hours=48)
-ENDS = ((3, 3), (7, 3))   # windows end Wednesday and Sunday at 03:00 UTC (ISO weekday 1 = Monday, hour)
-BUNDLE = 0.15             # word likeness that puts two articles in one bundle
-MEANING = 0.55            # ...or meaning likeness, with the embedding model
-MAX_BUNDLE = 80           # bigger bundles are cut again, a little stricter
 
 RUBRIC = """You label news for a live "monitor the situation" dashboard. Sort the articles into events.
 
@@ -115,84 +106,14 @@ NEWS_TOOL = {
 NEWS_CHUNK = 40          # articles per news request
 
 
-# The week's windows, from the database -------------------------------------------
-
-def last_full_week(today: date | None = None) -> str:
-    year, week, _ = ((today or datetime.now(UTC).date()) - timedelta(days=7)).isocalendar()
-    return f"{year}-W{week:02d}"
-
-
-def windows(db_path: str, week: str) -> dict[str, dict]:
-    """{name: window} for the week, as labels.save_snapshot writes them."""
-    year, number = (int(x) for x in week.split("-W"))
-    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-    con.row_factory = sqlite3.Row
-    rows = con.execute("SELECT source, title, url, summary, position, coalesce(published, fetched) AS at "
-                       "FROM articles WHERE coalesce(published, fetched) IS NOT NULL").fetchall()
-    itn = con.execute("SELECT fetched, items, ongoing FROM itn_snapshots ORDER BY fetched").fetchall()
-    con.close()
-    when = lambda text: datetime.fromisoformat(text).replace(tzinfo=UTC)  # noqa: E731
-    articles = [(when(r["at"]), r) for r in rows]
-    out = {}
-    for weekday, hour in ENDS:
-        taken = datetime.fromisocalendar(year, number, weekday).replace(hour=hour, tzinfo=UTC)
-        items = [{"source": r["source"], "title": r["title"], "url": r["url"], "summary": r["summary"],
-                  "position": r["position"], "published": t.isoformat()}
-                 for t, r in articles if taken - WINDOW < t <= taken]
-        before = [x for x in itn if when(x["fetched"]) <= taken]
-        last = before[-1] if before else None
-        if len(items) >= 20:
-            out[taken.strftime("%Y-%m-%dT%H%M")] = {
-                "taken": taken.isoformat(), "items": items,
-                "itn": {"items": json.loads(last["items"]), "ongoing": json.loads(last["ongoing"])}
-                if last else {"items": [], "ongoing": []}}
-    return out
-
-
-def bundles(items: list[dict], threshold: float = BUNDLE) -> list[list[int]]:
-    """Indexes of articles loosely alike, so that a story never spans two bundles."""
-    vectors = text.tfidf([text.document(a) for a in items])
-    meaning = embed.encode([embed.text(a) for a in items]) if embed.available() else None
-    parent = list(range(len(items)))
-
-    def find(i):
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-    index: dict[str, list[int]] = {}
-    for i, v in enumerate(vectors):
-        for t in v:
-            index.setdefault(t, []).append(i)
-    for i, v in enumerate(vectors):
-        for j in {j for t in v for j in index[t] if j > i}:
-            if text.cosine(v, vectors[j]) >= threshold:
-                parent[find(i)] = find(j)
-    if meaning is not None:
-        import numpy as np
-        close = np.triu(meaning @ meaning.T, 1) >= MEANING + (threshold - BUNDLE)
-        for i, j in zip(*np.nonzero(close), strict=True):
-            parent[find(int(i))] = find(int(j))
-    groups: dict[int, list[int]] = {}
-    for i in range(len(items)):
-        groups.setdefault(find(i), []).append(i)
-    out = []
-    for g in groups.values():
-        if len(g) > MAX_BUNDLE and threshold < 0.6:
-            out += [[g[i] for i in part] for part in bundles([items[i] for i in g], threshold + 0.05)]
-        elif len(g) >= 2:
-            out.append(g)
-    return out
-
-
 # Asking Claude --------------------------------------------------------------------
 
 def prompt(articles: list[dict]) -> str:
     lines = []
     for n, a in enumerate(articles, 1):
         summary = " ".join((a.get("summary") or "").split()[:35])
-        when = a["published"].strftime("%a %d %b %H:%M UTC") if a.get("published") else ""
-        lines.append(f"[{n}] {name_of(a)} · {when}\n{a['title']}" + (f"\n{summary}" if summary else ""))
+        when = datetime.fromisoformat(a["published"]).strftime("%a %d %b %H:%M UTC") if a.get("published") else ""
+        lines.append(f"[{n}] {a['outlet']} · {when}\n{a['title']}" + (f"\n{summary}" if summary else ""))
     return "Articles:\n\n" + "\n\n".join(lines)
 
 
@@ -202,12 +123,12 @@ def request(articles: list[dict], model: str) -> dict:
             "messages": [{"role": "user", "content": prompt(articles)}]}
 
 
-def _country(code) -> str | None:
+def _country(code, countries: set[str]) -> str | None:
     code = str(code or "").strip()
-    return "none" if code.lower() == "none" else code.upper() if code.upper() in _table()[0] else None
+    return "none" if code.lower() == "none" else code.upper() if code.upper() in countries else None
 
 
-def parse(answer: dict, count: int) -> tuple[list[list[int]], list[str | None]] | None:
+def parse(answer: dict, count: int, countries: set[str]) -> tuple[list[list[int]], list[str | None]] | None:
     """(groups of article indexes, where each happens), or None if the answer
     doesn't add up (an article left out or in two events)."""
     groups, places, seen = [], [], set()
@@ -217,7 +138,7 @@ def parse(answer: dict, count: int) -> tuple[list[list[int]], list[str | None]] 
             return None
         seen |= set(members)
         groups.append(members)
-        places.append(_country(story.get("place")))
+        places.append(_country(story.get("place"), countries))
     if len(seen) != count:
         return None
     return groups, places
@@ -228,7 +149,7 @@ def news_prompt(articles: list[dict]) -> str:
     for n, a in enumerate(articles, 1):
         path = urlparse(a["url"]).path if "news.google.com" not in a["url"] else "(wire, via Google News)"
         summary = " ".join((a.get("summary") or "").split()[:30])
-        lines.append(f"[{n}] {name_of(a)} · {path}\n{a['title']}" + (f"\n{summary}" if summary else ""))
+        lines.append(f"[{n}] {a['outlet']} · {path}\n{a['title']}" + (f"\n{summary}" if summary else ""))
     return "Articles:\n\n" + "\n\n".join(lines)
 
 
@@ -255,8 +176,7 @@ def answer_of(message) -> dict | None:
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("db", help="a copy of instance/situation.db")
-    p.add_argument("--week", default=None, help="the ISO week to label, e.g. 2026-W44 (default: the last full one)")
+    p.add_argument("export", help="what `situation export week` wrote")
     p.add_argument("--dir", default=None, help="the ground truth folder (default: groundtruth.directory())")
     p.add_argument("--model", default=MODEL)
     p.add_argument("--limit", type=int, default=None, help="at most this many bundles (a trial)")
@@ -264,25 +184,25 @@ def main():
     p.add_argument("--direct", action="store_true", help="one request at a time instead of a batch")
     p.add_argument("--resume", action="store_true", help="collect a batch this script submitted earlier")
     args = p.parse_args()
-    week = args.week or last_full_week()
+    export = json.loads(pathlib.Path(args.export).read_text())
+    week, countries = export["week"], set(export["countries"])
     state_path = groundtruth.directory(args.dir) / f".{week}.state.json"
+    articles_of = {name: {a["url"]: a for a in w["articles"]} for name, w in export["windows"].items()}
 
     if args.resume:
         state = json.loads(state_path.read_text())
-        wins, work, model = state["windows"], state["work"], state["model"]
+        work, model = state["work"], state["model"]
     else:
         model = args.model
-        wins = windows(args.db, week)
         work = []
-        for name, win in wins.items():
-            items, _, _ = read_snapshot(win)
-            urls = [a["url"] for a in items]
+        for name, w in export["windows"].items():
+            urls = [a["url"] for a in w["articles"]]
             work += [{"id": f"n-{name}-{k}", "kind": "news", "window": name, "urls": urls[k:k + NEWS_CHUNK]}
                      for k in range(0, len(urls), NEWS_CHUNK)]
-            work += [{"id": f"e-{name}-{k}", "kind": "events", "window": name, "urls": [urls[i] for i in b]}
-                     for k, b in enumerate(bundles(items))]
+            work += [{"id": f"e-{name}-{k}", "kind": "events", "window": name, "urls": b}
+                     for k, b in enumerate(w["bundles"])]
         work = work[:args.limit] if args.limit else work
-    articles_of = {name: {a["url"]: a for a in read_snapshot(win)[0]} for name, win in wins.items()}
+    wins = {name: w["window"] for name, w in export["windows"].items()}
     jobs = {w["id"]: (w["kind"], w["window"], [articles_of[w["window"]][u] for u in w["urls"]]) for w in work}
     requests = {key: (news_request if kind == "news" else request)(arts, model)
                 for key, (kind, _, arts) in jobs.items()}
@@ -312,7 +232,7 @@ def main():
             batch_id = client.messages.batches.create(requests=[
                 {"custom_id": key, "params": req} for key, req in requests.items()]).id
             state_path.parent.mkdir(parents=True, exist_ok=True)
-            state_path.write_text(json.dumps({"batch": batch_id, "model": model, "windows": wins, "work": work}))
+            state_path.write_text(json.dumps({"batch": batch_id, "model": model, "work": work}))
             print(f"submitted batch {batch_id}; waiting (Ctrl-C is safe: run again with --resume)")
         while client.messages.batches.retrieve(batch_id).processing_status != "ended":
             time.sleep(60)
@@ -334,7 +254,7 @@ def main():
             news[name] |= {a["url"]: is_news for a, is_news in zip(arts, labels, strict=True)}
         else:
             bundled[name] |= {a["url"] for a in arts}
-            parsed = parse(answers.get(key) or {}, len(arts))
+            parsed = parse(answers.get(key) or {}, len(arts), countries)
             if parsed is None:
                 bad.add(name)
                 continue
@@ -347,13 +267,11 @@ def main():
     if bad:
         print(f"answers that didn't add up: windows {', '.join(sorted(bad))} are left out")
     keep = [n for n in wins if n not in bad]
-    path = groundtruth.save(week, {"made": datetime.now(UTC).isoformat(), "model": model,
-                                   "rubric": RUBRIC, "news_rubric": NEWS_RUBRIC,
-                                   "windows": {n: wins[n] for n in keep}, "news": {n: news[n] for n in keep},
-                                   "events": {n: events[n] for n in keep}}, args.dir)
-    print(f"wrote {path}")
-    for w in groundtruth.load(week, args.dir):
-        print(groundtruth.describe(w))
+    path = groundtruth.write(groundtruth.directory(args.dir) / f"{week}.json.gz", {
+        "week": week, "made": datetime.now(UTC).isoformat(), "model": model,
+        "rubric": RUBRIC, "news_rubric": NEWS_RUBRIC, "windows": {n: wins[n] for n in keep},
+        "news": {n: news[n] for n in keep}, "events": {n: events[n] for n in keep}})
+    print(f"wrote {path}: check each window's review with `situation train grouping`")
     state_path.unlink(missing_ok=True)
 
 if __name__ == "__main__":

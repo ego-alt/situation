@@ -1,21 +1,18 @@
 [project]
 name = "situation"
 version = "0.1.0"
-description = "Situation's offline toolkit: the ground truth, the evaluations and the training (the app is rust/)"
+description = "Situation's offline tools: Claude labelling, the news model's fit and the data builders (the app is rust/)"
 requires-python = ">=3.11"
 dependencies = [
     "holidays>=0.108",          # tools/build_holidays.py
-    "numpy>=2.4.6",
-    "scipy>=1.17.1",            # cluster.by_meaning
-    "tokenizers>=0.23.3",       # embed.py
-    "tzdata>=2026.5",           # geo.timezone
+    "numpy>=2.4.6",             # tools/fit_news.py
+    "scikit-learn>=1.9.1",      # tools/fit_news.py
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",
     "ruff>=0.9.0",
-    "scikit-learn>=1.9.1",
 ]
 
 [tool.ruff]

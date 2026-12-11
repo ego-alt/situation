@@ -23,7 +23,7 @@ import sys
 import shapefile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools"))
 from projection import _X_MAX, _Y_TOP, SCALE, _raw  # noqa: E402
 
 

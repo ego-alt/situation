@@ -22,7 +22,7 @@ use crate::news::news_only;
 use crate::page::iso;
 use crate::pipeline;
 use crate::random::Random;
-use crate::score::{assess, match_itn};
+use crate::score::{Assessment, assess, match_itn};
 use crate::sources::by_key;
 
 const MIX_RANK: f64 = 0.7;
@@ -114,7 +114,7 @@ pub fn read_snapshot(data: &Value) -> Result<Snapshot> {
     Ok(Snapshot { items, itn, taken })
 }
 
-fn load_snapshot(name: &str) -> Result<Snapshot> {
+pub fn load_snapshot(name: &str) -> Result<Snapshot> {
     if !NAME.is_match(name) {
         bail!("not a snapshot name");
     }
@@ -129,6 +129,24 @@ struct Judged {
     story: Value,
 }
 
+/// A snapshot's stories as the pipeline groups and scores them, each with its articles.
+/// Without the history of when an "In the news" item first appeared, every match is fresh.
+pub fn assessed(snap: &Snapshot) -> Vec<(Vec<Item>, Assessment)> {
+    let items = news_only(&snap.items);
+    let groups: Vec<Vec<Item>> = cluster(&items).into_iter().map(|g| g.into_iter().map(|i| items[i].clone()).collect()).collect();
+    let matched = match_itn(&groups, &snap.itn, 0.2);
+    let since = snap.taken - pipeline::shown_span();
+    let active = items.iter().filter(|i| i.published >= since).map(|i| i.outlet().to_string()).collect::<HashSet<_>>().len();
+    groups
+        .into_iter()
+        .enumerate()
+        .map(|(k, g)| {
+            let a = assess(&g, locate(&g).as_ref(), matched.get(&k).map(String::as_str), snap.taken, true, Some(active));
+            (g, a)
+        })
+        .collect()
+}
+
 type Pool = std::sync::Arc<Vec<Judged>>;
 
 /// A snapshot's stories near the bar, best first (one snapshot kept at a time).
@@ -139,19 +157,10 @@ fn prepared(name: &str) -> Result<Pool> {
     {
         return Ok(s.clone());
     }
-    let snap = load_snapshot(name)?;
-    let items = news_only(&snap.items);
-    let groups: Vec<Vec<Item>> = cluster(&items).into_iter().map(|g| g.into_iter().map(|i| items[i].clone()).collect()).collect();
-    let matched = match_itn(&groups, &snap.itn, 0.2);
-    let since = snap.taken - pipeline::shown_span();
-    let active = items.iter().filter(|i| i.published >= since).map(|i| i.outlet().to_string()).collect::<HashSet<_>>().len();
-    let mut stories: Vec<Judged> = groups
-        .iter()
-        .enumerate()
-        .filter_map(|(k, g)| {
-            let a = assess(g, locate(g).as_ref(), matched.get(&k).map(String::as_str), snap.taken, true, Some(active));
-            (a.outlets >= 2).then(|| Judged { headline: a.headline.clone(), score: a.score, story: story(g, &a.headline) })
-        })
+    let mut stories: Vec<Judged> = assessed(&load_snapshot(name)?)
+        .into_iter()
+        .filter(|(_, a)| a.outlets >= 2)
+        .map(|(g, a)| Judged { headline: a.headline.clone(), score: a.score, story: story(&g, &a.headline) })
         .collect();
     stories.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
     stories.truncate(RANK_POOL);

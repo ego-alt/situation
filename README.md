@@ -80,7 +80,7 @@ rust/target/release/situation check                 # what's loaded: the embeddi
 
 The server also fetches every 15 minutes on its own (`FETCH_LOOP=0` turns that off), and logs a line for each round (feeds answering, items, stories, seconds) and each issue it publishes. Tests and lint: `cargo test --release` and `cargo clippy --release -- -D warnings` in `rust/`; the parity tests hold it to outputs recorded from the Python app on real snapshots from 18–20 October 2026 (`parity/reference/`).
 
-The Python here is the offline toolkit, run on the Mac on a copy of the database: the ground truth, the evaluations and the training (`tools/`, `evaluation/`), and the builders of the map, the gazetteer, the poems and the holidays. Its engine (`cluster.py`, `score.py`, `news.py`, `geo.py` and the rest) is the pipeline the app runs, kept in step with `rust/src/` so that what's scored and trained is what's deployed. Tests and lint: `uv run pytest` and `uvx ruff check .`
+The engine is Rust only. The Python in `tools/` is what Rust has no business doing: asking Claude to label weeks of news (`label_week.py`, `label_news.py`, `check_news_labels.py`), fitting the news model with scikit-learn (`fit_news.py`), and building the data files (map, gazetteer, poems, passages, holidays). It reads what the app exports (`situation export news|week`) and needs no engine of its own; checking and fitting the other models is `situation train`. Tests and lint: `uv run pytest` and `uvx ruff check .`
 
 ### Measuring it
 
@@ -90,9 +90,9 @@ Which news articles report one event is labelled by Claude, a week at a time, in
 
 ```sh
 uv run --with anthropic python -I tools/label_week.py /tmp/situation.db     # label last week (steps in its docstring)
-uv run python -I tools/evaluate_grouping.py                                  # compare grouping methods on it
-uv run python -I tools/train.py evaluate /tmp/situation.db                    # the ranking and the bar against your labels
-uv run python -I tools/train.py train /tmp/situation.db --save               # fit the rank and place models (copying them over: its docstring)
+rust/target/release/situation train grouping                                 # score the grouping on it
+rust/target/release/situation train evaluate /tmp/situation.db              # the ranking and the bar against your labels
+rust/target/release/situation train fit /tmp/situation.db --save             # fit the rank and place models
 ```
 
 Grouping is scored per article (B-cubed, `evaluation/metrics.py`), over all articles and over headline-size events, with bootstrap intervals; the newest week is the test. The off-the-shelf grouping is switched on by `instance/models/meaning.json` (`{"cut": 0.5}`) and off by deleting it. What's been tried and what's next: [`docs/design.md`](docs/design.md).

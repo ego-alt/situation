@@ -152,7 +152,8 @@ pub fn evidence_names() -> Vec<&'static str> {
     names
 }
 
-fn evidence(a: &Item) -> Vec<f64> {
+/// The rules and the format signals, in the order of evidence_names().
+pub fn evidence(a: &Item) -> Vec<f64> {
     let mut e = vec![headline_says_not_news(&a.title) as u8 as f64, url_says_not_news(&a.url) as u8 as f64];
     e.extend(formats(&a.title, a.summary(), &a.url).values().map(|&b| b as u8 as f64));
     e
@@ -174,7 +175,7 @@ pub fn summary(a: &Item, words: usize) -> String {
 }
 
 /// The outlet and the url's first three path segments (no ids or slugs).
-fn url_tokens(a: &Item) -> Vec<String> {
+pub fn url_tokens(a: &Item) -> Vec<String> {
     let path = py::url_path(&a.url).to_lowercase();
     let mut out = vec![format!("outlet:{}", a.source)];
     out.extend(
@@ -187,7 +188,7 @@ fn url_tokens(a: &Item) -> Vec<String> {
     out
 }
 
-fn meaning_text(a: &Item) -> String {
+pub fn meaning_text(a: &Item) -> String {
     format!("{}. {}", clean(&a.title), summary(a, 40))
 }
 

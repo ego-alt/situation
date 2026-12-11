@@ -58,7 +58,7 @@ fn check(snapshot: &str, models: bool) {
     }
     let out = std::env::temp_dir().join(format!("parity-{snapshot}-{models}.json"));
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_situation"));
-    cmd.current_dir(&root).arg("parity").arg(format!("tests/fixtures/snapshot-{snapshot}.json")).arg("--out").arg(&out);
+    cmd.current_dir(&root).arg("parity").arg(format!("parity/snapshots/snapshot-{snapshot}.json")).arg("--out").arg(&out);
     if models {
         cmd.arg("--models").arg("parity/models");
     }

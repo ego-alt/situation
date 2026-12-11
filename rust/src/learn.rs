@@ -1,5 +1,5 @@
-//! The small models learned from your labels (learn.py), read from instance/models/<name>.json:
-//! applying them, not fitting them (that stays in Python, on the Mac).
+//! The small models learned from your labels, read from instance/models/<name>.json. Fitting
+//! them is `situation train` (train.rs), and the news model's tools/fit_news.py.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -15,9 +15,24 @@ const LOOK_AGAIN: f64 = 60.0; // seconds between looks at a saved model's file
 
 type Cached = (Instant, Option<SystemTime>, Option<Value>);
 static CACHE: Mutex<Option<HashMap<String, Cached>>> = Mutex::new(None);
+thread_local! {
+    /// While training: the models in use on this thread instead of the saved ones (one not in it: the hand rules).
+    static USING: std::cell::RefCell<Option<HashMap<String, Value>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Run `f` with exactly these models in use, whatever is saved: `HashMap::new()` for the hand rules.
+pub fn using<T>(models: HashMap<String, Value>, f: impl FnOnce() -> T) -> T {
+    let before = USING.with(|u| u.borrow_mut().replace(models));
+    let out = f();
+    USING.with(|u| *u.borrow_mut() = before);
+    out
+}
 
 /// The saved model of that name, or None (the hand rules apply).
 pub fn load(name: &str) -> Option<Value> {
+    if let Some(found) = USING.with(|u| u.borrow().as_ref().map(|models| models.get(name).cloned())) {
+        return found;
+    }
     if std::env::var("LEARNED").is_ok_and(|v| v == "0") {
         return None;
     }
@@ -44,12 +59,12 @@ pub fn floats(v: &Value) -> Vec<f64> {
     v.as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default()
 }
 
-const NOWHERE: &str = "none";
-const PLACE_FEATURES: usize = 8;
+pub const NOWHERE: &str = "none";
+pub const PLACE_FEATURES: [&str; 8] = ["headlines", "headlines_as_place", "summaries", "share", "as_actor", "as_leader", "first", "nowhere"];
 
 /// The countries a story names (at most eight), then "nowhere in particular", and each
 /// one's features (learn.place_candidates).
-fn place_candidates(articles: &[Item]) -> (Vec<String>, Vec<Vec<f64>>) {
+pub fn place_candidates(articles: &[Item]) -> (Vec<String>, Vec<Vec<f64>>) {
     #[derive(Default)]
     struct Stats {
         mentions: f64,
@@ -106,7 +121,7 @@ fn place_candidates(articles: &[Item]) -> (Vec<String>, Vec<Vec<f64>>) {
                  s.leader / s.mentions, if first.as_deref() == Some(i.as_str()) { 1.0 } else { 0.0 }, 0.0]
         })
         .collect();
-    let mut nowhere = vec![0.0; PLACE_FEATURES - 1];
+    let mut nowhere = vec![0.0; PLACE_FEATURES.len() - 1];
     nowhere.push(1.0);
     rows.push(nowhere);
     isos.push(NOWHERE.to_string());

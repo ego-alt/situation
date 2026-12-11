@@ -10,16 +10,22 @@
 //!                                    one test snapshot through the pipeline, written as
 //!                                    parity/reference/ holds them (rust/tests/parity.rs)
 //!   situation memory                 where the memory goes, part by part
+//!   situation train ...              check and fit the learned models (train.rs)
+//!   situation export <news|week> ...  data for the Python tools (export.rs)
 
 
 
+#[cfg(test)]
+mod behaviour;
 mod cluster;
 mod db;
 mod dismissed;
 mod dispatch;
 mod embed;
+mod export;
 mod feed;
 mod geo;
+mod groundtruth;
 mod fetch;
 mod forecast;
 mod http;
@@ -27,6 +33,7 @@ mod job;
 mod journals;
 mod labels;
 mod learn;
+mod metrics;
 mod model;
 mod news;
 mod ongoing;
@@ -40,6 +47,7 @@ mod signals;
 mod situations;
 mod sources;
 mod text;
+mod train;
 mod papers;
 mod parity;
 mod pyjson;
@@ -75,6 +83,14 @@ fn main() -> Result<()> {
     match args.get(1).map(String::as_str) {
         Some("parity") => parity::snapshot(&args),
         Some("memory") => parity::memory(&args),
+        Some("export") => {
+            init(&args);
+            export::run(&args)
+        }
+        Some("train") => {
+            init(&args);
+            train::run(&args)
+        }
         Some(cmd @ ("fetch" | "dispatch" | "forecast")) => {
             init(&args);
             let conn = db::open(&paths::instance().join("situation.db"))?;
