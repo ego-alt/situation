@@ -29,6 +29,7 @@ An open-source intelligence wall for the home stack: the world map with the coun
 - **Local time.** Each story shows when its latest report came on the clocks where it's happening, when they differ from yours.
 - **Sources a tap away.** Open a story to see every outlet's own headline and link; the map goes to the places it names, and back when you close it.
 - **Phone-first.** The map on top, the list under it.
+- **On the dashboard and to assistants.** The home stack's Services tile shows the top story (`/glance`), and the stack's MCP server reads the news and the day's issue for an assistant.
 
 How importance is decided, and what comes next: [`docs/design.md`](docs/design.md).
 
@@ -59,11 +60,11 @@ An issue waits for the journals to answer; a calendar that doesn't is only misse
 **The day's question.** Each issue asks one yes/no question about the world from [Polymarket](https://polymarket.com) (read only; nothing is traded), to build better models of how it works by finding out whether you were right. You answer with your chance of Yes on a slider; the issue after it settles says what happened, what you said and what the crowd said, with a Brier score for both.
 
 - **Chosen by four numbers** (`rust/src/forecast.rs`): a yes/no market open when the issue comes out and closing within the week but at least a day after it, with the crowd between 20% and 80% and at least $5k traded, one per event (its market nearest 50%). Sports, crypto, novelty markets and anything about deaths or attacks are never asked. The most traded in the past week wins (what people are trading on now, not what has run longest), never an event asked before; one within 10% of it is a tie, drawn at random.
-- **What to think it through with:** the market's resolution rule and the articles Situation's newsrooms wrote on it the week before. The crowd's odds show only once you've answered, so what you say is your own judgement.
+- **What to think it through with:** the market's resolution rule and the articles Situation's newsrooms wrote on it the week before: only headlines naming every distinctive name in the question, so none rather than a wrong one. A question that leaves out its country (Polymarket's American ones often do) has it added. The crowd's odds show only once you've answered, so what you say is your own judgement.
 - **Calm about results.** A result is in the issue of the morning after it came in, however late the market settles; a refunded one is void and not scored.
 - **Yours.** Answers are kept in `instance/situation.db` per signed-in user (backed up with it), never sent anywhere. `situation forecast` asks today's question now and checks for results (the server does both hourly).
 
-**Dates.** The days worth knowing are coming (`rust/src/sections.rs`), each said four times: two weeks ahead, a week ahead, the day before, and while it's on. Hong Kong's public holidays (statutory and general, from the `holidays` library), a run of them as one break. The climbing World Cups and World Championships with a semi-final or final in boulder or lead, from the [ifsc-calendar](https://github.com/sportclimbing/ifsc-calendar) project's file of the season: no youth, para or speed climbing. And the UFC's cards, from ESPN's schedule: the title names the headline, the whole card is on ESPN's page. From the day before, what there is to watch is listed in your own time, a climbing round with its stream, marked *Live* or *Replay*. No results, so a replay isn't spoiled. Days are Hong Kong's; the section appears only when a date is due.
+**Dates.** The days worth knowing are coming (`rust/src/sections.rs`), each said four times: two weeks ahead, a week ahead, the day before, and while it's on. Hong Kong's public holidays (statutory and general, `data/holidays-hk.json` from `tools/build_holidays.py`), a run of them as one break. The climbing World Cups and World Championships with a semi-final or final in boulder or lead, from the [ifsc-calendar](https://github.com/sportclimbing/ifsc-calendar) project's file of the season: no youth, para or speed climbing. And the UFC's cards, from ESPN's schedule: the title names the headline, the whole card is on ESPN's page. From the day before, what there is to watch is listed in your own time, a climbing round with its stream, marked *Live* or *Replay*. No results, so a replay isn't spoiled. Days are Hong Kong's; the section appears only when a date is due.
 
 ## Run it
 
@@ -76,7 +77,7 @@ rust/target/release/situation serve --port 8000     # http://127.0.0.1:8000
 rust/target/release/situation check                 # what's loaded: the embedding model, the learned models
 ```
 
-The server also fetches every 15 minutes on its own (`FETCH_LOOP=0` turns that off). Tests and lint: `cargo test --release` and `cargo clippy --release -- -D warnings` in `rust/`; the parity tests hold it to outputs recorded from the Python app on real snapshots from 18–20 October 2026 (`parity/reference/`).
+The server also fetches every 15 minutes on its own (`FETCH_LOOP=0` turns that off), and logs a line for each round (feeds answering, items, stories, seconds) and each issue it publishes. Tests and lint: `cargo test --release` and `cargo clippy --release -- -D warnings` in `rust/`; the parity tests hold it to outputs recorded from the Python app on real snapshots from 18–20 October 2026 (`parity/reference/`).
 
 The Python here is the offline toolkit, run on the Mac on a copy of the database: the ground truth, the evaluations and the training (`tools/`, `evaluation/`), and the builders of the map, the gazetteer, the poems and the holidays. Its engine (`cluster.py`, `score.py`, `news.py`, `geo.py` and the rest) is the pipeline the app runs, kept in step with `rust/src/` so that what's scored and trained is what's deployed. Tests and lint: `uv run pytest` and `uvx ruff check .`
 
