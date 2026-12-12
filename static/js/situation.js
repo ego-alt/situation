@@ -171,13 +171,37 @@
 
     let goal = null;                   // where the map is headed (the view, once any animation ends)
 
+    // While the map moves (dragged, pinched, scrolled, or animating to a place), what's drawn
+    // isn't drawn again each frame: the browser moves and scales it as a picture, which costs
+    // nothing, and it's drawn properly once the motion stops. Redrawing every frame meant
+    // painting tens of thousands of points each time, which no browser does at 60 frames a second.
+    const SETTLE_MS = 120;             // still this long, the map is drawn properly
+    let drawn = null;                  // the view the map was last drawn at
+    let settling = 0, moving = false;
+
+    /** Show the current view by moving what's drawn; draw it properly once it's still. */
+    function move() {
+        clearTimeout(settling);
+        settling = setTimeout(render, SETTLE_MS);
+        if (moving) return;
+        moving = true;
+        requestAnimationFrame(() => {
+            moving = false;
+            if (!drawn) return render();
+            const v = current();
+            const { width, height } = screen().r;
+            const k = drawn.w / v.w;
+            $('map').style.transform = `translate(${((drawn.x - v.x) / v.w) * width}px, ${((drawn.y - v.y) / v.h) * height}px) scale(${k})`;
+        });
+    }
+
     function setView(v, animate = false) {
         const to = v && clamp(v);
         goal = to;
         const mine = ++tween;
         if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             view = to;
-            return render();
+            return animate ? render() : move();
         }
         const from = current();
         const end = to || autoView();
@@ -188,8 +212,7 @@
             const e = 1 - (1 - k) ** 3;
             view = { x: from.x + (end.x - from.x) * e, y: from.y + (end.y - from.y) * e,
                 w: from.w + (end.w - from.w) * e, h: from.h + (end.h - from.h) * e };
-            render();
-            if (k < 1) requestAnimationFrame(step);
+            if (k < 1) { move(); requestAnimationFrame(step); }
             else { view = to; render(); }
         };
         requestAnimationFrame(step);
@@ -214,9 +237,12 @@
         requestAnimationFrame(() => {
             drawing = false;
             measure();
+            clearTimeout(settling);
             const v = current();
             frame = v;
+            drawn = v;
             $('map').setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+            $('map').style.transform = '';
             const upp = v.w / (screen().r.width || 1);            // map units per screen pixel
             const close = v.w < DETAIL_W;
             const theatre = document.querySelector('.theatre');
