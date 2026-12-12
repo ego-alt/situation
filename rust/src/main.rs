@@ -35,6 +35,7 @@ mod job;
 mod journals;
 mod labels;
 mod learn;
+mod live;
 mod metrics;
 mod model;
 mod news;

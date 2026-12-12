@@ -78,11 +78,19 @@ pub fn url_with(url: &str, params: &[(&str, String)]) -> Result<Url, Failure> {
     Ok(u)
 }
 
+/// A root that Debian bookworm's certificates (the Pi's, the container's) predate, in
+/// Mozilla's store since 2023: Georgia Tech's outage service (live.rs) is signed under it.
+/// Added to the roots the system has; sha256 C3:2F:FD:9F:...:A1:43.
+static SSL_COM_ECC_2022: LazyLock<reqwest::Certificate> = LazyLock::new(|| {
+    reqwest::Certificate::from_pem(include_bytes!("../certs/ssl-com-tls-ecc-root-ca-2022.pem")).expect("the SSL.com root")
+});
+
 fn client(timeout: u64, follow: bool) -> reqwest::blocking::Client {
     // ring, not aws-lc: no C toolchain or cmake to build it for the Pi
     let _ = rustls::crypto::ring::default_provider().install_default();
     reqwest::blocking::Client::builder()
         .user_agent(USER_AGENT)
+        .add_root_certificate(SSL_COM_ECC_2022.clone())
         .timeout(Duration::from_secs(timeout))
         .redirect(if follow { reqwest::redirect::Policy::limited(30) } else { reqwest::redirect::Policy::none() })
         .build()

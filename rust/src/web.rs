@@ -203,6 +203,26 @@ async fn situation(State(app): State<Shared>, headers: HeaderMap) -> Answer {
         .into_response())
 }
 
+/// The live layers (live.rs), with an ETag: the page asks every 30 seconds.
+fn tagged(headers: &HeaderMap, body: String) -> Response {
+    let tag = etag(&body);
+    if has(headers, &tag) {
+        return (StatusCode::NOT_MODIFIED, [(header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())]).into_response();
+    }
+    ([(header::CONTENT_TYPE, "application/json".to_string()), (header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())], body).into_response()
+}
+
+async fn live_now(headers: HeaderMap) -> Response {
+    tagged(&headers, crate::live::now().to_string())
+}
+
+async fn live_jamming(headers: HeaderMap) -> Response {
+    match crate::live::jamming() {
+        Some(j) => tagged(&headers, j.to_string()),
+        None => error(StatusCode::SERVICE_UNAVAILABLE, "not read yet"),
+    }
+}
+
 /// Hide a headline from the reader: the story as the published page shows it is kept.
 async fn dismiss(State(app): State<Shared>, headers: HeaderMap, Path(id): Path<i64>) -> Answer {
     let who = user(&headers);
@@ -410,6 +430,8 @@ fn router(app: Shared) -> Router {
         .route("/", get(index))
         .route("/api/situation", get(situation))
         .route("/api/country/{iso}", get(country_card))
+        .route("/api/live", get(live_now))
+        .route("/api/live/jamming", get(live_jamming))
         .route("/api/dismiss/{id}", post(dismiss).delete(undismiss))
         .route("/api/sync", post(sync))
         .route("/dispatch", get(dispatch_index))
@@ -459,6 +481,7 @@ pub fn serve(port: u16) -> Result<()> {
     std::thread::spawn(crate::geo::warm); // in the background: the server answers meanwhile
     if std::env::var("FETCH_LOOP").map_or(true, |v| v == "1") {
         crate::job::start(app.db.clone());
+        crate::live::start();
     }
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build()?;
     rt.block_on(async move {

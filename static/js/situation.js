@@ -75,7 +75,8 @@
             const t = el('title', {}, p);
             t.textContent = c.name;
         }
-        for (const id of ['detail', 'refs', 'track', 'signals', 'marks']) el('g', { id }, svg);
+        // The live layers sit under the news: what's behind (areas) over the land, what's in front (points) under the marks.
+        for (const id of ['detail', 'live-back', 'refs', 'track', 'live-front', 'signals', 'marks']) el('g', { id }, svg);
     }
 
     // The map is Patterson's cylindrical projection (rust/src/projection.rs): x is the longitude,
@@ -250,6 +251,7 @@
             theatre.classList.toggle('close', close);
             const over = overlays(upp);                           // measured before the map changes
             drawDetail(v, close);
+            drawLive(v, upp);
             // The news first, then the week's places, then cities for orientation: each gives way to the last.
             const taken = drawMarks(upp, close, over);
             drawSignals(upp, taken);
@@ -571,7 +573,7 @@
     function overlays(upp) {
         const r = $('map').getBoundingClientRect();
         if (!frame || !r.width) return [];
-        return [...document.querySelectorAll('.theatre .zoom .btn, .theatre .legend')]
+        return [...document.querySelectorAll('.theatre .zoom .btn, .theatre .legend, .theatre .layers')]
             .map((n) => n.getBoundingClientRect())
             .filter((b) => b.width && b.height)
             .map((b) => [frame.x + (b.left - r.left - 4) * upp, frame.y + (b.top - r.top - 4) * upp, (b.width + 8) * upp, (b.height + 8) * upp]);
@@ -804,6 +806,192 @@
     }
 
     // ---------- signals: disaster alerts and strong earthquakes (signals.py) ----------
+
+    // ---------- the live layers (live.rs) ----------
+    //
+    // Sirens, internet outages, GPS jamming and military aircraft, each a layer on the map
+    // that S, O, J and A (or its row in the panel) turn on and off; the choice is kept here.
+    // /api/live is asked every 30 seconds; the jamming, a day's map, when its day changes.
+
+    const LAYERS_KEY = 'situation.layers';
+    const LAYER_KEYS = { s: 'sirens', o: 'outages', j: 'jamming', a: 'aircraft' };
+    const layersOn = { sirens: true, outages: true, jamming: true, aircraft: true, ...(store(LAYERS_KEY) || {}) };
+    const LIVE_MS = 30 * 1000;
+    const FRESH_ALERT_MS = 15 * 60 * 1000;   // a region's alert this new breathes
+    const RING_MS = 10 * 60 * 1000;          // a siren this recent pings
+    const SIREN_MS = 60 * 60 * 1000;         // and fades out over the hour
+    const NOTABLE = new Set(['surveillance', 'tanker', 'bomber']);
+    const ROLE = { surveillance: 'surveillance', tanker: 'tanker', bomber: 'bomber', transport: 'transport', fighter: 'fighter', helicopter: 'helicopter', other: 'military' };
+    // A plane, nose up, about two units across: scaled to a few pixels and turned to its heading.
+    const PLANE = 'M0,-1L0.18,-0.36L0.96,0.16L0.96,0.3L0.18,0.1L0.12,0.64L0.38,0.84L0.38,0.98L0,0.88L-0.38,0.98L-0.38,0.84L-0.12,0.64L-0.18,0.1L-0.96,0.3L-0.96,0.16L-0.18,-0.36Z';
+    let live = null, liveText = '', jamPaths = null, jamDay = null, jamHigh = 0;
+
+    async function loadLive() {
+        try {
+            const res = await fetch(url('/api/live'), { credentials: 'same-origin' });
+            if (!res.ok) throw new Error(String(res.status));
+            const text = await res.text();
+            $('layers').classList.remove('stale');
+            if (text === liveText) return drawLayersPanel();
+            liveText = text;
+            live = JSON.parse(text);
+            if (live.jam_day && live.jam_day !== jamDay) loadJamming(live.jam_day);
+            if (live.ukraine.length && !details.has('UA')) loadDetail('UA');   // its regions' outlines
+            drawLayersPanel();
+            render();
+        } catch (_) {
+            $('layers').classList.add('stale');
+        }
+    }
+
+    /** The day's jamming, as two paths (strong and moderate): drawn as two shapes, not 1,400. */
+    async function loadJamming(day) {
+        try {
+            const res = await fetch(url('/api/live/jamming'), { credentials: 'same-origin' });
+            if (!res.ok) return;
+            const jam = await res.json();
+            const paths = { high: [], medium: [] };
+            for (const c of jam.cells) paths[c.level]?.push(`M${c.points.map((pt) => pt.join(',')).join('L')}Z`);
+            jamPaths = { high: paths.high.join(''), medium: paths.medium.join('') };
+            jamHigh = paths.high.length;
+            jamDay = day;
+            drawLayersPanel();
+            render();
+        } catch (_) { /* the other layers still show */ }
+    }
+
+    function drawLayersPanel() {
+        if (!live) return;
+        const counts = {
+            sirens: live.ukraine.filter((a) => !a.standing).length + new Set(live.sirens.map((x) => x.name)).size,
+            outages: live.outages.length,
+            jamming: jamPaths ? jamHigh : null,
+            aircraft: live.aircraft.length,
+        };
+        const failing = { sirens: ['sirens', 'ukraine'], outages: ['outages'], jamming: ['jamming'], aircraft: ['aircraft'] };
+        for (const b of document.querySelectorAll('#layers .layer')) {
+            const name = b.dataset.layer;
+            const n = counts[name];
+            const cell = b.querySelector('.layer-n');
+            cell.textContent = n == null ? '–' : String(n);
+            cell.classList.toggle('zero', n === 0);
+            b.setAttribute('aria-pressed', String(layersOn[name]));
+            b.classList.toggle('failing', failing[name].some((k) => live.status?.[k]?.error));
+        }
+        const times = Object.values(live.status || {}).map((x) => x.at).filter(Boolean).map((t) => new Date(t));
+        $('liveAt').textContent = times.length ? clockIn('').format(new Date(Math.max(...times))) : '';
+    }
+
+    function toggleLayer(name) {
+        layersOn[name] = !layersOn[name];
+        store(LAYERS_KEY, layersOn);
+        drawLayersPanel();
+        render();
+    }
+
+    // Kyiv the city and Kyiv the region are both "Kyiv" on the map: the city is the smaller.
+    const uaRegions = new Map();
+    function uaRegion(name) {
+        const ua = details.get('UA');
+        if (!ua) return null;
+        if (uaRegions.has(name)) return uaRegions.get(name);
+        const size = (d) => {
+            const n = d.match(/-?\d+(?:\.\d+)?/g).map(Number);
+            const xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1);
+            return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+        };
+        let found;
+        if (name === 'Kyiv city' || name === 'Kyiv region') {
+            const kyivs = ua.regions.filter((r) => r.name === 'Kyiv').sort((a, b) => size(a.d) - size(b.d));
+            found = name === 'Kyiv city' ? kyivs[0] : kyivs[kyivs.length - 1];
+        } else found = ua.regions.find((r) => r.name === name);
+        uaRegions.set(name, found || null);
+        return found || null;
+    }
+
+    function drawLive(v, upp) {
+        const back = $('live-back'), front = $('live-front');
+        if (!back) return;
+        back.innerHTML = '';
+        front.innerHTML = '';
+        if (!live) return;
+        const now = Date.now();
+        const tag = (layer, x, y, text, cls) => {
+            const t = el('text', { x, y, class: cls, 'text-anchor': 'middle' }, layer);
+            t.style.fontSize = `${typeSize('area') * upp}px`;
+            t.textContent = text;
+        };
+        // Moderate jamming only close up: across the world it's a scatter of noise.
+        if (layersOn.jamming && jamPaths) {
+            for (const level of v.w < 400 ? ['medium', 'high'] : ['high']) if (jamPaths[level]) el('path', { d: jamPaths[level], class: `jam ${level}` }, back);
+        }
+        if (layersOn.outages) {
+            for (const o of live.outages) {
+                const land = document.querySelector(`#land .land[data-iso="${o.iso}"]`);
+                const b = box(o.iso);
+                if (!land || !b) continue;
+                const g = el('g', {}, back);
+                el('path', { d: land.getAttribute('d'), class: 'outage' }, g);
+                el('title', {}, g).textContent = `${o.name}: internet ${Math.round(o.drop * 100)}% below normal since ${clockIn('').format(new Date(o.since))}`;
+                tag(back, (b[0] + b[2]) / 2, b[3] + 12 * upp, `NET −${Math.round(o.drop * 100)}%`, 'outage-tag');
+            }
+        }
+        if (layersOn.sirens) {
+            for (const a of live.ukraine) {
+                const r = uaRegion(a.region);
+                if (!r) continue;
+                const fresh = a.since && now - new Date(a.since) < FRESH_ALERT_MS;
+                const g = el('g', {}, back);
+                el('path', { d: r.d, class: `alert-region${a.standing ? ' standing' : ''}${fresh ? ' fresh' : ''}` }, g);
+                el('title', {}, g).textContent = `${a.region}: air-raid alert${a.since ? ` since ${clockIn('').format(new Date(a.since))}` : ''}`;
+            }
+            const recent = live.sirens.filter((x) => now - new Date(x.at) < SIREN_MS);
+            for (const x of recent) {
+                const age = now - new Date(x.at);
+                const g = el('g', { opacity: Math.max(0.3, 1 - age / SIREN_MS).toFixed(2) }, front);
+                el('circle', { cx: x.xy[0], cy: x.xy[1], r: 2.4 * upp, class: 'siren' }, g);
+                if (age < RING_MS) el('circle', { cx: x.xy[0], cy: x.xy[1], r: 14 * upp, class: 'siren-ring' }, g);
+                el('title', {}, g).textContent = `${x.name}: ${x.kind}, ${ago(x.at)} ago`;
+            }
+            if (recent.length) {
+                const ys = recent.map((x) => x.xy[1]);
+                tag(front, recent.reduce((n, x) => n + x.xy[0], 0) / recent.length, Math.min(...ys) - 12 * upp, `SIRENS · ${new Set(recent.map((x) => x.name)).size}`, 'siren-tag');
+            }
+        }
+        if (layersOn.aircraft) {
+            const close = v.w < 200;
+            for (const pl of live.aircraft) {
+                const notable = NOTABLE.has(pl.role);
+                const k = (notable ? 6 : 4.5) * (narrow.matches ? 0.6 : 1) * upp;   // smaller on a phone's small map
+                const g = el('g', {}, front);
+                el('path', { d: PLANE, class: `plane${notable ? ' notable' : ''}`,
+                    transform: `translate(${pl.xy[0]} ${pl.xy[1]}) rotate(${pl.heading || 0}) scale(${k})` }, g);
+                const bits = [pl.call || pl.id.toUpperCase(), `${pl.type || '?'} ${ROLE[pl.role] || 'military'}`,
+                    pl.alt ? `${Math.round(pl.alt / 100) * 100} ft` : '', pl.speed ? `${pl.speed} kt` : ''];
+                el('title', {}, g).textContent = bits.filter(Boolean).join(' · ');
+                if (close && notable && pl.call) {
+                    const t = el('text', { x: pl.xy[0] + 9 * upp, y: pl.xy[1] + 3 * upp, class: 'plane-tag' }, front);
+                    t.style.fontSize = `${typeSize('ref') * upp}px`;
+                    t.textContent = pl.call;
+                }
+            }
+        }
+    }
+
+    function startLive() {
+        $('layers').addEventListener('click', (e) => {
+            const b = e.target.closest('.layer');
+            if (b) toggleLayer(b.dataset.layer);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
+            const name = LAYER_KEYS[e.key.toLowerCase()];
+            if (name) toggleLayer(name);
+        });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) loadLive(); });
+        setInterval(() => !document.hidden && loadLive(), LIVE_MS);
+        loadLive();
+    }
 
     const KIND = { EQ: 'Earthquake', TC: 'Cyclone', VO: 'Eruption', FL: 'Flood' };
     const shortDay = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -1358,6 +1546,7 @@
         $('syncButton').addEventListener('click', syncNow);
         startSwipes();
         startAwake();
+        startLive();
         drawClock();
         tick();
         setInterval(tick, 15000);

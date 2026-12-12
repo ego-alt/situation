@@ -159,6 +159,7 @@ Ordered by what matters most now. The learning stages come first; then the produ
 - **The dashboard tile shows the top headline**, so it's visible wherever you already look.
 - **Assistants can read it** (11 Dec 2026): the home stack's MCP server has `situation_news` (the stories, ongoing situations, alerts) and `situation_dispatch` (a day's issue), read-only.
 - **Left up on a monitor** (12 Dec 2026): the bar shows the time where you are, and F keeps the screen on (secure pages only) until F again. The map has a 30° grid, a ping where a story had an article in the last hour, and the local time in each place in the news along its foot.
+- **Live layers** (12 Dec 2026, `rust/src/live.rs`): air-raid sirens (Israel via Tzeva Adom, Ukraine via ubilling's mirror of the official alert map), countries whose internet has dropped 10% or more (IODA, by routing or probing, not the noisy telescope), yesterday's GPS jamming (gpsjam.org, H3 cells with 10+ aircraft and over 10% reporting bad positions; moderate ones only close up) and military aircraft in the air (adsb.lol). Read on their own loop (30 s to 3 h), kept in memory, served at `/api/live` and `/api/live/jamming`; a panel on the map turns each on and off (S, O, J, A). The official Israeli feed refuses requests from outside Israel; IODA's certificate chains to a root Debian bookworm lacks, carried in `rust/certs/`.
 - **Later:** a weekly recap, per-region bars you can tune, and timelines for each ongoing situation.
 
 **Decisions for you**
