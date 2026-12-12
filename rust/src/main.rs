@@ -10,52 +10,27 @@
 //!                                    one test snapshot through the pipeline, written as
 //!                                    parity/reference/ holds them (rust/tests/parity.rs)
 //!   situation memory                 where the memory goes, part by part
-//!   situation train ...              check and fit the learned models (train.rs)
-//!   situation export <news|week> ...  data for the Python tools (export.rs)
+//!   situation train ...              check and fit the learned models (tools/train.rs)
+//!   situation export <news|week> ...  data for the Python tools (tools/export.rs)
 
 
 
-#[cfg(test)]
-mod behaviour;
-mod cluster;
-mod common;
-mod db;
-mod dismissed;
 mod dispatch;
-mod embed;
-mod export;
-mod failure;
-mod feed;
+mod engine;
 mod geo;
-mod groundtruth;
-mod fetch;
-mod forecast;
-mod http;
-mod job;
-mod journals;
-mod labels;
-mod learn;
-mod live;
-mod metrics;
-mod model;
-mod news;
-mod ongoing;
-mod page;
-mod paths;
-mod pipeline;
-mod projection;
-mod score;
-mod signals;
-mod situations;
+mod ingest;
+mod ml;
+mod reader;
+mod server;
 mod sources;
-mod text;
-mod train;
-mod papers;
-mod parity;
-mod random;
-mod sections;
-mod web;
-mod wordpiece;
+mod support;
+mod tools;
+
+use dispatch::{forecast, sections};
+use ml::{embed, learn};
+use server::job;
+use support::{db, http, paths, random};
+use tools::{export, parity, train};
 
 use std::path::PathBuf;
 
@@ -131,7 +106,7 @@ fn main() -> Result<()> {
         }
         Some("serve") | None => {
             init(&args);
-            web::serve(arg(&args, "--port").and_then(|p| p.parse().ok()).unwrap_or(8000))
+            server::serve(arg(&args, "--port").and_then(|p| p.parse().ok()).unwrap_or(8000))
         }
         Some(other) => anyhow::bail!("unknown command {other}: serve, fetch, dispatch, forecast, check or parity"),
     }
