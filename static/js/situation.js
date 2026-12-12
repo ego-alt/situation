@@ -79,7 +79,7 @@
         for (const id of ['detail', 'live-back', 'refs', 'track', 'live-front', 'signals', 'marks']) el('g', { id }, svg);
     }
 
-    // The map is Patterson's cylindrical projection (rust/src/projection.rs): x is the longitude,
+    // The map is Patterson's cylindrical projection (rust/src/geo/projection.rs): x is the longitude,
     // y a polynomial in the latitude, cut at 84°N and 60°S.
     const TOP_LAT = 84, BOTTOM_LAT = -60;
     const pattersonY = (phi) => 1.0148 * phi + 0.23185 * phi ** 5 - 0.14499 * phi ** 7 + 0.02406 * phi ** 9;
@@ -807,7 +807,7 @@
 
     // ---------- signals: disaster alerts and strong earthquakes (signals.py) ----------
 
-    // ---------- the live layers (live.rs) ----------
+    // ---------- the live layers (rust/src/ingest/live/) ----------
     //
     // Sirens, internet outages, GPS jamming and military aircraft, each a layer on the map
     // that S, O, J and A (or its row in the panel) turn on and off; the choice is kept here.

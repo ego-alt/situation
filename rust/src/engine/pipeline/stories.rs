@@ -1,21 +1,14 @@
 //! Stories as the database keeps them: read whole, and written back one way each.
 
-use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::collections::HashMap;
+
 use anyhow::Result;
-use chrono::{Duration, NaiveDate, Timelike};
-use indexmap::IndexMap;
-use rusqlite::{Connection, OptionalExtension, params};
-use serde_json::{Value, json};
-use crate::engine::cluster::cluster;
-use crate::support::db::{self, t};
-use crate::geo::{locate, spots};
-use crate::engine::model::{Item, Place, Spot, Time};
-use crate::engine::news::{is_news, news_only};
-use crate::engine::score::{BACKGROUND, HEADLINE, MAJOR, assess, match_itn, need, rank_features, weights};
-use crate::engine::situations::{self, Topic};
-use crate::sources::outlets::SOURCES;
-use crate::support::common;
+use rusqlite::{Connection, params};
+
+use crate::engine::model::{Place, Time};
+use crate::engine::score::{BACKGROUND, HEADLINE, MAJOR};
+use crate::support::db;
+use crate::support::db::t;
 
 /// A story as read from and written to the stories table.
 #[derive(Clone, Debug)]

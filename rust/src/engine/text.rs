@@ -8,7 +8,8 @@ use indexmap::IndexMap;
 use regex::Regex;
 
 use crate::geo;
-use crate::support::common::{self, Counter};
+use crate::support::common;
+use crate::support::common::Counter;
 
 pub static STOPWORDS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
     "a an the and or but of to in on at for from by with as is are was were be been being it its

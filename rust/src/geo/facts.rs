@@ -1,17 +1,14 @@
 //! What's known of each country beyond its names: its time zones (data/zone1970.tab), its
 //! card's facts (data/country_facts.json) and its everyday short name.
 
-use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::LazyLock;
-use indexmap::IndexMap;
+
 use regex::Regex;
-use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use crate::engine::model::{Item, Place, Spot};
-use crate::geo::projection::project;
-use crate::support::common::{self, Counter};
-use crate::{ml::learn, support::paths};
+
+use crate::support::paths;
+
 use super::countries::{CAPITALS, LEADERS, TABLE, alternates, get};
 use super::places::{CAPITAL_NAMES, GAZETTEER};
 
@@ -37,7 +34,7 @@ struct Zone {
 static ZONES: LazyLock<HashMap<String, Vec<Zone>>> = LazyLock::new(|| {
     let mut zones: HashMap<String, Vec<Zone>> = HashMap::new();
     let coords = Regex::new(r"^([+-]\d+)([+-]\d+)").unwrap();
-    for line in include_str!("../../data/zone1970.tab").lines() {
+    for line in include_str!("../../../data/zone1970.tab").lines() {
         if line.starts_with('#') || line.trim().is_empty() {
             continue;
         }

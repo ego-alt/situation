@@ -1,29 +1,23 @@
-//! Dispatch's sections other than the papers: the print, the poem,
-//! the bird and the dates, and what each has run (the shown table).
+//! Dispatch's sections other than the papers, a file each: the print, the poem, the bird and
+//! the dates. Here, what each has run (the shown table), so nothing runs again until the rest
+//! of what it could run has.
 //!
-//! Each `take` gives what the issue keeps of its section, or None to go without it; it notes
-//! how its sources answered in `report` and what it ran in `shown`, written with the issue.
+//! Each section's function gives what the issue keeps of it, or None to go without it; it
+//! notes how its sources answered in `report` and what it ran in `shown`, written with the issue.
 
 mod bird;
 mod dates;
 mod poem;
 mod print;
 
-use std::collections::{BTreeMap, HashSet};
-use std::sync::LazyLock;
+use std::collections::HashSet;
+
 use anyhow::Result;
-use chrono::{Datelike, Duration, FixedOffset, NaiveDate};
-use regex::Regex;
 use rusqlite::{Connection, params};
-use serde_json::{Map, Value, json};
-use crate::support::db::Report;
-use crate::support::http;
-use crate::support::failure::{Failure, Fields, bad, int, s, text, truthy};
-use crate::server::page::iso;
-use crate::support::common;
+use serde_json::Value;
+
 use crate::support::random::Random;
-use crate::sources::outlets::clean;
-use crate::sources::endpoints::{CLEVELAND_ART, ESPN_UFC, IFSC_CALENDAR, WIKIDATA, WIKIMEDIA_COMMONS, WIKIPEDIA_SUMMARY, WIKIPEDIA_ZH};
+
 pub use bird::bird;
 pub use dates::{dates, holidays_until};
 pub use poem::poem;
@@ -80,6 +74,10 @@ fn caught(e: anyhow::Error) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
+    use chrono::{Duration, NaiveDate};
+    use serde_json::json;
+
+    use crate::support::failure::s;
     use super::*;
     use super::dates::{breaks, due};
 

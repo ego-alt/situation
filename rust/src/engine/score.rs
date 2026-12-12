@@ -6,11 +6,14 @@ use std::sync::LazyLock;
 use indexmap::IndexMap;
 use regex::Regex;
 
+use crate::geo;
+use crate::engine::text;
 use crate::engine::model::{Item, Place, Time};
-use crate::support::common::{self, Counter};
+use crate::engine::text::{cosine, document, tfidf, tokens};
+use crate::ml::learn;
 use crate::sources::outlets::by_key;
-use crate::engine::text::{self, cosine, document, tfidf, tokens};
-use crate::{geo, ml::learn};
+use crate::support::common;
+use crate::support::common::Counter;
 
 pub const MAJOR: &str = "major";
 pub const HEADLINE: &str = "headline";

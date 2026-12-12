@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 
 use crate::engine::model::Time;
 use crate::sources::endpoints::IODA_ALERTS;
-use crate::support::failure::{Failure, Fields, bad, s};
 use crate::support::http;
+use crate::support::failure::{Failure, Fields, bad, s};
 
 /// An outage: reachability at least this much under its usual level...
 const OUTAGE_DROP: f64 = 0.10;

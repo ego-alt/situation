@@ -1,24 +1,19 @@
 //! The news: its page, its data (with an ETag, for the page's polling), the live layers,
 //! swiping a headline away and back, and the country cards.
 
-use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use std::time::{Instant, SystemTime};
+use std::sync::Arc;
+
 use anyhow::Result;
-use axum::Router;
-use axum::extract::{Path, Query, Request, State};
+use axum::extract::{Path, Request, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
 use minijinja::value::Value as JValue;
-use minijinja::{Environment, State as JState};
 use rusqlite::OptionalExtension;
-use serde_json::{Value, json};
-use sha1::{Digest, Sha1};
-use crate::support::random::Random;
-use crate::{support::db, dispatch, server::page, support::paths, engine::pipeline};
-use super::{Answer, App, Shared, error, etag, has, html, query, script_root, user};
+
+use crate::server::page;
+use crate::support::db;
+
+use super::{Answer, App, Shared, error, etag, has, html_page, query, script_root, user};
 
 pub(super) const STALE_SECS: i64 = 3600;
 
@@ -30,7 +25,7 @@ pub(super) struct News {
 }
 
 /// The page's data and its ETag: read and hashed again only when it's been made again.
-pub(super) fn news(app: &App, c: &rusqlite::Connection) -> Result<News> {
+fn news(app: &App, c: &rusqlite::Connection) -> Result<News> {
     let made: Option<String> = c.query_row("SELECT made FROM pages WHERE id = 1", [], |r| r.get(0)).optional()?;
     if let (Some(m), Some(n)) = (&made, app.news.lock().unwrap().as_ref())
         && *m == n.made
@@ -58,7 +53,7 @@ pub(super) async fn index(State(app): State<Shared>, headers: HeaderMap, req: Re
         root => script_root(&headers),
         specific => specific,
     })?;
-    Ok(html(text))
+    Ok(html_page(text))
 }
 
 pub(super) async fn situation(State(app): State<Shared>, headers: HeaderMap) -> Answer {
@@ -72,7 +67,7 @@ pub(super) async fn situation(State(app): State<Shared>, headers: HeaderMap) -> 
         .into_response())
 }
 
-/// The live layers (live.rs), with an ETag: the page asks every 30 seconds.
+/// The live layers (ingest/live/), with an ETag: the page asks every 30 seconds.
 fn tagged(headers: &HeaderMap, body: String) -> Response {
     let tag = etag(&body);
     if has(headers, &tag) {

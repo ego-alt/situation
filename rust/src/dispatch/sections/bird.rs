@@ -1,21 +1,19 @@
 //! The bird: one of Wikidata's birds with a photograph on Commons free to show, its
 //! English summary from Wikipedia and its Chinese name.
 
-use std::collections::{BTreeMap, HashSet};
 use std::sync::LazyLock;
+
 use anyhow::Result;
-use chrono::{Datelike, Duration, FixedOffset, NaiveDate};
 use regex::Regex;
-use rusqlite::{Connection, params};
+use rusqlite::Connection;
 use serde_json::{Map, Value, json};
+
+use crate::sources::endpoints::{WIKIDATA, WIKIMEDIA_COMMONS, WIKIPEDIA_SUMMARY, WIKIPEDIA_ZH};
+use crate::support::{common, http};
 use crate::support::db::Report;
-use crate::support::http;
-use crate::support::failure::{Failure, Fields, bad, int, s, text, truthy};
-use crate::server::page::iso;
-use crate::support::common;
-use crate::support::random::Random;
-use crate::sources::outlets::clean;
-use crate::sources::endpoints::{CLEVELAND_ART, ESPN_UFC, IFSC_CALENDAR, WIKIDATA, WIKIMEDIA_COMMONS, WIKIPEDIA_SUMMARY, WIKIPEDIA_ZH};
+use crate::support::failure::{Failure, Fields, bad};
+use crate::support::html::clean;
+
 use super::{caught, first};
 
 const KNOWN: &str = "?bird wdt:P2026 []; wdt:P105 wd:Q7432; wdt:P225 ?latin; wdt:P18 ?images; wikibase:sitelinks ?n.
@@ -41,7 +39,7 @@ fn ask(query: &str) -> Result<Vec<Map<String, Value>>, Failure> {
         .collect()
 }
 
-pub(super) fn last(url: &str) -> Result<&str, Failure> {
+fn last(url: &str) -> Result<&str, Failure> {
     url.rsplit_once('/').map(|(_, l)| l).ok_or_else(|| bad("last"))
 }
 

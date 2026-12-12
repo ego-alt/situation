@@ -243,7 +243,6 @@ pub fn json_text(v: &Value) -> String {
     out
 }
 
-
 /// Note one read of a source (SourceStatus): tried now; its count and error when `set`, and
 /// answered now when it gave something (a count of None leaves the count as it was).
 pub fn status(conn: &Connection, key: &str, now: Time, count: Option<usize>, error: Option<&str>, set: bool) -> rusqlite::Result<()> {

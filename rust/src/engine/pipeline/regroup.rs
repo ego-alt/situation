@@ -3,21 +3,23 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
+
 use anyhow::Result;
 use chrono::{Duration, NaiveDate, Timelike};
 use indexmap::IndexMap;
-use rusqlite::{Connection, OptionalExtension, params};
-use serde_json::{Value, json};
+use rusqlite::{Connection, params};
+
+use crate::engine::situations;
 use crate::engine::cluster::cluster;
-use crate::support::db::{self, t};
-use crate::geo::{locate, spots};
-use crate::engine::model::{Item, Place, Spot, Time};
+use crate::engine::model::{Item, Time};
 use crate::engine::news::{is_news, news_only};
 use crate::engine::score::{BACKGROUND, HEADLINE, MAJOR, assess, match_itn, need, rank_features, weights};
-use crate::engine::situations::{self, Topic};
-use crate::sources::outlets::SOURCES;
-use crate::support::common;
-use super::{keep, run, shown_span, window};
+use crate::engine::situations::Topic;
+use crate::geo::locate;
+use crate::support::{common, db};
+use crate::support::db::t;
+
+use super::shown_span;
 use super::articles::{Article, article_spots, in_window};
 use super::itn::{Itn, itn_first_seen, itn_fresh, latest_itn};
 use super::stories::{Story, delete_story, insert_story, load_stories, update_story, write_articles};

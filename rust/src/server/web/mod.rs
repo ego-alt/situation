@@ -1,5 +1,5 @@
-//! The web server: the pages with their data, the data on its own, the country
-//! cards, Dispatch, static files asked for by their contents, and /healthz.
+//! The web server: the news (news.rs), Dispatch (issue.rs), /label (label.rs) and static
+//! files (files.rs); here, what they share, the routes, the proxy's check and /healthz.
 //!
 //! The templates are rendered by minijinja. Behind the dashboard's nginx the app is
 //! mounted at a prefix it's told in X-Forwarded-Prefix.
@@ -13,23 +13,25 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Instant, SystemTime};
+
 use anyhow::Result;
 use axum::Router;
-use axum::extract::{Path, Query, Request, State};
+use axum::extract::{Request, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use minijinja::value::Value as JValue;
-use minijinja::{Environment, State as JState};
-use rusqlite::OptionalExtension;
-use serde_json::{Value, json};
+use minijinja::Environment;
+use minijinja::State as JState;
+use serde_json::json;
 use sha1::{Digest, Sha1};
-use crate::support::random::Random;
-use crate::{support::db, dispatch, server::page, support::paths, engine::pipeline};
+
+use crate::engine::pipeline;
+use crate::server::page;
+use crate::support::{db, html, paths};
 use files::{favicon, static_file, version};
 use issue::{dispatch_api, dispatch_edition, dispatch_index, forecast_answer};
 use label::{label_answer, label_next, label_page};
-use news::{News, STALE_SECS, country_card, dismiss, index, live_jamming, live_now, news, situation, undismiss};
+use news::{News, STALE_SECS, country_card, dismiss, index, live_jamming, live_now, situation, undismiss};
 
 struct App {
     templates: Environment<'static>,
@@ -42,20 +44,6 @@ struct App {
 
 type Shared = Arc<App>;
 
-/// HTML-escape as MarkupSafe does (Flask's templates): & < > " ' and nothing else.
-fn markupsafe(text: &str, out: &mut String) {
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&#34;"),
-            '\'' => out.push_str("&#39;"),
-            c => out.push(c),
-        }
-    }
-}
-
 fn templates() -> Result<Environment<'static>> {
     let mut env = Environment::new();
     env.set_formatter(|out, state, value| {
@@ -64,7 +52,7 @@ fn templates() -> Result<Environment<'static>> {
         }
         let mut text = String::new();
         if !(value.is_none() || value.is_undefined()) {
-            markupsafe(&value.to_string(), &mut text);
+            html::escape_markup(&value.to_string(), &mut text);
         }
         out.write_str(&text).map_err(minijinja::Error::from)
     });
@@ -98,22 +86,22 @@ fn script_root(headers: &HeaderMap) -> String {
         .unwrap_or_default()
 }
 
-struct Failure(anyhow::Error);
+struct ServerError(anyhow::Error);
 
-impl IntoResponse for Failure {
+impl IntoResponse for ServerError {
     fn into_response(self) -> Response {
         eprintln!("error: {:#}", self.0);
         error(StatusCode::INTERNAL_SERVER_ERROR, "Something went wrong on the server.")
     }
 }
 
-impl<E: Into<anyhow::Error>> From<E> for Failure {
+impl<E: Into<anyhow::Error>> From<E> for ServerError {
     fn from(e: E) -> Self {
-        Failure(e.into())
+        ServerError(e.into())
     }
 }
 
-type Answer = std::result::Result<Response, Failure>;
+type Answer = std::result::Result<Response, ServerError>;
 
 /// Work on the database (and the pipeline) off the async threads, with that thread's connection.
 async fn query<T: Send + 'static>(app: &App, f: impl FnOnce(&rusqlite::Connection) -> Result<T> + Send + 'static) -> Result<T> {
@@ -124,7 +112,6 @@ async fn query<T: Send + 'static>(app: &App, f: impl FnOnce(&rusqlite::Connectio
 fn error(status: StatusCode, why: impl serde::Serialize) -> Response {
     (status, axum::Json(json!({"error": why}))).into_response()
 }
-
 
 fn etag(body: &str) -> String {
     format!("\"{}\"", hex::encode(Sha1::digest(body.as_bytes())))
@@ -137,7 +124,7 @@ fn has(headers: &HeaderMap, tag: &str) -> bool {
     asked.split(',').map(str::trim).any(|t| t == "*" || t.trim_start_matches("W/") == tag)
 }
 
-fn html(text: String) -> Response {
+fn html_page(text: String) -> Response {
     ([(header::CONTENT_TYPE, "text/html; charset=utf-8")], text).into_response()
 }
 

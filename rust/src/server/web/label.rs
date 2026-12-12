@@ -1,25 +1,18 @@
 //! /label: the labelling page, its next question and your answer.
 
-use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use std::time::{Instant, SystemTime};
 use anyhow::Result;
-use axum::Router;
-use axum::extract::{Path, Query, Request, State};
-use axum::http::{HeaderMap, StatusCode, header};
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::extract::{Request, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::IntoResponse;
 use minijinja::value::Value as JValue;
-use minijinja::{Environment, State as JState};
-use rusqlite::OptionalExtension;
 use serde_json::{Value, json};
-use sha1::{Digest, Sha1};
-use crate::support::random::Random;
-use crate::{support::db, dispatch, server::page, support::paths, engine::pipeline};
-use super::{Answer, Shared, error, html, query, script_root};
 
-/// A question to judge (labels.rs), and how many you've answered.
+use crate::support::db;
+use crate::support::random::Random;
+
+use super::{Answer, Shared, error, html_page, query, script_root};
+
+/// A question to judge (reader/labels.rs), and how many you've answered.
 fn label_data(c: &rusqlite::Connection) -> Result<Value> {
     let now = db::now_utc();
     let mut rng = Random::fresh();
@@ -34,7 +27,7 @@ pub(super) async fn label_page(State(app): State<Shared>, headers: HeaderMap, re
         root => script_root(&headers),
         specific => specific,
     })?;
-    Ok(html(text))
+    Ok(html_page(text))
 }
 
 pub(super) async fn label_next(State(app): State<Shared>) -> Answer {

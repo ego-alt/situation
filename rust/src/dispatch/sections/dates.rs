@@ -1,23 +1,20 @@
 //! The dates: what's coming that's worth knowing ahead (climbing World Cups, UFC cards,
 //! Hong Kong's public holidays), said two weeks, a week and a day before and while it's on.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
+
 use anyhow::Result;
 use chrono::{Datelike, Duration, FixedOffset, NaiveDate};
-use regex::Regex;
-use rusqlite::{Connection, params};
 use serde_json::{Map, Value, json};
-use crate::support::db::Report;
-use crate::support::http;
-use crate::support::failure::{Failure, Fields, bad, int, s, text, truthy};
+
 use crate::server::page::iso;
-use crate::support::common;
-use crate::support::random::Random;
-use crate::sources::outlets::clean;
-use crate::sources::endpoints::{CLEVELAND_ART, ESPN_UFC, IFSC_CALENDAR, WIKIDATA, WIKIMEDIA_COMMONS, WIKIPEDIA_SUMMARY, WIKIPEDIA_ZH};
+use crate::sources::endpoints::{ESPN_UFC, IFSC_CALENDAR};
+use crate::support::{common, http};
+use crate::support::db::Report;
+use crate::support::failure::{Failure, Fields, bad, s, text};
+
 use super::caught;
-use super::bird::last;
 
 const BEATS: [i64; 3] = [14, 7, 1];
 
@@ -45,7 +42,7 @@ fn moment(text: &str) -> Result<crate::engine::model::Time, Failure> {
     crate::support::db::iso_time(text).ok_or_else(|| bad(format!("not a time: {text}")))
 }
 
-pub(super) fn part(name: &Value, starts: &str, ends: &Value) -> Result<Value, Failure> {
+fn part(name: &Value, starts: &str, ends: &Value) -> Result<Value, Failure> {
     let ends = match ends.as_str() {
         Some(e) if !e.is_empty() => iso(Some(moment(e)?)),
         _ => ends.clone(),

@@ -1,23 +1,18 @@
 //! Dispatch: an issue's page and data, and answering its forecast.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use std::time::{Instant, SystemTime};
+
 use anyhow::Result;
-use axum::Router;
 use axum::extract::{Path, Query, Request, State};
-use axum::http::{HeaderMap, StatusCode, header};
-use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::IntoResponse;
 use minijinja::value::Value as JValue;
-use minijinja::{Environment, State as JState};
-use rusqlite::OptionalExtension;
-use serde_json::{Value, json};
-use sha1::{Digest, Sha1};
-use crate::support::random::Random;
-use crate::{support::db, dispatch, server::page, support::paths, engine::pipeline};
-use super::{Answer, Shared, error, html, query, script_root, sync, user};
+use serde_json::Value;
+
+use crate::dispatch;
+use crate::support::{db, paths};
+
+use super::{Answer, Shared, error, html_page, query, script_root, user};
 
 /// The woodcut's coast, put in Dispatch's page so it's drawn as the page loads.
 static COAST: std::sync::LazyLock<String> =
@@ -43,7 +38,7 @@ async fn dispatch_page(State(app): State<Shared>, headers: HeaderMap, edition: O
         root => script_root(&headers),
         specific => specific || linked,
     })?;
-    Ok(html(text))
+    Ok(html_page(text))
 }
 
 pub(super) async fn dispatch_index(state: State<Shared>, headers: HeaderMap, req: Request) -> Answer {

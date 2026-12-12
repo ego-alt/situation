@@ -1,23 +1,16 @@
 //! Static files, asked for by their contents (so they're kept a year), and the icon.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use std::time::{Instant, SystemTime};
-use anyhow::Result;
-use axum::Router;
-use axum::extract::{Path, Query, Request, State};
+use std::time::SystemTime;
+
+use axum::extract::{Path, Query};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use minijinja::value::Value as JValue;
-use minijinja::{Environment, State as JState};
-use rusqlite::OptionalExtension;
-use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
-use crate::support::random::Random;
-use crate::{support::db, dispatch, server::page, support::paths, engine::pipeline};
-use super::{App, has, html};
+
+use crate::support::paths;
+
+use super::{App, has};
 
 const KEEP_STATIC: u64 = 365 * 24 * 3600;
 

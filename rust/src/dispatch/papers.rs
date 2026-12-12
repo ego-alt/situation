@@ -15,14 +15,14 @@ use regex::Regex;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 
-use crate::support::db::{self, t};
-use crate::support::http;
-use crate::support::failure::{Failure, Fields, bad, s};
-use crate::sources::journals::{self, FIELDS, JOURNALS, Journal, LEFT_OUT};
 use crate::engine::model::Time;
-use crate::engine::news::unescape;
-use crate::sources::outlets::clean;
+use crate::sources::journals;
 use crate::sources::endpoints::{CROSSREF, EUROPE_PMC};
+use crate::sources::journals::{FIELDS, Journal, JOURNALS, LEFT_OUT};
+use crate::support::{db, http};
+use crate::support::db::t;
+use crate::support::failure::{Failure, Fields, bad, s};
+use crate::support::html::{clean, unescape};
 
 const MOST: usize = 3;
 const SPREAD: usize = 3;
@@ -406,7 +406,7 @@ fn read(conn: &Connection, j: &Journal, since: NaiveDate, until: NaiveDate) -> R
     Ok(count)
 }
 
-/// A journal's failure, which its read and the enrichment step over (failure.rs).
+/// A journal's failure, which its read and the enrichment step over (support/failure.rs).
 fn stepped_over(e: &anyhow::Error) -> bool {
     e.downcast_ref::<Failure>().is_some()
 }

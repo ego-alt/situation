@@ -1,6 +1,6 @@
 //! Dispatch: the daily issue, out each morning at 8 in Hong Kong, made up of
 //! its sections when it comes out (publish) and shown unchanged from then on; today's and
-//! the six before it are kept. Its question is the forecast's (forecast.rs).
+//! the six before it are kept. Its question is the forecast's (dispatch/forecast/).
 
 pub mod forecast;
 pub mod papers;
@@ -11,9 +11,10 @@ use chrono::{Duration, NaiveDate};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Map, Value, json};
 
-use crate::support::db::{self, t};
 use crate::engine::model::Time;
 use crate::server::page::iso;
+use crate::support::db;
+use crate::support::db::t;
 
 /// The places issues are made from: SourceStatus key → name, in the order of the page.
 const SOURCES: &[(&str, &str)] = &[
@@ -94,7 +95,6 @@ pub fn issue(conn: &Connection, which: Option<&str>) -> Result<Map<String, Value
     base.insert("sections".into(), serde_json::from_str(&sections).unwrap_or(json!({})));
     Ok(base)
 }
-
 
 /// Make up today's issue, if it isn't yet, and drop those older than a week; returns its
 /// edition when it was made. The front page waits for the journals to have answered since

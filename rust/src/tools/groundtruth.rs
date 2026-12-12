@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde_json::Value;
 
-use crate::reader::labels::{Snapshot, read_snapshot};
 use crate::engine::model::Item;
+use crate::reader::labels::{Snapshot, read_snapshot};
 
 /// Evaluation uses at most the newest this many weeks.
 pub const KEEP_WEEKS: usize = 12;

@@ -2,22 +2,17 @@
 
 use std::collections::HashSet;
 use std::sync::LazyLock;
+
 use anyhow::Result;
 use chrono::Duration;
-use regex::Regex;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, params};
 use serde_json::{Value, json};
-use crate::support::db::{self, t};
-use crate::dispatch::{latest, out};
-use crate::support::http;
-use crate::support::failure::{Failure, Fields, bad, float_or_zero, s, text, truthy};
+
 use crate::engine::model::Time;
-use crate::server::page::iso;
-use crate::support::random::Random;
-use crate::sources::outlets::by_key;
 use crate::engine::text::{Terms, cosine, tfidf, tokens};
-use crate::sources::endpoints::{POLYMARKET_EVENTS, POLYMARKET_MARKET};
-use super::every;
+use crate::server::page::iso;
+use crate::sources::outlets::by_key;
+use crate::support::db::t;
 
 // ---------- the reading ----------
 

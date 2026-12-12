@@ -8,7 +8,7 @@
   news-train.json.gz    more news-or-not labels, for training only (tools/label_news.py)
   news-check.json.gz    a second labeller's (tools/check_news_labels.py)
 
-The app reads them for its checks (rust/src/groundtruth.rs: `situation train grouping`,
+The app reads them for its checks (rust/src/tools/groundtruth.rs: `situation train grouping`,
 `situation export news`), applying its rules there (a video page is never news).
 """
 import gzip
@@ -49,5 +49,5 @@ def labelled(path: str | None = None) -> list[tuple[dict, bool]]:
 
 def piece(title: str) -> str:
     """The same piece under any url (two feeds of one outlet, a re-filed story): its headline,
-    lowercased, without punctuation. As rust/src/groundtruth.rs `piece`."""
+    lowercased, without punctuation. As rust/src/tools/groundtruth.rs `piece`."""
     return " ".join(re.sub(r"[^\w\s]", " ", title.lower()).split())

@@ -3,25 +3,17 @@
 
 use std::collections::HashSet;
 use std::sync::LazyLock;
+
 use anyhow::Result;
-use chrono::Duration;
 use regex::Regex;
-use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
-use crate::support::db::{self, t};
-use crate::dispatch::{latest, out};
-use crate::support::http;
-use crate::support::failure::{Failure, Fields, bad, float_or_zero, s, text, truthy};
+
 use crate::engine::model::Time;
-use crate::server::page::iso;
+use crate::support::failure::{Failure, Fields, bad, float_or_zero, s, text, truthy};
 use crate::support::random::Random;
-use crate::sources::outlets::by_key;
-use crate::engine::text::{Terms, cosine, tfidf, tokens};
-use crate::sources::endpoints::{POLYMARKET_EVENTS, POLYMARKET_MARKET};
+
 use super::to_answer;
-use super::coverage::about;
-use super::polymarket::{candidates, time_of, yes};
-use super::state::ask;
+use super::polymarket::{time_of, yes};
 
 const CROWD: (f64, f64) = (0.2, 0.8);
 

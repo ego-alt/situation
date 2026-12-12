@@ -4,15 +4,14 @@
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
-use indexmap::IndexMap;
+
 use regex::Regex;
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
-use crate::engine::model::{Item, Place, Spot};
-use crate::geo::projection::project;
-use crate::support::common::{self, Counter};
-use crate::{ml::learn, support::paths};
-use super::countries::{ACTOR_WORDS, CAPITALS, CITIES, TABLE, alternates, get, places};
+
+use crate::engine::model::Spot;
+use crate::support::common;
+
+use super::countries::{ACTOR_WORDS, CAPITALS, CITIES, TABLE, alternates, places};
 
 // ---------- places inside countries: cities and regions ----------
 

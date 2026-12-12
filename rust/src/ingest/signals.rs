@@ -8,13 +8,13 @@ use anyhow::Result;
 use chrono::Duration;
 use regex::Regex;
 use rusqlite::{Connection, params};
+use serde_json::Value;
 
-use crate::support::db::{self, t};
-use crate::support::http;
-use crate::support::failure::{Fields, bad, s, text, truthy};
 use crate::engine::model::Time;
 use crate::sources::endpoints::{GDACS, USGS};
-use serde_json::Value;
+use crate::support::{db, http};
+use crate::support::db::t;
+use crate::support::failure::{Fields, bad, s, text, truthy};
 
 pub struct Signal {
     pub id: String,

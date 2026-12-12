@@ -6,8 +6,8 @@ use std::sync::LazyLock;
 
 use memmap2::Mmap;
 
-use crate::support::paths;
 use crate::ml::wordpiece::WordPiece;
+use crate::support::paths;
 
 pub struct Model {
     tokenizer: WordPiece,

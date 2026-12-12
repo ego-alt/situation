@@ -7,9 +7,15 @@ use anyhow::Result;
 use chrono::Duration;
 use rusqlite::Connection;
 
+use crate::dispatch;
+use crate::dispatch::forecast;
+use crate::engine::pipeline;
 use crate::engine::model::Time;
+use crate::ingest::{fetch, signals};
+use crate::reader::labels;
+use crate::server::page;
+use crate::support::db;
 use crate::support::random::Random;
-use crate::{support::db, dispatch, ingest::fetch, dispatch::forecast, reader::labels, server::page, engine::pipeline, ingest::signals};
 
 /// One fetch at a time: the loop and the Sync button share it.
 pub static FETCHING: Mutex<()> = Mutex::new(());

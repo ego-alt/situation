@@ -1,7 +1,7 @@
 //! The whole pipeline against its recorded outputs (parity/reference/): each snapshot
 //! (parity/snapshots/) through it, with the hand rules and with production's news model,
 //! must give the same articles, stories and page, floats to six places. A deliberate change
-//! to the pipeline writes them again (`situation parity`, rust/src/parity.rs).
+//! to the pipeline writes them again (`situation parity`, rust/src/tools/parity.rs).
 //!
 //! They need the embedding model (models/potion-base-8M, as the Dockerfile fetches it):
 //! without it the tests say so and pass, since the references were made with it.

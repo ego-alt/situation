@@ -1,5 +1,5 @@
 //! How Situation asks for everything it reads: one user agent, a timeout, and a Failure
-//! (failure.rs) for no answer, an error status or a body that isn't what was asked for.
+//! (support/failure.rs) for no answer, an error status or a body that isn't what was asked for.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -79,7 +79,7 @@ pub fn url_with(url: &str, params: &[(&str, String)]) -> Result<Url, Failure> {
 }
 
 /// A root that Debian bookworm's certificates (the Pi's, the container's) predate, in
-/// Mozilla's store since 2023: Georgia Tech's outage service (live.rs) is signed under it.
+/// Mozilla's store since 2023: Georgia Tech's outage service (ingest/live/) is signed under it.
 /// Added to the roots the system has; sha256 C3:2F:FD:9F:...:A1:43.
 static SSL_COM_ECC_2022: LazyLock<reqwest::Certificate> = LazyLock::new(|| {
     reqwest::Certificate::from_pem(include_bytes!("../../certs/ssl-com-tls-ecc-root-ca-2022.pem")).expect("the SSL.com root")

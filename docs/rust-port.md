@@ -36,14 +36,14 @@ The rest of the 350 MB on the Pi is fetching, Dispatch, the forecast and caches 
 | Flask + gunicorn | axum + tokio, one binary; the fetch loop is a task |
 | Jinja | minijinja |
 | SQLAlchemy | rusqlite, on the existing schema |
-| feedparser | a small reader of its own (`feed.rs`), with feedparser's rules where Situation leans on them |
+| feedparser | a small reader of its own (`rust/src/ingest/feed.rs`), with feedparser's rules where Situation leans on them |
 | requests | reqwest with rustls (ring, so no C toolchain or cmake for the Pi) |
-| tokenizers + potion-base-8M | `wordpiece.rs`, uncased BERT written out (the same pieces as the tokenizers library for all 24,979 articles and a set of awkward strings), + the safetensors file mapped |
+| tokenizers + potion-base-8M | `rust/src/ml/wordpiece.rs`, uncased BERT written out (the same pieces as the tokenizers library for all 24,979 articles and a set of awkward strings), + the safetensors file mapped |
 | numpy | plain vector maths (norms, dot products) |
 | scipy `linkage`/`fcluster` (`cluster.py`) | kodama, or a small average-linkage |
 | `holidays` (Hong Kong, lunar dates) | `data/holidays-hk.json`, written by `tools/build_holidays.py` (to 2038; `situation check` says when it runs short) |
-| `random.Random` (Dispatch's rotation) | `random.rs`: SplitMix64, seeded by the edition's SHA-256 (was CPython's Mersenne Twister, kept while the two apps had to agree) |
-| `journals.py`'s word patterns | `rust/src/journals.rs`, written once from it and edited there now |
+| `random.Random` (Dispatch's rotation) | `rust/src/support/random.rs`: SplitMix64, seeded by the edition's SHA-256 (was CPython's Mersenne Twister, kept while the two apps had to agree) |
+| `journals.py`'s word patterns | `rust/src/sources/journals.rs`, written once from it and edited there now |
 | `re` | regex, and fancy-regex for the patterns with lookarounds (the journals' fields, `clean`'s reference numbers) |
 | tzdata | chrono + chrono-tz |
 
@@ -56,12 +56,12 @@ The references are deterministic: the same under different `PYTHONHASHSEED`s, so
 ## Phases
 
 0. **Measure** (done): the table above; the parity references.
-1. **Serving** (done, `rust/src/web.rs`, `dispatch.rs`): `/`, `/api/situation` (with its ETag and 304s), `/api/country/<iso>`, `/dispatch`, `/dispatch/<edition>`, `/api/dispatch`, `/healthz`, `/favicon.ico` and static files asked for by their contents, from the existing database, read-only. Checked against the Python server on a copy of the live database: every JSON route the same, the pages' markup the same byte for byte (minijinja escapes as MarkupSafe does), their embedded data the same. The routes that change things (`/api/sync`, `/api/forecast`, `/label`) answer 501 until phases 3 and 4.
+1. **Serving** (done, `rust/src/server/web/`, `rust/src/dispatch/`): `/`, `/api/situation` (with its ETag and 304s), `/api/country/<iso>`, `/dispatch`, `/dispatch/<edition>`, `/api/dispatch`, `/healthz`, `/favicon.ico` and static files asked for by their contents, from the existing database, read-only. Checked against the Python server on a copy of the live database: every JSON route the same, the pages' markup the same byte for byte (minijinja escapes as MarkupSafe does), their embedded data the same. The routes that change things (`/api/sync`, `/api/forecast`, `/label`) answer 501 until phases 3 and 4.
 2. **The news pipeline** (done, `rust/src/`): `text`, `news` with the learned model and the embeddings, `score`, `geo`, `cluster`, `pipeline` (store, regroup, carry-over, tiers, tally), `situations`, `ongoing`, `page.publish`. Checked:
    - the three snapshots, hand rules and production's model: every article's news call, formats, cleaned title and places, every story and the page identical (`cargo test`, `rust/tests/parity.rs`);
    - one regrouping on a copy of the live database (29 Nov, 1,270 stories, 23 running): every story, id and running-story link, and the page, identical (`parity/dump.py --db` against `situation parity-db`); a second round 20 minutes on, each on its own database, identical; and the Python app's round on the database the port wrote, identical too, so the two can share a database.
-3. **Fetching** (done): `feed.rs` and `fetch.rs` (the feeds, the Google News wires, Wikipedia's In the news and Ongoing), `signals.rs` (GDACS, USGS), `job.rs` (the server's loop and the Sync button), `http.rs`.
-4. **Dispatch** (done): `papers.rs`, `sections.rs` (the print, the poem, the bird, the dates, and what each has run), `dispatch.rs` (making the issue up), `forecast.rs` (asking, settling, answering), `labels.rs` (/label), and the routes that change things: `/api/sync`, `/api/forecast/<edition>`, `/label`, `/api/label`.
+3. **Fetching** (done): `rust/src/ingest/feed.rs` and `rust/src/ingest/fetch.rs` (the feeds, the Google News wires, Wikipedia's In the news and Ongoing), `rust/src/ingest/signals.rs` (GDACS, USGS), `rust/src/server/job.rs` (the server's loop and the Sync button), `rust/src/support/http.rs`.
+4. **Dispatch** (done): `rust/src/dispatch/papers.rs`, `rust/src/dispatch/sections/` (the print, the poem, the bird, the dates, and what each has run), `rust/src/dispatch/` (making the issue up), `rust/src/dispatch/forecast/` (asking, settling, answering), `rust/src/reader/labels.rs` (/label), and the routes that change things: `/api/sync`, `/api/forecast/<edition>`, `/label`, `/api/label`.
 
    Phases 3 and 4 read the network, so they're checked on a tape (`parity/live.py`): one round of the server's loop (the news, the disaster services, the page, then Dispatch and the forecast) recorded once from the Python app, live, every answer kept; then the Python app replayed on the tape is the reference, and the port replayed on the same tape must write the same tables. Two rounds, each on a copy of the live database:
    - 29 Nov, 08:37 UTC, the day's issue undone: 91 answers; all 12 tables identical (24,989 articles, 1,235 stories, the page, 30 source statuses, the issue with all five sections, the question chosen and an older one settled, what each section ran).
@@ -72,7 +72,7 @@ The references are deterministic: the same under different `PYTHONHASHSEED`s, so
 
 ## Matching Python, where it took care
 
-The thresholds sit on exact numbers, so the port copied CPython 3.11 where it mattered (then `py.rs`; the behaviour is kept, in `rust/src/common.rs`, without the Python names):
+The thresholds sit on exact numbers, so the port copied CPython 3.11 where it mattered (then `py.rs`; the behaviour is kept, in `rust/src/support/common.rs`, without the Python names):
 
 - Dicts and Counters keep insertion order, and the TF-IDF and cosine sums run in it: the port's maps are `IndexMap`s, so the float sums are the same, bit for bit. `max()` and `most_common()` take the first of the largest; `sorted()` is stable.
 - `round()` rounds the exact binary value half to even (Rust's formatting does the same); `x ** 0.5` and `phi ** 5` are C's `pow()`, so `powf`, not `sqrt` or `powi`. Python 3.12's `sum()` compensates; 3.11's doesn't, so moving the Python app to 3.12 would change the references.

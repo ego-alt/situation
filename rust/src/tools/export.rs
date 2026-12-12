@@ -19,11 +19,14 @@ use chrono::{Datelike, Duration, NaiveDate, TimeZone, Utc};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{Value, json};
 
-use crate::tools::groundtruth::{self, piece, read_gz};
-use crate::reader::labels::read_snapshot;
+use crate::engine::news;
 use crate::engine::model::Item;
+use crate::ml::embed;
+use crate::reader::labels::read_snapshot;
 use crate::sources::outlets::by_key;
-use crate::{arg, ml::embed, engine::news};
+use crate::support::cli::arg;
+use crate::tools::groundtruth;
+use crate::tools::groundtruth::{piece, read_gz};
 
 pub fn run(args: &[String]) -> Result<()> {
     match args.get(2).map(String::as_str) {

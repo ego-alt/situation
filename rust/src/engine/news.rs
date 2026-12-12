@@ -8,7 +8,9 @@ use regex::Regex;
 use serde_json::Value;
 
 use crate::engine::model::Item;
-use crate::{ml::embed, ml::learn, support::common};
+use crate::ml::{embed, learn};
+use crate::support::common;
+use crate::support::html::unescape;
 
 fn re(p: &str) -> Regex {
     Regex::new(p).unwrap()
@@ -120,10 +122,6 @@ static LEDES: LazyLock<Vec<(&'static str, Regex)>> = LazyLock::new(|| {
         ("lede_person", re(r"\b(i|my|we|you|your)\b")),
     ]
 });
-
-pub fn unescape(s: &str) -> String {
-    htmlize::unescape(s).into_owned()
-}
 
 /// Yes/no signals of a piece's format, from its headline, summary and url, in a fixed order
 /// (the news model's evidence is these, by position).

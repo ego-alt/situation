@@ -9,13 +9,15 @@ use indexmap::IndexMap;
 use regex::Regex;
 use rusqlite::{Connection, params};
 
-use crate::support::db::{self, t};
-use crate::ml::embed;
-use crate::geo::places;
+use crate::engine::situations;
 use crate::engine::model::{Spot, Time};
 use crate::engine::pipeline::{Article, Story, shown_span};
 use crate::engine::score::is_soft;
-use crate::engine::situations::{self, NEAR};
+use crate::engine::situations::NEAR;
+use crate::geo::places;
+use crate::ml::embed;
+use crate::support::db;
+use crate::support::db::t;
 
 fn track_span() -> Duration {
     Duration::days(7)

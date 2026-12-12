@@ -8,8 +8,9 @@ use chrono::Duration;
 use rusqlite::{Connection, params};
 use serde_json::Value;
 
-use crate::support::db::{self, t};
 use crate::engine::model::Time;
+use crate::support::db;
+use crate::support::db::t;
 
 /// How far back a reader's dismissals are sent with the page: longer than any story is shown.
 fn shown_for() -> Duration {

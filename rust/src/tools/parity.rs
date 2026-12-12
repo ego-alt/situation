@@ -7,14 +7,20 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
-use crate::{arg, support::db, ml::embed, geo, init, ml::learn, engine::news, engine::ongoing, server::page, support::paths, engine::pipeline, root, engine::score, sources::outlets};
+use crate::geo;
+use crate::engine::{news, ongoing, pipeline, score};
+use crate::ml::{embed, learn};
+use crate::server::page;
+use crate::sources::outlets;
+use crate::support::{db, paths};
+use crate::support::cli::arg;
 
 /// One snapshot through the pipeline, written as parity/reference/ holds them.
 pub fn snapshot(args: &[String]) -> Result<()> {
     let snapshot = PathBuf::from(args.get(2).context("parity <snapshot.json>")?);
     let tmp = std::env::temp_dir().join(format!("situation-parity-{}", std::process::id()));
     std::fs::create_dir_all(&tmp)?;
-    paths::init(root(), tmp.clone(), Some(arg(args, "--models").map(PathBuf::from).unwrap_or_else(|| tmp.join("models"))));
+    paths::init(paths::app_folder(), tmp.clone(), Some(arg(args, "--models").map(PathBuf::from).unwrap_or_else(|| tmp.join("models"))));
     let data: Value = serde_json::from_str(&std::fs::read_to_string(&snapshot)?)?;
     let taken = data["taken"].as_str().context("taken")?;
     let now = chrono::DateTime::parse_from_rfc3339(taken).context("taken")?.to_utc();
@@ -111,7 +117,7 @@ fn dump_stories(conn: &rusqlite::Connection) -> Result<Vec<Value>> {
 /// regrouping and the page on the instance's database.
 pub fn memory(args: &[String]) -> Result<()> {
     // where the memory goes: peak resident size after loading each part
-    init(args);
+    paths::from_env(args);
     let peak = || {
         let mut u: libc::rusage = unsafe { std::mem::zeroed() };
         unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut u) };

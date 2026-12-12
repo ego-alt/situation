@@ -4,19 +4,19 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::support::db::Report;
-use crate::support::http::{self, Failure};
-use crate::support::failure::Fields;
-use crate::engine::news::unescape;
 use crate::engine::pipeline::{FeedItem, Itn};
-use crate::support::common;
-use crate::sources::endpoints::WIKIPEDIA_ITN;
-use crate::sources::outlets::{SOURCES, Source};
 use crate::ingest::feed;
+use crate::sources::endpoints::WIKIPEDIA_ITN;
+use crate::sources::outlets::{Feed, FEEDS};
+use crate::support::{common, http};
+use crate::support::db::Report;
+use crate::support::failure::Fields;
+use crate::support::html::unescape;
+use crate::support::http::Failure;
 
 /// The links each feed carries that aren't articles (its video clips), compiled once.
 static SKIPS: LazyLock<Vec<(&str, Regex)>> =
-    LazyLock::new(|| SOURCES.iter().filter(|s| !s.skip.is_empty()).map(|s| (s.key, Regex::new(s.skip).unwrap())).collect());
+    LazyLock::new(|| FEEDS.iter().filter(|s| !s.skip.is_empty()).map(|s| (s.key, Regex::new(s.skip).unwrap())).collect());
 
 static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]+>").unwrap());
 
@@ -39,7 +39,7 @@ pub fn topic_page(title: &str) -> bool {
 }
 
 /// A feed's items, in the feed's own order. Fails when the feed can't be read.
-pub fn fetch_source(source: &Source) -> Result<Vec<FeedItem>, Failure> {
+pub fn fetch_source(source: &Feed) -> Result<Vec<FeedItem>, Failure> {
     let body = http::get(source.url, &[])?.body;
     let skip = SKIPS.iter().find(|(k, _)| *k == source.key).map(|(_, r)| r);
     let mut items = vec![];
@@ -77,7 +77,7 @@ pub fn fetch_source(source: &Source) -> Result<Vec<FeedItem>, Failure> {
 }
 
 /// What one source gave, or why not: "HTTP 503", or the error's name.
-fn attempt(source: &Source) -> Read {
+fn attempt(source: &Feed) -> Read {
     match fetch_source(source) {
         Ok(items) => (items, None),
         Err(e) => (vec![], Some(e.short())),
@@ -91,13 +91,13 @@ type Read = (Vec<FeedItem>, Option<String>);
 /// carried by two feeds of one outlet once. Also how each feed did.
 pub fn fetch_all() -> (Vec<FeedItem>, Report) {
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let results: Vec<std::sync::Mutex<Option<Read>>> = SOURCES.iter().map(|_| Default::default()).collect();
+    let results: Vec<std::sync::Mutex<Option<Read>>> = FEEDS.iter().map(|_| Default::default()).collect();
     std::thread::scope(|s| {
         for _ in 0..8 {
             s.spawn(|| {
                 loop {
                     let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    let Some(source) = SOURCES.get(i) else { break };
+                    let Some(source) = FEEDS.get(i) else { break };
                     *results[i].lock().unwrap() = Some(attempt(source));
                 }
             });
@@ -106,7 +106,7 @@ pub fn fetch_all() -> (Vec<FeedItem>, Report) {
     let mut report = vec![];
     let mut seen = std::collections::HashSet::new();
     let mut out = vec![];
-    for (s, r) in SOURCES.iter().zip(results) {
+    for (s, r) in FEEDS.iter().zip(results) {
         let (items, err) = r.into_inner().unwrap().unwrap();
         report.push((s.key.to_string(), items.len(), err));
         for item in items {

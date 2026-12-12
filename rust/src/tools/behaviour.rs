@@ -7,12 +7,12 @@ use std::collections::HashMap;
 use chrono::{Duration, TimeZone, Utc};
 
 use crate::engine::cluster::cluster;
-use crate::geo::{locate, places, spots};
-use crate::reader::labels::read_snapshot;
-use crate::ml::learn;
 use crate::engine::model::{Item, Time};
 use crate::engine::news::{formats, is_news};
-use crate::engine::score::{BACKGROUND, HEADLINE, MAJOR, Assessment, assess, clean_title, is_headline, match_itn, pick_headline};
+use crate::engine::score::{Assessment, BACKGROUND, HEADLINE, MAJOR, assess, clean_title, is_headline, match_itn, pick_headline};
+use crate::geo::{locate, places, spots};
+use crate::ml::learn;
+use crate::reader::labels::read_snapshot;
 use crate::sources::outlets::by_key;
 
 fn now() -> Time {

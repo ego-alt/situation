@@ -13,8 +13,6 @@
 //!   situation train ...              check and fit the learned models (tools/train.rs)
 //!   situation export <news|week> ...  data for the Python tools (tools/export.rs)
 
-
-
 mod dispatch;
 mod engine;
 mod geo;
@@ -26,33 +24,13 @@ mod sources;
 mod support;
 mod tools;
 
+use anyhow::Result;
+
 use dispatch::{forecast, sections};
 use ml::{embed, learn};
 use server::job;
-use support::{db, http, paths, random};
+use support::{cli, db, http, paths, random};
 use tools::{export, parity, train};
-
-use std::path::PathBuf;
-
-use anyhow::Result;
-
-pub fn arg(args: &[String], name: &str) -> Option<String> {
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned()
-}
-
-pub fn root() -> PathBuf {
-    std::env::var_os("SITUATION_ROOT").map(PathBuf::from).unwrap_or_else(|| {
-        // the repo when run from rust/, else the folder the binary is in
-        let here = std::env::current_dir().unwrap();
-        if here.join("static").is_dir() { here } else { here.parent().map(PathBuf::from).unwrap_or(here) }
-    })
-}
-
-pub fn init(args: &[String]) {
-    let root = root();
-    let instance = std::env::var_os("SITUATION_INSTANCE").map(PathBuf::from).unwrap_or_else(|| root.join("instance"));
-    paths::init(root, instance, arg(args, "--models").map(PathBuf::from));
-}
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
@@ -60,15 +38,15 @@ fn main() -> Result<()> {
         Some("parity") => parity::snapshot(&args),
         Some("memory") => parity::memory(&args),
         Some("export") => {
-            init(&args);
+            paths::from_env(&args);
             export::run(&args)
         }
         Some("train") => {
-            init(&args);
+            paths::from_env(&args);
             train::run(&args)
         }
         Some(cmd @ ("fetch" | "dispatch" | "forecast")) => {
-            init(&args);
+            paths::from_env(&args);
             let conn = db::open(&paths::instance().join("situation.db"))?;
             let now = db::now_utc();
             match cmd {
@@ -89,11 +67,11 @@ fn main() -> Result<()> {
         }
         Some("healthcheck") => {
             // the container's HEALTHCHECK: the server's /healthz answers OK
-            let ok = http::get_with("http://127.0.0.1:8000/healthz", &[], 4).is_ok();
+            let ok = http::get_with(&format!("http://127.0.0.1:{}/healthz", server::PORT), &[], 4).is_ok();
             std::process::exit(if ok { 0 } else { 1 })
         }
         Some("check") => {
-            init(&args);
+            paths::from_env(&args);
             println!("embedding model at {}: {}", paths::embed().display(), if embed::available() { "loaded" } else { "MISSING" });
             for name in ["news", "rank", "place", "meaning"] {
                 println!("model {name}: {}", if learn::load(name).is_some() { "saved" } else { "none (hand rules)" });
@@ -105,8 +83,8 @@ fn main() -> Result<()> {
             Ok(())
         }
         Some("serve") | None => {
-            init(&args);
-            server::serve(arg(&args, "--port").and_then(|p| p.parse().ok()).unwrap_or(8000))
+            paths::from_env(&args);
+            server::serve(cli::arg(&args, "--port").and_then(|p| p.parse().ok()).unwrap_or(server::PORT))
         }
         Some(other) => anyhow::bail!("unknown command {other}: serve, fetch, dispatch, forecast, check or parity"),
     }

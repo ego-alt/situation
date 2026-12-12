@@ -6,3 +6,7 @@ pub mod page;
 pub mod web;
 
 pub use web::serve;
+
+/// The port the server listens on unless told otherwise (the image's, and the health check's).
+pub const PORT: u16 = 8000;
+

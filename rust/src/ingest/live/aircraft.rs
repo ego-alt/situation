@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 
 use crate::engine::model::Time;
 use crate::sources::endpoints::ADSB_MILITARY;
-use crate::support::failure::{Failure, Fields, bad, s};
 use crate::support::http;
+use crate::support::failure::{Failure, Fields, bad, s};
 
 /// A military type's role, by its ICAO type code: the ones that say most (spy planes, tankers,
 /// bombers) first.

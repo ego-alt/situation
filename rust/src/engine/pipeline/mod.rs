@@ -1,4 +1,6 @@
-//! One fetch: store new articles, regroup the last two days, score, tier.
+//! One fetch: store new articles (articles.rs), regroup the last two days (regroup.rs),
+//! score, tier, and write the stories back (stories.rs); Wikipedia's "In the news" beside it
+//! (itn.rs). Here, the round itself and what the page reads of it.
 //!
 //! Stories are read into memory, regrouped, and written back in one fixed order, so new
 //! stories' ids are the same from run to run: the new events inserted first, then the
@@ -9,26 +11,23 @@ mod itn;
 mod regroup;
 mod stories;
 
-use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::collections::HashMap;
+
 use anyhow::Result;
-use chrono::{Duration, NaiveDate, Timelike};
-use indexmap::IndexMap;
+use chrono::Duration;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
-use crate::engine::cluster::cluster;
-use crate::support::db::{self, t};
-use crate::geo::{locate, spots};
-use crate::engine::model::{Item, Place, Spot, Time};
-use crate::engine::news::{is_news, news_only};
-use crate::engine::score::{BACKGROUND, HEADLINE, MAJOR, assess, match_itn, need, rank_features, weights};
-use crate::engine::situations::{self, Topic};
-use crate::sources::outlets::SOURCES;
-use crate::support::common;
-pub use articles::{ARTICLE_COLUMNS, Article, FeedItem, article_row, article_spots, in_window, store};
+
+use crate::engine::model::Time;
+use crate::engine::score::{BACKGROUND, MAJOR};
+use crate::sources::outlets::FEEDS;
+use crate::support::db;
+use crate::support::db::t;
+
+pub use articles::{ARTICLE_COLUMNS, Article, FeedItem, article_row, in_window, store};
 pub use itn::{Itn, latest_itn, save_itn};
 pub use regroup::regroup;
-pub use stories::{STORY_COLUMNS, Story, load_stories, story_article_ids, story_row, tier_of};
+pub use stories::{Story, load_stories};
 
 pub fn window() -> Duration {
     Duration::hours(48)
@@ -48,26 +47,25 @@ fn keep() -> Duration {
     Duration::days(30)
 }
 
-
 /// {"ok", "total", "silent": [names]}: news feeds with nothing for 6 hours.
 pub fn source_health(conn: &Connection, now: Time) -> Result<Value> {
     let mut stmt = conn.prepare("SELECT \"key\", last_try, last_ok FROM source_status")?;
     let rows: HashMap<String, (Option<Time>, Option<Time>)> = stmt
         .query_map([], |r| Ok((r.get::<_, String>(0)?, (db::opt_time(r.get(1)?), db::opt_time(r.get(2)?)))))?
         .collect::<rusqlite::Result<_>>()?;
-    let silent: Vec<&str> = SOURCES
+    let silent: Vec<&str> = FEEDS
         .iter()
         .filter(|s| {
             rows.get(s.key).is_some_and(|(tried, ok)| tried.is_some() && ok.is_none_or(|ok| now - ok > silent_after()))
         })
         .map(|s| s.name)
         .collect();
-    Ok(json!({"ok": SOURCES.len() - silent.len(), "total": SOURCES.len(), "silent": silent}))
+    Ok(json!({"ok": FEEDS.len() - silent.len(), "total": FEEDS.len(), "silent": silent}))
 }
 
 /// The last time a news feed returned items.
 pub fn last_fetch_ok(conn: &Connection) -> Result<Option<Time>> {
-    let keys: Vec<String> = SOURCES.iter().map(|s| format!("'{}'", s.key)).collect();
+    let keys: Vec<String> = FEEDS.iter().map(|s| format!("'{}'", s.key)).collect();
     let v: Option<String> = conn.query_row(
         &format!("SELECT max(source_status.last_ok) FROM source_status WHERE source_status.\"key\" IN ({})", keys.join(", ")),
         [],

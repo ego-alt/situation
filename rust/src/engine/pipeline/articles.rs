@@ -1,22 +1,14 @@
 //! Articles: the feeds' items stored as they come (once each), the places they name, and
 //! the ones in the window a regrouping looks at.
 
-use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
 use anyhow::Result;
-use chrono::{Duration, NaiveDate, Timelike};
-use indexmap::IndexMap;
 use rusqlite::{Connection, OptionalExtension, params};
-use serde_json::{Value, json};
-use crate::engine::cluster::cluster;
-use crate::support::db::{self, t};
-use crate::geo::{locate, spots};
-use crate::engine::model::{Item, Place, Spot, Time};
-use crate::engine::news::{is_news, news_only};
-use crate::engine::score::{BACKGROUND, HEADLINE, MAJOR, assess, match_itn, need, rank_features, weights};
-use crate::engine::situations::{self, Topic};
-use crate::sources::outlets::SOURCES;
-use crate::support::common;
+
+use crate::engine::model::{Item, Spot, Time};
+use crate::geo::spots;
+use crate::support::db;
+use crate::support::db::t;
+
 use super::window;
 
 /// A feed item as the fetcher gives it.

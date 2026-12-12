@@ -1,26 +1,16 @@
 //! Reading Polymarket (only read: nothing is traded): the events closing in an issue's week,
 //! slimmed to what the forecast uses, and a market's chance and result.
 
-use std::collections::HashSet;
-use std::sync::LazyLock;
 use anyhow::Result;
-use chrono::Duration;
-use regex::Regex;
-use rusqlite::{Connection, OptionalExtension, params};
-use serde_json::{Value, json};
-use crate::support::db::{self, t};
-use crate::dispatch::{latest, out};
-use crate::support::http;
-use crate::support::failure::{Failure, Fields, bad, float_or_zero, s, text, truthy};
+use serde_json::Value;
+
 use crate::engine::model::Time;
 use crate::server::page::iso;
-use crate::support::random::Random;
-use crate::sources::outlets::by_key;
-use crate::engine::text::{Terms, cosine, tfidf, tokens};
 use crate::sources::endpoints::{POLYMARKET_EVENTS, POLYMARKET_MARKET};
-use super::every;
+use crate::support::http;
+use crate::support::failure::{Failure, Fields, bad, text, truthy};
+
 use super::choose::{CATEGORIES, Pick, eligible};
-use super::state::ask;
 
 // ---------- Polymarket ----------
 

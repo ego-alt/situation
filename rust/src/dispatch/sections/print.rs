@@ -1,23 +1,20 @@
 //! The print: a work from the Cleveland Museum of Art's open-access collection, a print or
 //! drawing in landscape, with its description and its credit.
 
-use std::collections::{BTreeMap, HashSet};
 use std::sync::LazyLock;
+
 use anyhow::Result;
-use chrono::{Datelike, Duration, FixedOffset, NaiveDate};
 use regex::Regex;
-use rusqlite::{Connection, params};
-use serde_json::{Map, Value, json};
+use rusqlite::Connection;
+use serde_json::{Value, json};
+
+use crate::sources::endpoints::CLEVELAND_ART;
+use crate::support::{common, http};
 use crate::support::db::Report;
-use crate::support::http;
-use crate::support::failure::{Failure, Fields, bad, int, s, text, truthy};
-use crate::server::page::iso;
-use crate::support::common;
-use crate::support::random::Random;
-use crate::sources::outlets::clean;
-use crate::sources::endpoints::{CLEVELAND_ART, ESPN_UFC, IFSC_CALENDAR, WIKIDATA, WIKIMEDIA_COMMONS, WIKIPEDIA_SUMMARY, WIKIPEDIA_ZH};
+use crate::support::failure::{Failure, Fields, bad, int, s, truthy};
+use crate::support::html::clean;
+
 use super::{caught, first};
-use super::dates::part;
 
 /// A print's width over height, if it has a picture to show.
 fn shape(a: &Value) -> Result<Option<f64>, Failure> {

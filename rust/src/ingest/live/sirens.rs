@@ -10,8 +10,8 @@ use serde_json::{Value, json};
 
 use crate::engine::model::Time;
 use crate::sources::endpoints::{TZEVA_ADOM_ALERTS, TZEVA_ADOM_PLACES, UKRAINE_ALERTS};
-use crate::support::failure::{Failure, Fields, bad, s};
 use crate::support::http;
+use crate::support::failure::{Failure, Fields, bad, s};
 
 /// A siren is shown this long after it sounded, fading.
 fn siren_span() -> Duration {

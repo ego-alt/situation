@@ -21,6 +21,23 @@ pub fn init(root: PathBuf, instance: PathBuf, models: Option<PathBuf>) {
     let _ = PATHS.set(Paths { root, instance, models, embed });
 }
 
+/// Set from the environment and the command line: the app's folder is SITUATION_ROOT, else
+/// the repo when run from it or rust/, else the folder above; the instance SITUATION_INSTANCE,
+/// else instance/ in it; the models `--models DIR`, else instance/models.
+pub fn from_env(args: &[String]) {
+    let root = app_folder();
+    let instance = std::env::var_os("SITUATION_INSTANCE").map(PathBuf::from).unwrap_or_else(|| root.join("instance"));
+    init(root, instance, crate::support::cli::arg(args, "--models").map(PathBuf::from));
+}
+
+/// The folder holding static/ and templates/.
+pub fn app_folder() -> PathBuf {
+    std::env::var_os("SITUATION_ROOT").map(PathBuf::from).unwrap_or_else(|| {
+        let here = std::env::current_dir().expect("a working directory");
+        if here.join("static").is_dir() { here } else { here.parent().map(PathBuf::from).unwrap_or(here) }
+    })
+}
+
 fn get() -> &'static Paths {
     PATHS.get().expect("paths::init first")
 }

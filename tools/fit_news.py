@@ -10,7 +10,7 @@ news-train.json.gz, for training only) with the model's inputs as the app comput
 the rules' evidence, the outlet and url tokens and the meaning vector. Here only the
 fitting happens: the vector cut to its MEANING main directions (PCA), tokens seen in
 MIN_ARTICLES or more articles, and a logistic regression. The app applies the saved model
-(rust/src/news.rs `chances`) and drops what it scores at or above the threshold that gave
+(rust/src/engine/news.rs `chances`) and drops what it scores at or above the threshold that gave
 SHIP_PRECISION in cross-validation.
 """
 import argparse
@@ -52,7 +52,7 @@ def scores(dropped: list[bool], truth: list[bool], draws: int = 1000, seed: int 
 
 
 def matrix(rows: list[dict], model: dict) -> np.ndarray:
-    """Each article's numbers for the model, as news.rs `chances` makes them: the evidence,
+    """Each article's numbers for the model, as rust/src/engine/news.rs `chances` makes them: the evidence,
     the vector's main directions, and its tokens."""
     index = {t: i for i, t in enumerate(model["tokens"])}
     flags = np.zeros((len(rows), len(index)))

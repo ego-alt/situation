@@ -1,21 +1,15 @@
 //! Wikipedia's "In the news": the items a fetch read, kept with when each was first seen.
 
-use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::collections::HashMap;
+
 use anyhow::Result;
-use chrono::{Duration, NaiveDate, Timelike};
-use indexmap::IndexMap;
+use chrono::Duration;
 use rusqlite::{Connection, OptionalExtension, params};
-use serde_json::{Value, json};
-use crate::engine::cluster::cluster;
-use crate::support::db::{self, t};
-use crate::geo::{locate, spots};
-use crate::engine::model::{Item, Place, Spot, Time};
-use crate::engine::news::{is_news, news_only};
-use crate::engine::score::{BACKGROUND, HEADLINE, MAJOR, assess, match_itn, need, rank_features, weights};
-use crate::engine::situations::{self, Topic};
-use crate::sources::outlets::SOURCES;
-use crate::support::common;
+use serde_json::json;
+
+use crate::engine::model::Time;
+use crate::support::db;
+use crate::support::db::t;
 
 pub(super) fn itn_fresh() -> Duration {
     Duration::hours(24)

@@ -240,7 +240,7 @@
         $('notice').hidden = !notice;
     }
 
-    // The issue the page came with (rust/src/web.rs): the first one asked for, when it's that one.
+    // The issue the page came with (rust/src/server/web/): the first one asked for, when it's that one.
     let given = JSON.parse($('issue').textContent);
 
     /** Fetch and draw an issue: `push` puts it in the history; `y` puts back where you were. */
@@ -334,7 +334,7 @@
     /** The days from the issue's to a date's first. */
     const off = (d) => Math.round((Date.parse(d.day) - Date.parse(data.edition.id)) / 864e5);
 
-    /** How far off a date is: the beat it's said on (sections.rs), in words. */
+    /** How far off a date is: the beat it's said on (rust/src/dispatch/sections/), in words. */
     function beat(d) {
         const days = off(d);
         if (days > 1) return { 7: 'in a week', 14: 'in two weeks' }[days] || `in ${days} days`;
@@ -355,7 +355,7 @@
         return `<li><span class="date-at">${esc(at)}</span> ${esc(p.name)}${state}</li>`;
     }
 
-    /** The dates coming (sections.rs): a holiday, a climbing World Cup, a UFC card, each said two
+    /** The dates coming (rust/src/dispatch/sections/): a holiday, a climbing World Cup, a UFC card, each said two
      * weeks ahead, a week ahead, the day before and while it's on. One row each: the date, then
      * what it is, with where and how far off under it. A section only when there are some. */
     function drawDates() {

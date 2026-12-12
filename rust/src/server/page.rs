@@ -9,15 +9,18 @@ use chrono::{DateTime, Duration, NaiveDateTime};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Map, Value, json};
 
-use crate::support::db::{self, t};
+use crate::geo;
+use crate::engine::{ongoing, pipeline};
 use crate::engine::model::Time;
-use crate::engine::ongoing::{self, articles_by_id};
-use crate::engine::pipeline::{self, Article, Story};
-use crate::geo::projection::project;
+use crate::engine::ongoing::articles_by_id;
+use crate::engine::pipeline::{Article, Story};
 use crate::engine::score::{clean_title, is_headline};
-use crate::sources::outlets::by_key;
 use crate::engine::text::tokens;
-use crate::{geo, ingest::signals};
+use crate::geo::projection::project;
+use crate::ingest::signals;
+use crate::sources::outlets::by_key;
+use crate::support::db;
+use crate::support::db::t;
 
 const DEVELOPMENTS: usize = 5;
 const SPOTS: usize = 8;

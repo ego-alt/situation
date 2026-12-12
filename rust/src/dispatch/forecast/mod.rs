@@ -2,7 +2,11 @@
 //! Polymarket (only read: nothing is traded). Chosen as the issue comes out, checked hourly for
 //! a result, answered on the page; scores are worked out from the questions and your guesses.
 //!
-//! A question's state moves only along MOVES, in `move_to`: none is final; open becomes
+//! Reading Polymarket is polymarket.rs, choosing the question choose.rs, what the news says
+//! about it coverage.rs, its states and your answer state.rs, the page's view of it view.rs;
+//! here, the hourly job.
+//!
+//! A question's state moves only along `moves`, in `move_to`: none is final; open becomes
 //! closed when trading stops; open or closed becomes yes, no or void when Polymarket settles it.
 
 mod choose;
@@ -11,27 +15,19 @@ mod polymarket;
 mod state;
 mod view;
 
-use std::collections::HashSet;
-use std::sync::LazyLock;
 use anyhow::Result;
 use chrono::Duration;
-use regex::Regex;
-use rusqlite::{Connection, OptionalExtension, params};
-use serde_json::{Value, json};
-use crate::support::db::{self, t};
+use rusqlite::{Connection, OptionalExtension};
+
 use crate::dispatch::{latest, out};
-use crate::support::http;
-use crate::support::failure::{Failure, Fields, bad, float_or_zero, s, text, truthy};
 use crate::engine::model::Time;
-use crate::server::page::iso;
+use crate::support::db;
+use crate::support::db::t;
 use crate::support::random::Random;
-use crate::sources::outlets::by_key;
-use crate::engine::text::{Terms, cosine, tfidf, tokens};
-use crate::sources::endpoints::{POLYMARKET_EVENTS, POLYMARKET_MARKET};
+use state::{ask, settle};
+
 pub use state::{Answer, answer};
 pub use view::view;
-use state::{ask, settle};
-use view::Question;
 
 pub const STEP: i64 = 5;
 
@@ -100,15 +96,15 @@ pub fn run(conn: &Connection, now: Time, rng: &mut Random) -> Result<()> {
     Ok(())
 }
 
-
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
+    use crate::engine::text::{Terms, tokens};
     use super::*;
     use super::choose::{Pick, choose, placed};
-    use super::coverage::{about};
-    use super::polymarket::{yes};
-    use super::state::{move_to};
-    use super::view::{reported};
+    use super::coverage::about;
+    use super::state::move_to;
 
     /// A week of headlines: the ones named, then enough filler that a name in a few is distinctive.
     fn week(headlines: &[&str]) -> Vec<Terms> {

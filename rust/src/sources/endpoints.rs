@@ -1,5 +1,5 @@
 //! Every service Situation reads besides the news outlets (outlets.rs) and the journals'
-//! own pages (journals.rs): where it is, what it's called, what reads it. How often each is
+//! own pages (sources/journals.rs): where it is, what it's called, what reads it. How often each is
 //! read belongs to the loop that reads it (server/job.rs, ingest/live/).
 
 use super::Endpoint;
@@ -41,29 +41,29 @@ pub const ADSB_MILITARY: Endpoint = Endpoint { key: "aircraft", name: "adsb.lol"
 
 // ---------- Dispatch (dispatch/) ----------
 
-/// Europe PMC: the journals' papers, searched by ISSN and date (papers.rs).
+/// Europe PMC: the journals' papers, searched by ISSN and date (dispatch/papers.rs).
 pub const EUROPE_PMC: Endpoint = Endpoint { key: "europepmc", name: "Europe PMC", url: "https://www.ebi.ac.uk/europepmc/webservices/rest/search" };
-/// Crossref: a paper's record by DOI, for what Europe PMC leaves out (papers.rs).
+/// Crossref: a paper's record by DOI, for what Europe PMC leaves out (dispatch/papers.rs).
 pub const CROSSREF: Endpoint = Endpoint { key: "crossref", name: "Crossref", url: "https://api.crossref.org/works/" };
-/// The Cleveland Museum of Art's open-access collection: the print (sections.rs).
+/// The Cleveland Museum of Art's open-access collection: the print (dispatch/sections/).
 pub const CLEVELAND_ART: Endpoint = Endpoint { key: "print:cma", name: "Cleveland Museum of Art", url: "https://openaccess-api.clevelandart.org/api/artworks/" };
-/// Wikidata: the birds with a picture and a Latin name (sections.rs).
+/// Wikidata: the birds with a picture and a Latin name (dispatch/sections/).
 pub const WIKIDATA: Endpoint = Endpoint { key: "bird:wiki", name: "Wikidata", url: "https://query.wikidata.org/sparql" };
-/// Wikipedia's page summaries, in English: the bird's (sections.rs).
+/// Wikipedia's page summaries, in English: the bird's (dispatch/sections/).
 pub const WIKIPEDIA_SUMMARY: Endpoint = Endpoint { key: "bird:wiki", name: "Wikipedia", url: "https://en.wikipedia.org/api/rest_v1/page/summary/" };
-/// Chinese Wikipedia: the bird's Chinese name (sections.rs).
+/// Chinese Wikipedia: the bird's Chinese name (dispatch/sections/).
 pub const WIKIPEDIA_ZH: Endpoint = Endpoint { key: "bird:wiki", name: "Wikipedia", url: "https://zh.wikipedia.org/w/api.php" };
-/// Wikimedia Commons: the bird's photograph and its credit (sections.rs).
+/// Wikimedia Commons: the bird's photograph and its credit (dispatch/sections/).
 pub const WIKIMEDIA_COMMONS: Endpoint = Endpoint { key: "bird:wiki", name: "Wikimedia Commons", url: "https://commons.wikimedia.org/w/api.php" };
-/// The IFSC's climbing World Cups and Championships (sections.rs).
+/// The IFSC's climbing World Cups and Championships (dispatch/sections/).
 pub const IFSC_CALENDAR: Endpoint = Endpoint {
     key: "dates:climbing",
     name: "the climbing calendar",
     url: "https://github.com/sportclimbing/ifsc-calendar/releases/latest/download/IFSC-World-Cups-and-World-Championships.json",
 };
-/// ESPN's UFC schedule (sections.rs).
+/// ESPN's UFC schedule (dispatch/sections/).
 pub const ESPN_UFC: Endpoint = Endpoint { key: "dates:ufc", name: "the UFC’s schedule", url: "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard" };
-/// Polymarket's events, searched for the day's question (forecast.rs; only read, nothing traded).
+/// Polymarket's events, searched for the day's question (dispatch/forecast/; only read, nothing traded).
 pub const POLYMARKET_EVENTS: Endpoint = Endpoint { key: "forecast", name: "Polymarket", url: "https://gamma-api.polymarket.com/events" };
-/// One Polymarket market, by id: this, then the id (forecast.rs).
+/// One Polymarket market, by id: this, then the id (dispatch/forecast/).
 pub const POLYMARKET_MARKET: Endpoint = Endpoint { key: "forecast", name: "Polymarket", url: "https://gamma-api.polymarket.com/markets/" };

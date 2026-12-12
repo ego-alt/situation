@@ -11,11 +11,13 @@ use chrono::{Duration, NaiveDate};
 use indexmap::IndexMap;
 use regex::Regex;
 
-use crate::ml::embed;
-use crate::geo::{self, ALIASES, alternates, place_names, places};
+use crate::geo;
 use crate::engine::model::{Item, Time};
-use crate::support::common::{self, Counter};
 use crate::engine::text::{STOPWORDS, names, place_weights, tokens};
+use crate::geo::{ALIASES, alternates, place_names, places};
+use crate::ml::embed;
+use crate::support::common;
+use crate::support::common::Counter;
 
 pub const DAY_HOURS: i64 = 24;
 pub const BASELINE_DAYS: i64 = 14;

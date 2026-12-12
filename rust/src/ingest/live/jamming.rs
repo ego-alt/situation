@@ -6,8 +6,8 @@ use serde_json::{Value, json};
 
 use crate::engine::model::Time;
 use crate::sources::endpoints::{GPSJAM_DAYS, GPSJAM_MANIFEST};
-use crate::support::failure::{Failure, bad};
 use crate::support::http;
+use crate::support::failure::{Failure, bad};
 
 /// A cell counts with enough aircraft through it to judge...
 const JAM_MIN_AIRCRAFT: u32 = 10;

@@ -7,8 +7,9 @@ use std::collections::HashSet;
 use indexmap::IndexMap;
 
 use crate::engine::model::Item;
-use crate::support::common::{self, Counter};
 use crate::engine::text::{Vector, cosine, document, names, place_weights, tfidf};
+use crate::support::common;
+use crate::support::common::Counter;
 
 const THRESHOLD: f64 = 0.26;
 const SHARED_TERMS: usize = 3;

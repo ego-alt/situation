@@ -1,32 +1,24 @@
 //! An issue's forecast as the page shows it: the question, your chance and the crowd's, and
 //! the scores of the ones settled since.
 
-use std::collections::HashSet;
-use std::sync::LazyLock;
 use anyhow::Result;
 use chrono::Duration;
-use regex::Regex;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
-use crate::support::db::{self, t};
+
 use crate::dispatch::{latest, out};
-use crate::support::http;
-use crate::support::failure::{Failure, Fields, bad, float_or_zero, s, text, truthy};
 use crate::engine::model::Time;
 use crate::server::page::iso;
-use crate::support::random::Random;
-use crate::sources::outlets::by_key;
-use crate::engine::text::{Terms, cosine, tfidf, tokens};
-use crate::sources::endpoints::{POLYMARKET_EVENTS, POLYMARKET_MARKET};
-use super::polymarket::yes;
+use crate::support::db;
+use crate::support::db::t;
 
 // ---------- the forecast, as read ----------
 
-pub(super) fn reported() -> Duration {
+fn reported() -> Duration {
     Duration::days(1)
 }
 
-pub(super) struct Question {
+struct Question {
     edition: String,
     state: String,
     slug: Option<String>,

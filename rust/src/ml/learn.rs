@@ -1,5 +1,5 @@
 //! The small models learned from your labels, read from instance/models/<name>.json. Fitting
-//! them is `situation train` (train.rs), and the news model's tools/fit_news.py.
+//! them is `situation train` (tools/train.rs), and the news model's tools/fit_news.py.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -7,8 +7,8 @@ use std::time::{Instant, SystemTime};
 
 use serde_json::Value;
 
-use crate::geo::mentions;
 use crate::engine::model::Item;
+use crate::geo::mentions;
 use crate::support::paths;
 
 const LOOK_AGAIN: f64 = 60.0; // seconds between looks at a saved model's file

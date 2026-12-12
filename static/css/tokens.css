@@ -81,7 +81,7 @@
     --color-land-picked-edge: #8a95a1;
     --color-scanline: rgba(255, 255, 255, 0.012);
     --color-graticule: rgba(255, 255, 255, 0.045);
-    /* The live layers (live.rs): each its own hue, none a tier's */
+    /* The live layers (rust/src/ingest/live/): each its own hue, none a tier's */
     --color-siren: #ff3b4e;
     --color-siren-wash: rgba(255, 59, 78, 0.2);
     --color-outage: #a78bfa;

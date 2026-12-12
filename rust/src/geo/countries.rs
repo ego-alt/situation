@@ -1,18 +1,17 @@
 //! Countries in text: names, demonyms, capitals, big cities and leaders (data/countries.json
 //! and the tables here), found in headlines and summaries, and the country a set of articles is about.
 
-use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
+
 use indexmap::IndexMap;
 use regex::Regex;
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
-use crate::engine::model::{Item, Place, Spot};
+
+use crate::engine::model::{Item, Place};
 use crate::geo::projection::project;
-use crate::support::common::{self, Counter};
-use crate::{ml::learn, support::paths};
-use super::facts::country;
+use crate::ml::learn;
+use crate::support::common;
+use crate::support::common::Counter;
 
 pub const DEMONYMS: &[(&str, &str)] = &[
     ("AF", "Afghan"), ("AL", "Albanian"), ("DZ", "Algerian"), ("AO", "Angolan"), ("AR", "Argentine, Argentinian"),

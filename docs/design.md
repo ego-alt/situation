@@ -30,7 +30,7 @@ So the job isn't "more news". It's a **filter with a high bar**, delivered somew
 | Your region (RSS) | SCMP, RTHK, Taipei Times, CNA Asia | Hong Kong, Taiwan and the region get a lower bar. |
 | Curated (Wikipedia) | "In the news" and its "Ongoing" list; the Current events portal | Human editors with a high, global bar. ITN adds a few items a day, hours after the event. On 18 Oct 2026 its top item was the Limoges city hall burning in the French protests. |
 
-Twitter/X is out: its API is expensive and its ranking is the problem being solved. Feeds are configured in `rust/src/sources.rs`; each has a weight and a region.
+Twitter/X is out: its API is expensive and its ranking is the problem being solved. Feeds are configured in `rust/src/sources/outlets.rs`; each has a weight and a region.
 
 ## How importance is decided
 
@@ -49,7 +49,7 @@ Every fetch (every 15 minutes):
    - **Headline:** carried by four or more outlets, or three when one of them leads with it; for Hong Kong, Taiwan, China and the UK, a weighted breadth of 2. These are shown on the page, at most ten at a time (the best by score).
    - Sport and entertainment stay below the bar, even on ITN, which lists recurring finals.
    - Everything else stays out of sight. It's searchable later, never shown by default.
-5. **Running stories** (`rust/src/situations.rs`): many events that are part of one thing, found from the news itself. Words whose use jumps over the last day against the fortnight before (at least 12 articles, 6 outlets, three times the usual rate; never a name that's always in the news, like "Trump") and mostly appear together are one candidate. An event joins when most of its articles use its words and it's near the candidate in meaning; a story stays in one country, needs three events, two of them carried by two or more outlets and none holding more than 70% of its articles (one big event is already a story), and words besides place names ("White House" is where, not what). It's named for a phrase at least three of its events use ("US midterm elections"), as their headlines write it; with none, its words were only shared by the day's stories ("president"), and there's no running story. It's scored over all its articles, as fresh as its newest developments, and FLASH with 8+ outlets and 3+ developments carried by two or more in the last 12 hours. The page shows it once, its events as developments. Within a running story, an article the learned news filter doubts counts when the stricter rules call it news ("US midterms: Democrat wins North Carolina" is how running stories are headlined); election results pages are never news.
+5. **Running stories** (`rust/src/engine/situations.rs`): many events that are part of one thing, found from the news itself. Words whose use jumps over the last day against the fortnight before (at least 12 articles, 6 outlets, three times the usual rate; never a name that's always in the news, like "Trump") and mostly appear together are one candidate. An event joins when most of its articles use its words and it's near the candidate in meaning; a story stays in one country, needs three events, two of them carried by two or more outlets and none holding more than 70% of its articles (one big event is already a story), and words besides place names ("White House" is where, not what). It's named for a phrase at least three of its events use ("US midterm elections"), as their headlines write it; with none, its words were only shared by the day's stories ("president"), and there's no running story. It's scored over all its articles, as fresh as its newest developments, and FLASH with 8+ outlets and 3+ developments carried by two or more in the last 12 hours. The page shows it once, its events as developments. Within a running story, an article the learned news filter doubts counts when the stricter rules call it news ("US midterms: Democrat wins North Carolina" is how running stories are headlined); election results pages are never news.
 6. **Ongoing:** each item in ITN's "Ongoing" list becomes a storyline. A story attaches to it when its headline names one of the situation's countries, it or most of its articles do so in the words of conflict, and it's near the week's coverage in meaning; the page shows its latest development.
 
 ## The pipeline: four questions
@@ -81,16 +81,16 @@ Errors flow downstream: a non-news piece that gets through can join an event, a 
 
 The engine is Rust (`rust/src/`); measuring runs from the same binary on a database copy, and Python does only what Rust shouldn't: calling Claude and fitting with scikit-learn.
 
-- **`rust/src/metrics.rs`**: B-cubed, headline-size, F1, bootstrap intervals.
-- **`rust/src/groundtruth.rs`**: reads the event ground truth, one file per ISO week in `instance/groundtruth/` (not in git, backed up on the Pi). Each file records its rubric and model, its windows (a weekday and a weekend) and Claude's labels; `situation train grouping` reviews each window.
+- **`rust/src/tools/metrics.rs`**: B-cubed, headline-size, F1, bootstrap intervals.
+- **`rust/src/tools/groundtruth.rs`**: reads the event ground truth, one file per ISO week in `instance/groundtruth/` (not in git, backed up on the Pi). Each file records its rubric and model, its windows (a weekday and a weekend) and Claude's labels; `situation train grouping` reviews each window.
 - **`tools/label_week.py`**: labels a week through the Batch API (about $1–2), from `situation export week` on a database copy. The database keeps 30 days, so any recent week can be labelled after the fact.
 - **`situation train grouping`**: the deployed grouping against the ground truth, with intervals. A change to the rules is judged by its score before and after.
-- **`/label` and `situation train`**: your rankings and bar answers (`rust/src/labels.rs`), their scoring (`train evaluate`) and the rank and place models fitted on them (`train fit`).
+- **`/label` and `situation train`**: your rankings and bar answers (`rust/src/reader/labels.rs`), their scoring (`train evaluate`) and the rank and place models fitted on them (`train fit`).
 - **`tools/fit_news.py`**: stage 1's model, cross-validated and fitted on `situation export news`.
 
 #### The labelled data
 
-Three files in `instance/groundtruth/`, each with one job. A piece (the same headline under any url, `groundtruth.rs` `piece`) is only ever on one side of a train/test split.
+Three files in `instance/groundtruth/`, each with one job. A piece (the same headline under any url, `rust/src/tools/groundtruth.rs` `piece`) is only ever on one side of a train/test split.
 
 | File | What | Labelled by | Used for |
 |---|---|---|---|
@@ -159,7 +159,7 @@ Ordered by what matters most now. The learning stages come first; then the produ
 - **The dashboard tile shows the top headline**, so it's visible wherever you already look.
 - **Assistants can read it** (11 Dec 2026): the home stack's MCP server has `situation_news` (the stories, ongoing situations, alerts) and `situation_dispatch` (a day's issue), read-only.
 - **Left up on a monitor** (12 Dec 2026): the bar shows the time where you are, and F keeps the screen on (secure pages only) until F again. The map has a 30° grid, a ping where a story had an article in the last hour, and the local time in each place in the news along its foot.
-- **Live layers** (12 Dec 2026, `rust/src/live.rs`): air-raid sirens (Israel via Tzeva Adom, Ukraine via ubilling's mirror of the official alert map), countries whose internet has dropped 10% or more (IODA, by routing or probing, not the noisy telescope), yesterday's GPS jamming (gpsjam.org, H3 cells with 10+ aircraft and over 10% reporting bad positions; moderate ones only close up) and military aircraft in the air (adsb.lol). Read on their own loop (30 s to 3 h), kept in memory, served at `/api/live` and `/api/live/jamming`; a panel on the map turns each on and off (S, O, J, A). The official Israeli feed refuses requests from outside Israel; IODA's certificate chains to a root Debian bookworm lacks, carried in `rust/certs/`.
+- **Live layers** (12 Dec 2026, `rust/src/ingest/live/`): air-raid sirens (Israel via Tzeva Adom, Ukraine via ubilling's mirror of the official alert map), countries whose internet has dropped 10% or more (IODA, by routing or probing, not the noisy telescope), yesterday's GPS jamming (gpsjam.org, H3 cells with 10+ aircraft and over 10% reporting bad positions; moderate ones only close up) and military aircraft in the air (adsb.lol). Read on their own loop (30 s to 3 h), kept in memory, served at `/api/live` and `/api/live/jamming`; a panel on the map turns each on and off (S, O, J, A). The official Israeli feed refuses requests from outside Israel; IODA's certificate chains to a root Debian bookworm lacks, carried in `rust/certs/`.
 - **Later:** a weekly recap, per-region bars you can tune, and timelines for each ongoing situation.
 
 **Decisions for you**
