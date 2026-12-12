@@ -86,16 +86,17 @@ The engine is Rust only. The Python in `tools/` is what Rust has no business doi
 
 `/label` (linked at the foot of the page) asks what only you can answer: which of two stories matters more, and whether you'd want a story on your page at all.
 
-Which news articles report one event is labelled by Claude, a week at a time, into the ground truth for grouping (`evaluation/groundtruth.py`, one file per week in `instance/groundtruth/`):
+Which news articles report one event is labelled by Claude, a week at a time, into the ground truth for grouping (one file per week in `instance/groundtruth/`, `tools/groundtruth.py`):
 
 ```sh
-uv run --with anthropic python -I tools/label_week.py /tmp/situation.db     # label last week (steps in its docstring)
+rust/target/release/situation export week /tmp/situation.db /tmp/week.json   # last full week's windows, bundled
+uv run --with anthropic python -I tools/label_week.py /tmp/week.json           # label it (steps in its docstring)
 rust/target/release/situation train grouping                                 # score the grouping on it
 rust/target/release/situation train evaluate /tmp/situation.db              # the ranking and the bar against your labels
 rust/target/release/situation train fit /tmp/situation.db --save             # fit the rank and place models
 ```
 
-Grouping is scored per article (B-cubed, `evaluation/metrics.py`), over all articles and over headline-size events, with bootstrap intervals; the newest week is the test. The off-the-shelf grouping is switched on by `instance/models/meaning.json` (`{"cut": 0.5}`) and off by deleting it. What's been tried and what's next: [`docs/design.md`](docs/design.md).
+Grouping is scored per article (B-cubed, `rust/src/metrics.rs`), over all articles and over headline-size events, with bootstrap intervals. Stage 1's news model: `situation export news /tmp/news.json.gz`, then `uv run python -I tools/fit_news.py /tmp/news.json.gz [--save]`. What's been tried and what's next: [`docs/design.md`](docs/design.md).
 
 On the home stack it's added from the dashboard's Deploy tab, which reads `homestack.toml`.
 
@@ -109,12 +110,12 @@ On the home stack it's added from the dashboard's Deploy tab, which reads `homes
 | `EMBED` | Set to `0` to turn off meaning likeness (the embedding model) |
 | `EMBED_MODEL_DIR` | Where the embedding model is (the image has it in `models/`) |
 
-Outlets, their weights and regions are in `rust/src/sources.rs` (and `sources.py`, for the tools).
+Outlets, their weights and regions are in `rust/src/sources.rs`.
 
 ## Data
 
 - `instance/situation.db`: articles from the last 30 days, the stories they form, Wikipedia snapshots, your labels, the papers and commentaries Dispatch has read in the last four weeks, its last seven issues, and each day's question with your answers.
-- `instance/models/`: the models `tools/train.py train --save` and `tools/evaluate_news.py --save` fitted.
+- `instance/models/`: the models `situation train fit --save` and `tools/fit_news.py --save` fitted.
 - `models/potion-base-8M/`: the embedding model (MIT licence, minishlab), downloaded into the image at build time.
 - `instance/snapshots/`: the articles as they were when you labelled (one every 6 hours while you do; ones without labels go after 30 days).
 - The map is built from Natural Earth's 1:110m countries (public domain) with `python -I tools/build_map.py <countries.geojson>`; it writes `static/map/world.json` and `data/countries.json`.

@@ -30,7 +30,7 @@ So the job isn't "more news". It's a **filter with a high bar**, delivered somew
 | Your region (RSS) | SCMP, RTHK, Taipei Times, CNA Asia | Hong Kong, Taiwan and the region get a lower bar. |
 | Curated (Wikipedia) | "In the news" and its "Ongoing" list; the Current events portal | Human editors with a high, global bar. ITN adds a few items a day, hours after the event. On 18 Oct 2026 its top item was the Limoges city hall burning in the French protests. |
 
-Twitter/X is out: its API is expensive and its ranking is the problem being solved. Feeds are configured in `sources.py`; each has a weight and a region.
+Twitter/X is out: its API is expensive and its ranking is the problem being solved. Feeds are configured in `rust/src/sources.rs`; each has a weight and a region.
 
 ## How importance is decided
 
@@ -59,7 +59,7 @@ Every article goes through four decisions, in order. Each has its own ground tru
 | Stage | Question | Objective or taste | Ground truth | Metric | Method today |
 |---|---|---|---|---|---|
 | **1. News** | Is this a report of something happening? | objective | Claude | precision and recall of what's dropped (dropping real news costs more than letting cruft through) | headline rule + `/opinion/` URLs (`score.is_news`) |
-| **2. Event** | Do these articles report one thing that happened? | objective | Claude, weekly (`evaluation/groundtruth.py`) | B-cubed, over all articles and headline-size events (`evaluation/metrics.py`) | hand rules (`cluster.by_rules`) |
+| **2. Event** | Do these articles report one thing that happened? | objective | Claude, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`evaluation/metrics.py`) | hand rules (`cluster.by_rules`) |
 | **3. Situation** | Are these events part of one running story? | mixed: wars are objective, how wide is taste | Claude with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`situations.py`), and Wikipedia's "Ongoing" list matched by country |
 | **4. Tier** | Flash, priority or below, and in what order? | taste | you, on `/label` (rankings, "would you show it?") | ranking and bar agreement; is the top 10 right | hand-set score and thresholds (`score.assess`) |
 
@@ -79,17 +79,18 @@ Errors flow downstream: a non-news piece that gets through can join an event, a 
 
 ### The apparatus
 
-Live code is flat at the top (`fetch`, `pipeline`, `cluster`, `score`, `geo`, `text`, `embed`, `learn`, `labels`, `app`); measuring lives in `evaluation/` and scripts in `tools/`.
+The engine is Rust (`rust/src/`); measuring runs from the same binary on a database copy, and Python does only what Rust shouldn't: calling Claude and fitting with scikit-learn.
 
-- **`evaluation/metrics.py`**: B-cubed, headline-size, F1, bootstrap intervals. Pure functions.
-- **`evaluation/groundtruth.py`**: the event ground truth, one file per ISO week in `instance/groundtruth/` (not in git, backed up on the Pi). Each file records its rubric and model, its windows (a weekday and a weekend, news only) and Claude's events, plus a review of each window.
-- **`tools/label_week.py`**: labels a week from a database copy through the Batch API (about $1–2). The database keeps 30 days, so any recent week can be labelled after the fact.
-- **`tools/evaluate_grouping.py`**: compares event methods against the deployed one on the newest week, with intervals. A new method is one line in its table.
-- **`labels.py` and `/label`**: your rankings and bar answers, and their scoring (`tools/train.py evaluate` and `train`).
+- **`rust/src/metrics.rs`**: B-cubed, headline-size, F1, bootstrap intervals.
+- **`rust/src/groundtruth.rs`**: reads the event ground truth, one file per ISO week in `instance/groundtruth/` (not in git, backed up on the Pi). Each file records its rubric and model, its windows (a weekday and a weekend) and Claude's labels; `situation train grouping` reviews each window.
+- **`tools/label_week.py`**: labels a week through the Batch API (about $1–2), from `situation export week` on a database copy. The database keeps 30 days, so any recent week can be labelled after the fact.
+- **`situation train grouping`**: the deployed grouping against the ground truth, with intervals. A change to the rules is judged by its score before and after.
+- **`/label` and `situation train`**: your rankings and bar answers (`rust/src/labels.rs`), their scoring (`train evaluate`) and the rank and place models fitted on them (`train fit`).
+- **`tools/fit_news.py`**: stage 1's model, cross-validated and fitted on `situation export news`.
 
 #### The labelled data
 
-Three files in `instance/groundtruth/`, each with one job. A piece (`groundtruth.piece`: the same headline under any url) is only ever on one side of a train/test split.
+Three files in `instance/groundtruth/`, each with one job. A piece (the same headline under any url, `groundtruth.rs` `piece`) is only ever on one side of a train/test split.
 
 | File | What | Labelled by | Used for |
 |---|---|---|---|
@@ -130,7 +131,7 @@ Ordered by what matters most now. The learning stages come first; then the produ
 - [ ] Train the rank model when the rankings are enough; keep it only if it beats the hand score on held-out labels.
 
 **Stage 1, news** (measure before fixing)
-- [x] Learned model on feed evidence (`tools/evaluate_news.py`): 88.7% precision, 81.1% recall, against 96.5 / 51.6 for the rules. Opus and Sonnet agree on 94% of labels, so the ceiling is near 89 / 89.
+- [x] Learned model on feed evidence (then `tools/evaluate_news.py`, now `tools/fit_news.py`): 88.7% precision, 81.1% recall, against 96.5 / 51.6 for the rules. Opus and Sonnet agree on 94% of labels, so the ceiling is near 89 / 89.
 - [x] Ship (26 Oct): trained on all 5,395 labels, saved as `instance/models/news.json`, and `news_only` drops what it scores at or above the threshold that gave 90% precision (cross-validated: 90.3% precision, 78.4% recall, against 96.5 / 51.6 for the rules).
 - [x] Second labeller (26 Oct): Opus agrees with Sonnet on 95.1% (4,605 checked before credit ran out; rerun to finish). Disputed labels are left out of training.
 - [x] Label review (26 Oct): the 125 labels the model confidently disputed, read against the rubric: 31 were wrong (newsletters and galleries labelled news, statements and released reports labelled not news). 100 random agreements had 1 error. Scored on corrected labels: 90.1% precision, 81.2% recall (78.7% on the old labels: most of the gain is measuring it right). Model types compared on the same features: logistic regression ties or beats random forest, gradient-boosted trees and XGBoost, so it stays.

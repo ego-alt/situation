@@ -1,6 +1,6 @@
 # The Rust port
 
-Situation rewritten in Rust, to the same behaviour, for the Pi's memory. Done: the port has served the Pi since 29 Nov 2026, and the Python app's serving half is gone. What's left in Python is the offline toolkit (the training, the evaluations, the ground truth and the data builders), whose engine modules are kept in step with `rust/src/`.
+Situation rewritten in Rust, to the same behaviour, for the Pi's memory: a record of how it was done. It has served the Pi since 29 Nov 2026. On 11 Dec 2026 the Python engine went too: training and evaluation are `situation train`, and the Python left (`tools/`) labels with Claude and fits the news model on what `situation export` writes. Where this says Python, it's the app as it was.
 
 ## Why
 
@@ -27,7 +27,7 @@ The rest of the 350 MB on the Pi is fetching, Dispatch, the forecast and caches 
 - The home-stack contract: port 8000, `/healthz`, `instance/` as the data folder, uid 10001, `homestack.toml`.
 - The database: the same `situation.db` and schema, so there's no migration and the Python tools keep working on it.
 - `static/` (JS, CSS, map, fonts) and, near enough, `templates/` (minijinja reads Jinja).
-- `tools/` and `evaluation/` stay in Python: they run offline against a copy of the same database, and lean on scikit-learn, numpy and the Claude SDK, so there's nothing to gain in porting them. `flask train`, `evaluate` and `dropped` became `tools/train.py`, checked to print the same reports and fit the same models on the Pi's labels.
+- (Then) `tools/` and `evaluation/` stayed in Python: they ran offline against a copy of the same database, and leaned on scikit-learn, numpy and the Claude SDK, so there's nothing to gain in porting them. `flask train`, `evaluate` and `dropped` became `tools/train.py`, checked to print the same reports and fit the same models on the Pi's labels.
 
 ## How it maps
 
@@ -72,7 +72,7 @@ The references are deterministic: the same under different `PYTHONHASHSEED`s, so
 
 ## Matching Python, where it took care
 
-The thresholds sit on exact numbers, so the port copies CPython 3.11 where it matters (`rust/src/py.rs`):
+The thresholds sit on exact numbers, so the port copied CPython 3.11 where it mattered (then `py.rs`; the behaviour is kept, in `rust/src/common.rs`, without the Python names):
 
 - Dicts and Counters keep insertion order, and the TF-IDF and cosine sums run in it: the port's maps are `IndexMap`s, so the float sums are the same, bit for bit. `max()` and `most_common()` take the first of the largest; `sorted()` is stable.
 - `round()` rounds the exact binary value half to even (Rust's formatting does the same); `x ** 0.5` and `phi ** 5` are C's `pow()`, so `powf`, not `sqrt` or `powi`. Python 3.12's `sum()` compensates; 3.11's doesn't, so moving the Python app to 3.12 would change the references.
