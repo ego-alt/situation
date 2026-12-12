@@ -38,12 +38,18 @@ fn shown_span() -> Duration {
 
 /// The signals to show: happening, or ended within SHOWN; red first, then newest.
 pub fn current(conn: &Connection, now: Time) -> Result<Vec<Signal>> {
-    let mut stmt = conn.prepare(
-        "SELECT id, source, kind, level, title, place, iso, lat, lon, magnitude, started, ended, url FROM signals \
-         WHERE signals.ended >= ? AND signals.started <= ?",
-    )?;
-    let mut rows: Vec<Signal> = stmt
-        .query_map(params![t(now - shown_span()), t(now)], |r| {
+    let mut rows = rows(conn, "WHERE signals.ended >= ? AND signals.started <= ?", params![t(now - shown_span()), t(now)], now)?;
+    rows.sort_by(|a, b| (a.level != "red").cmp(&(b.level != "red")).then(b.started.cmp(&a.started)));
+    Ok(rows)
+}
+
+/// The stored signals `sql_where` picks.
+fn rows(conn: &Connection, sql_where: &str, p: impl rusqlite::Params, now: Time) -> Result<Vec<Signal>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT id, source, kind, level, title, place, iso, lat, lon, magnitude, started, ended, url FROM signals {sql_where}"
+    ))?;
+    let rows = stmt
+        .query_map(p, |r| {
             Ok(Signal {
                 id: r.get(0)?,
                 source: r.get(1)?,
@@ -61,7 +67,6 @@ pub fn current(conn: &Connection, now: Time) -> Result<Vec<Signal>> {
             })
         })?
         .collect::<rusqlite::Result<_>>()?;
-    rows.sort_by(|a, b| (a.level != "red").cmp(&(b.level != "red")).then(b.started.cmp(&a.started)));
     Ok(rows)
 }
 
@@ -208,15 +213,52 @@ fn km(a: &Signal, b: &Signal) -> f64 {
     6371.0 * 2.0 * h.sqrt().asin()
 }
 
+fn same(a: &Signal, b: &Signal) -> bool {
+    a.kind == "EQ" && b.kind == "EQ" && (a.started - b.started).abs() <= same_quake().0 && km(a, b) <= same_quake().1
+}
+
+/// Two USGS networks' reports of one quake agree to seconds (a sequence's aftershocks come
+/// minutes apart), though a tsunami centre's quick position can be well over 100 km out
+/// (30 Nov 2026 off Attu: 134 km). Much tighter in time than `same_quake`, which allows for GDACS's clock.
+fn same_report() -> (Duration, f64) {
+    (Duration::minutes(2), 200.0)
+}
+
+/// One USGS report per earthquake. Its networks can each file the same one (the national
+/// network's "us...", Alaska's "ak..." or the tsunami centres' "at..."/"pt..."), and the feed
+/// doesn't always join them: the national network's is kept (USGS's own solution), else the
+/// strongest, at the earliest time any gave; and the ids of the others.
+fn one_report_each(mut us: Vec<Signal>) -> (Vec<Signal>, Vec<String>) {
+    let national = |s: &Signal| s.id.starts_with("usgs:us");
+    us.sort_by(|a, b| {
+        national(b).cmp(&national(a))
+            .then(b.magnitude.partial_cmp(&a.magnitude).unwrap_or(std::cmp::Ordering::Equal))
+            .then(a.id.cmp(&b.id))
+    });
+    let (mut kept, mut dropped): (Vec<Signal>, Vec<String>) = (vec![], vec![]);
+    for s in us {
+        // the national network's own reports are each a quake of their own
+        let twin = |k: &&mut Signal| {
+            !(national(k) && national(&s)) && (k.started - s.started).abs() <= same_report().0 && km(k, &s) <= same_report().1
+        };
+        match kept.iter_mut().find(twin) {
+            Some(k) => {
+                k.started = k.started.min(s.started);
+                dropped.push(s.id);
+            }
+            None => kept.push(s),
+        }
+    }
+    (kept, dropped)
+}
+
 /// One signal per earthquake: GDACS's grading, USGS's magnitude and its earlier time.
 fn merge(found: Vec<Signal>) -> Vec<Signal> {
     let (mut out, us): (Vec<Signal>, Vec<Signal>) = found.into_iter().partition(|s| s.source == "GDACS");
+    let (us, _) = one_report_each(us);
     let n = out.len();
     for s in us {
-        let twin = (0..n).find(|&i| {
-            let g = &out[i];
-            g.kind == "EQ" && (g.started - s.started).abs() <= same_quake().0 && km(g, &s) <= same_quake().1
-        });
+        let twin = (0..n).find(|&i| same(&out[i], &s));
         match twin {
             Some(i) => {
                 let t = &mut out[i];
@@ -285,6 +327,38 @@ pub fn store(conn: &Connection, now: Time, reads: Reads) -> Result<()> {
         )?;
     }
     tx.execute("DELETE FROM signals WHERE ended < ?", [t(now - Duration::days(30))])?;
+    // One report per earthquake among those kept too: a quake's two reports can come in
+    // different rounds, and the week's feed can stop listing one of them.
+    let (_, twins) = one_report_each(rows(&tx, "WHERE source = 'USGS' AND kind = 'EQ'", [], now)?);
+    for id in twins {
+        tx.execute("DELETE FROM signals WHERE id = ?", [id])?;
+    }
     tx.commit()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn quake(id: &str, magnitude: f64, lon: f64, at: &str) -> Signal {
+        let at = chrono::DateTime::parse_from_rfc3339(at).unwrap().to_utc();
+        Signal {
+            id: id.into(), source: "USGS".into(), kind: "EQ".into(), level: "orange".into(), title: title_of("EQ", "", Some(magnitude)),
+            place: None, iso: None, lat: 51.5, lon, magnitude: Some(magnitude), started: at, ended: at, url: None,
+        }
+    }
+
+    #[test]
+    fn two_networks_reports_of_one_quake_are_one_and_the_national_networks_is_kept() {
+        // 11 Dec 2026 off Adak: the national network's M5.1 and the tsunami centre's M5.2, either side of the date line
+        let (kept, dropped) = one_report_each(vec![
+            quake("usgs:attpvudc", 5.2, -179.95, "2026-12-11T13:20:00Z"),
+            quake("usgs:us7000u5lg", 5.1, 179.94, "2026-12-11T13:20:00.264Z"),
+            quake("usgs:us7000after", 4.9, 179.94, "2026-12-11T13:47:00Z"),   // an aftershock, 27 minutes on
+        ]);
+        assert_eq!(kept.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["usgs:us7000u5lg", "usgs:us7000after"]);
+        assert_eq!(kept[0].started, chrono::DateTime::parse_from_rfc3339("2026-12-11T13:20:00Z").unwrap().to_utc(), "the earliest time");
+        assert_eq!(dropped, ["usgs:attpvudc"]);
+    }
 }
