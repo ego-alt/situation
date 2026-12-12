@@ -158,7 +158,7 @@ Ordered by what matters most now. The learning stages come first; then the produ
 - **Claude's headlines** (optional, `ANTHROPIC_API_KEY`): for each Headline-or-higher story, a neutral headline of 12 words or fewer, a "why it matters" line, and a 1-to-5 significance rating that can move a story one tier at most. Without a key, the most-shared outlet title stays.
 - **The dashboard tile shows the top headline**, so it's visible wherever you already look.
 - **Assistants can read it** (11 Dec 2026): the home stack's MCP server has `situation_news` (the stories, ongoing situations, alerts) and `situation_dispatch` (a day's issue), read-only.
-- **Left up on a monitor** (12 Dec 2026): the bar shows the time where you are, and F keeps the screen on (secure pages only) until F again. The map shows the whole world when the panel's wide enough, night and twilight as they are now with the sun overhead, a 30° grid, a ping where a story had an article in the last hour, and the local time in each place in the news along its foot.
+- **Left up on a monitor** (12 Dec 2026): the bar shows the time where you are, and F keeps the screen on (secure pages only) until F again. The map has a 30° grid, a ping where a story had an article in the last hour, and the local time in each place in the news along its foot.
 - **Later:** a weekly recap, per-region bars you can tune, and timelines for each ongoing situation.
 
 **Decisions for you**
