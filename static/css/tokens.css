@@ -81,14 +81,13 @@
     --color-land-picked-edge: #8a95a1;
     --color-scanline: rgba(255, 255, 255, 0.012);
     --color-graticule: rgba(255, 255, 255, 0.045);
-    /* The live layers (rust/src/ingest/live/): each its own hue, none a tier's */
-    --color-siren: #ff3b4e;
-    --color-siren-wash: rgba(255, 59, 78, 0.2);
-    --color-outage: #a78bfa;
-    --color-outage-wash: rgba(167, 139, 250, 0.16);
-    --color-jam: #ff4fa8;
-    --color-air: #8ee8ff;                  /* a spy plane, tanker or bomber */
-    --color-air-dim: #6b7c86;              /* any other military aircraft */
+    /* The live layers (rust/src/ingest/live/): sirens in the signals' red, the rest in the map's greys */
+    --color-siren: var(--color-signal);
+    --color-siren-wash: rgba(255, 123, 107, 0.12);
+    --color-siren-wash-strong: rgba(255, 123, 107, 0.24);   /* an alert in its first quarter hour */
+    --color-live-line: #9aa3ab;            /* an outage's outline, jamming's hatching */
+    --color-air: var(--color-text-primary);   /* a spy plane, tanker or bomber */
+    --color-air-dim: var(--color-text-muted); /* any other military aircraft */
 
     color-scheme: dark;
 }

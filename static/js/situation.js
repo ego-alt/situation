@@ -67,16 +67,73 @@
         const svg = $('map');
         svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
         svg.innerHTML = '';
-        el('path', { d: world.outline, class: 'sphere' }, svg);
-        el('path', { d: graticule(), class: 'graticule' }, svg);
-        const land = el('g', { id: 'land' }, svg);
+        // The hatching the jamming is drawn with (its spacing set as the map zooms, in drawLive).
+        const defs = el('defs', {}, svg);
+        const hatch = el('pattern', { id: 'hatch', patternUnits: 'userSpaceOnUse', width: 4, height: 4, patternTransform: 'rotate(45)' }, defs);
+        el('line', { x1: 0, y1: 0, x2: 0, y2: 4, class: 'hatch-line' }, hatch);
+        // Everything on the map is in one group, shown again a world to each side when the
+        // view crosses the date line, so the map goes round (see wrap()).
+        const all = el('g', { id: 'world' }, svg);
+        el('path', { d: world.outline, class: 'sphere' }, all);
+        el('path', { d: graticule(), class: 'graticule' }, all);
+        const land = el('g', { id: 'land' }, all);
         for (const c of world.countries) {
             const p = el('path', { d: c.d, class: 'land', 'data-iso': c.iso }, land);
             const t = el('title', {}, p);
             t.textContent = c.name;
         }
         // The live layers sit under the news: what's behind (areas) over the land, what's in front (points) under the marks.
-        for (const id of ['detail', 'live-back', 'refs', 'track', 'live-front', 'signals', 'marks']) el('g', { id }, svg);
+        for (const id of ['detail', 'live-back', 'refs', 'track', 'live-front', 'signals', 'marks']) el('g', { id }, all);
+    }
+
+    // ---------- going round ----------
+    //
+    // The map has no edge east or west: the view's centre is kept on the world itself (x in
+    // 0..width), and where the view runs past either side a copy of the world, made as it's
+    // drawn, shows there (a real copy: an SVG <use> copy isn't reached by the page's styles).
+    // Whatever asks what's in view asks of the view and of it a world to either side.
+
+    /** The same view with its centre on the world (the one the map draws from). */
+    function wrapped(v) {
+        if (v.w >= world.width) return { ...v, x: 0 };
+        const W = world.width;
+        const centre = (((v.x + v.w / 2) % W) + W) % W;
+        return { ...v, x: centre - v.w / 2 };
+    }
+
+    /** Whether a box [x0, y0, x1, y1] is in the view, on the world or a copy of it. */
+    function inView(b, v) {
+        if (!b || !(b[1] < v.y + v.h && b[3] > v.y)) return false;
+        return [0, world.width, -world.width].some((dx) => b[0] + dx < v.x + v.w && b[2] + dx > v.x);
+    }
+
+    /** Copies of the world where the view runs past its edges, made once it's drawn. */
+    function wrap(v) {
+        const svg = $('map');
+        svg.querySelectorAll(':scope > g.wrap').forEach((g) => g.remove());
+        for (const dx of [-world.width, world.width]) {
+            if (!(dx < 0 ? v.x < 0 : v.x + v.w > world.width)) continue;
+            const copy = $('world').cloneNode(true);
+            copy.removeAttribute('id');
+            copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+            copy.setAttribute('class', 'wrap');
+            copy.setAttribute('transform', `translate(${dx} 0)`);
+            copy.setAttribute('aria-hidden', 'true');
+            svg.appendChild(copy);
+        }
+    }
+
+    /** A click on a copy of the world, sent to what's under it on the world itself. */
+    function clickThrough(e) {
+        let [x, y] = toMap(e.clientX, e.clientY);
+        x = ((x % world.width) + world.width) % world.width;
+        const point = $('map').createSVGPoint();             // an SVGPoint: Brave takes no DOMPoint here
+        point.x = x;
+        point.y = y;
+        const hit = [...document.querySelectorAll('#marks .news-mark .hit, #signals .signal-mark .hit')]
+            .find((c) => Math.hypot(x - c.cx.baseVal.value, y - c.cy.baseVal.value) <= c.r.baseVal.value)
+            || [...document.querySelectorAll('#land .land')].find((p) => p.isPointInFill?.(point));
+        hit?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     }
 
     // The map is Patterson's cylindrical projection (rust/src/geo/projection.rs): x is the longitude,
@@ -162,8 +219,8 @@
         const { aspect } = screen();
         const w = Math.min(Math.max(v.w, MIN_W), world.width);
         const h = w * aspect;
-        // Zoomed out past the world's width or height, it sits in the middle of the panel.
-        const x = w >= world.width ? 0 : Math.min(Math.max(v.x, -w * 0.25), world.width - w * 0.75);
+        // Zoomed out past the world's height, it sits in the middle of the panel.
+        const x = wrapped({ ...v, w }).x;   // east and west it goes round
         const y = h >= world.height ? (world.height - h) / 2 : Math.min(Math.max(v.y, -h * 0.25), world.height - h * 0.75);
         return { x, y, w, h };
     }
@@ -189,7 +246,9 @@
         requestAnimationFrame(() => {
             moving = false;
             if (!drawn) return render();
-            const v = current();
+            // the view's copy nearest what's drawn: across the date line it jumps a world
+            let v = current();
+            if (v.w < world.width) v = { ...v, x: v.x + world.width * Math.round((drawn.x - v.x) / world.width) };
             const { width, height } = screen().r;
             const k = drawn.w / v.w;
             $('map').style.transform = `translate(${((drawn.x - v.x) / v.w) * width}px, ${((drawn.y - v.y) / v.h) * height}px) scale(${k})`;
@@ -205,7 +264,9 @@
             return animate ? render() : move();
         }
         const from = current();
-        const end = to || autoView();
+        let end = to || autoView();
+        // the short way round: the copy of the place nearest where the map is
+        if (end.w < world.width) end = { ...end, x: end.x + world.width * Math.round((from.x - end.x) / world.width) };
         const t0 = performance.now();
         const step = (t) => {
             if (mine !== tween) return;
@@ -258,12 +319,10 @@
             drawLegend();
             drawTrack(upp, taken);
             drawRefs(v, upp, close, taken);
+            wrap(v);                                              // last: the copies copy all of it
         });
     }
 
-    function inView(b, v) {
-        return b && b[0] < v.x + v.w && b[2] > v.x && b[1] < v.y + v.h && b[3] > v.y;
-    }
 
     async function loadDetail(iso) {
         if (details.has(iso) || loading.has(iso)) return details.get(iso);
@@ -326,7 +385,7 @@
         const minPop = v.w < 15 ? 100000 : v.w < 60 ? 500000 : v.w < 120 ? 1000000 : 3000000;
         const hot = new Set(data ? countries().map((c) => c.iso) : []);
         const named = new Set([...document.querySelectorAll('#marks .tag')].map((t) => t.textContent.toLowerCase()));
-        const within = (x, y) => x > v.x && x < v.x + v.w && y > v.y && y < v.y + v.h;
+        const within = (x, y) => inView([x, y, x, y], v);
         // Places the news or the week's track already name.
         const onMap = new Set([...document.querySelectorAll('#marks .tag, #track .track-label')].map((t) => t.textContent));
         for (const [iso, d] of details) {
@@ -616,7 +675,9 @@
         // Tapping a country (not a pin) shows its card and its stories, and goes to
         // it unless the map is already close.
         svg.addEventListener('click', (e) => {
-            if (dragged || e.target.closest('.news-mark')) return;
+            if (dragged) return;
+            if (e.target.closest('g.wrap')) return clickThrough(e);
+            if (e.target.closest('.news-mark')) return;
             const land = e.target.closest('[data-iso]');
             const c = land && world.countries.find((x) => x.iso === land.dataset.iso);
             if (!c) return;
@@ -823,7 +884,8 @@
     const NOTABLE = new Set(['surveillance', 'tanker', 'bomber']);
     const ROLE = { surveillance: 'surveillance', tanker: 'tanker', bomber: 'bomber', transport: 'transport', fighter: 'fighter', helicopter: 'helicopter', other: 'military' };
     // A plane, nose up, about two units across: scaled to a few pixels and turned to its heading.
-    const PLANE = 'M0,-1L0.18,-0.36L0.96,0.16L0.96,0.3L0.18,0.1L0.12,0.64L0.38,0.84L0.38,0.98L0,0.88L-0.38,0.98L-0.38,0.84L-0.12,0.64L-0.18,0.1L-0.96,0.3L-0.96,0.16L-0.18,-0.36Z';
+    // An aircraft: a chevron, nose up, about two units across, turned to its heading.
+    const PLANE = 'M0,-1L0.72,0.8L0,0.38L-0.72,0.8Z';
     let live = null, liveText = '', jamPaths = null, jamDay = null, jamHigh = 0;
 
     async function loadLive() {
@@ -914,7 +976,11 @@
         if (!back) return;
         back.innerHTML = '';
         front.innerHTML = '';
-        if (!live) return;
+        if (!live || narrow.matches) return;
+        // the hatching's lines a few pixels apart and a pixel wide, at any zoom
+        const hatch = $('hatch');
+        for (const a of ['width', 'height']) hatch.setAttribute(a, 4 * upp);
+        hatch.querySelector('line').setAttribute('y2', 4 * upp);
         const now = Date.now();
         const tag = (layer, x, y, text, cls) => {
             const t = el('text', { x, y, class: cls, 'text-anchor': 'middle' }, layer);
@@ -933,7 +999,7 @@
                 const g = el('g', {}, back);
                 el('path', { d: land.getAttribute('d'), class: 'outage' }, g);
                 el('title', {}, g).textContent = `${o.name}: internet ${Math.round(o.drop * 100)}% below normal since ${clockIn('').format(new Date(o.since))}`;
-                tag(back, (b[0] + b[2]) / 2, b[3] + 12 * upp, `NET −${Math.round(o.drop * 100)}%`, 'outage-tag');
+                tag(back, (b[0] + b[2]) / 2, b[3] + 12 * upp, `OFFLINE −${Math.round(o.drop * 100)}%`, 'outage-tag');
             }
         }
         if (layersOn.sirens) {
@@ -949,8 +1015,8 @@
             for (const x of recent) {
                 const age = now - new Date(x.at);
                 const g = el('g', { opacity: Math.max(0.3, 1 - age / SIREN_MS).toFixed(2) }, front);
-                el('circle', { cx: x.xy[0], cy: x.xy[1], r: 2.4 * upp, class: 'siren' }, g);
-                if (age < RING_MS) el('circle', { cx: x.xy[0], cy: x.xy[1], r: 14 * upp, class: 'siren-ring' }, g);
+                el('circle', { cx: x.xy[0], cy: x.xy[1], r: 3 * upp, class: 'siren' }, g);
+                if (age < RING_MS) el('circle', { cx: x.xy[0], cy: x.xy[1], r: 7 * upp, class: 'siren-ring' }, g);
                 el('title', {}, g).textContent = `${x.name}: ${x.kind}, ${ago(x.at)} ago`;
             }
             if (recent.length) {
@@ -962,7 +1028,7 @@
             const close = v.w < 200;
             for (const pl of live.aircraft) {
                 const notable = NOTABLE.has(pl.role);
-                const k = (notable ? 6 : 4.5) * (narrow.matches ? 0.6 : 1) * upp;   // smaller on a phone's small map
+                const k = (notable ? 5 : 3.8) * upp;
                 const g = el('g', {}, front);
                 el('path', { d: PLANE, class: `plane${notable ? ' notable' : ''}`,
                     transform: `translate(${pl.xy[0]} ${pl.xy[1]}) rotate(${pl.heading || 0}) scale(${k})` }, g);
@@ -978,7 +1044,9 @@
         }
     }
 
+    /** The live layers are for a desktop's map: a phone's is too small, so none are shown or read there. */
     function startLive() {
+        if (narrow.matches) return;
         $('layers').addEventListener('click', (e) => {
             const b = e.target.closest('.layer');
             if (b) toggleLayer(b.dataset.layer);
