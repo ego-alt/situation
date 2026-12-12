@@ -456,6 +456,7 @@ pub fn serve(port: u16) -> Result<()> {
         App { templates, db: db_path, started: Instant::now(), versions: Mutex::new(HashMap::new()), news: Mutex::new(None) }
     });
     db::open(&app.db)?; // the schema, for a new database
+    std::thread::spawn(crate::geo::warm); // in the background: the server answers meanwhile
     if std::env::var("FETCH_LOOP").map_or(true, |v| v == "1") {
         crate::job::start(app.db.clone());
     }

@@ -12,7 +12,7 @@
     const TYPE = { area: [9, 7.5, 0.84], city: [10.5, 9, 0.56], ref: [9, 7.5, 0.55] };
     const DOT_PX = 3;                  // close up, a city in the news: its dot's radius on screen
     /** A kind of map type's size on screen: bigger on a big map (a monitor, read from across the room), up to half again. */
-    const typeSize = (kind) => TYPE[kind][narrow.matches ? 1 : 0] * Math.min(1.5, Math.max(1, ($('map')?.getBoundingClientRect().width || 0) / 1000));
+    const typeSize = (kind) => TYPE[kind][narrow.matches ? 1 : 0] * Math.min(1.5, Math.max(1, (world ? screen().r.width : 0) / 1000));
 
     let world = null;
     let data = null;
@@ -103,11 +103,19 @@
         return boxes.get(iso);
     }
 
-    /** Screen pixels to map units, and the shape of the map on screen. */
+    /** The map's size on screen, and its shape. Kept from the resize observer, not measured
+     * each time: measuring while the map is being redrawn makes the browser lay the page out
+     * again, which was most of what drawing a frame cost. */
+    let mapSize = null;
     function screen() {
-        const r = $('map').getBoundingClientRect();
-        return { r, aspect: r.width ? r.height / r.width : world.height / world.width };
+        if (!mapSize) {
+            const r = $('map').getBoundingClientRect();
+            mapSize = { width: r.width, height: r.height };
+        }
+        return { r: mapSize, aspect: mapSize.width ? mapSize.height / mapSize.width : world.height / world.width };
     }
+    /** Where the map is on screen now (it scrolls on a phone), for pointer positions. */
+    const mapBox = () => $('map').getBoundingClientRect();
 
     /** The map filling its panel: the world cropped to the panel's shape (no empty
      * bands), over the stretch of it with the most news (a FLASH country counts
@@ -195,7 +203,7 @@
 
     function toMap(clientX, clientY) {
         const v = current();
-        const { r } = screen();
+        const r = mapBox();
         return [v.x + ((clientX - r.left) / r.width) * v.w, v.y + ((clientY - r.top) / r.height) * v.h];
     }
 
@@ -212,9 +220,10 @@
             const theatre = document.querySelector('.theatre');
             theatre.classList.toggle('zoomed', !!view);
             theatre.classList.toggle('close', close);
+            const over = overlays(upp);                           // measured before the map changes
             drawDetail(v, close);
             // The news first, then the week's places, then cities for orientation: each gives way to the last.
-            const taken = drawMarks(upp, close);
+            const taken = drawMarks(upp, close, over);
             drawSignals(upp, taken);
             drawLegend();
             drawTrack(upp, taken);
@@ -269,6 +278,10 @@
                 detailGroup(c.iso);
             }
         }
+        const key = [...shown].sort().join();
+        if (key === drawDetail.shown && layer.childElementCount === drawDetail.groups) return;
+        drawDetail.shown = key;
+        drawDetail.groups = layer.childElementCount;
         layer.querySelectorAll(':scope > g').forEach((g) => { g.style.display = shown.has(g.dataset.iso) ? '' : 'none'; });
         document.querySelectorAll('#land .land').forEach((p) => p.classList.toggle('covered', shown.has(p.dataset.iso)));
     }
@@ -408,18 +421,27 @@
 
     /** Today's stories on the map; returns the room their dots and labels take.
      * Close up, a region in the news is tinted as an area and a city is a dot. */
-    function drawMarks(upp, close) {
+    // The outlines tinted or picked last time: only these are cleared before tinting again
+    // (clearing every country and region took longer than the rest of a frame).
+    const lit = new Set();
+    function light(p, ...classes) {
+        p.classList.add(...classes);
+        lit.add(p);
+    }
+
+    function drawMarks(upp, close, over = []) {
         const layer = $('marks');
         if (!layer || !data) return [];
         layer.innerHTML = '';
-        document.querySelectorAll('.land, .region').forEach((p) => p.classList.remove('hot-flash', 'hot-priority', 'selected'));
+        for (const p of lit) p.classList.remove('hot-flash', 'hot-priority', 'selected');
+        lit.clear();
         for (const c of countries()) {
-            document.querySelectorAll(`.land[data-iso="${c.iso}"]`).forEach((p) => p.classList.add(`hot-${c.kind}`));
+            document.querySelectorAll(`.land[data-iso="${c.iso}"]`).forEach((p) => light(p, `hot-${c.kind}`));
         }
         // The country picked on the map, in the news or not, is lit (and drawn last, so its whole edge shows).
         if (filter?.country) {
             document.querySelectorAll(`.land[data-iso="${filter.country}"]`).forEach((p) => {
-                p.classList.add('selected');
+                light(p, 'selected');
                 p.parentNode.appendChild(p);
             });
         }
@@ -429,7 +451,7 @@
         const dotted = (m) => close && !!m.where && !areaFor(m);
         const style = (m) => (dotted(m) ? 'city' : 'area');
         const dot = DOT_PX * upp;
-        const taken = [...overlays(upp), ...marks.filter(dotted).map((m) => [m.x - dot, m.y - dot, 2 * dot, 2 * dot])];
+        const taken = [...over, ...marks.filter(dotted).map((m) => [m.x - dot, m.y - dot, 2 * dot, 2 * dot])];
         const spots = marks.map((m) => labelSpot(m.x, m.y, m.label, taken, upp, dotted(m) ? DOT_PX + 4 : 0, !dotted(m), style(m)));
         for (const [i, m] of [...marks.entries()].reverse()) {     // biggest drawn last, on top
             const ids = m.stories.map((s) => s.id);
@@ -437,11 +459,11 @@
             const selected = picked || ids.includes(openId) ? ' selected' : '';
             const area = close ? areaFor(m) : null;
             if (area) {
-                area.path.classList.add(`hot-${m.kind}`, ...(selected ? ['selected'] : []));
+                light(area.path, `hot-${m.kind}`, ...(selected ? ['selected'] : []));
                 area.path.parentNode.appendChild(area.path);   // drawn last: its neighbours' borders don't cover half its edge
             }
             // picked or opened: the country itself is outlined
-            if (selected && !close) (m.isos || [m.iso]).forEach((iso) => document.querySelectorAll(`.land[data-iso="${iso}"]`).forEach((p) => p.classList.add('selected')));
+            if (selected && !close) (m.isos || [m.iso]).forEach((iso) => document.querySelectorAll(`.land[data-iso="${iso}"]`).forEach((p) => light(p, 'selected')));
             const g = el('g', {
                 class: `news-mark ${m.kind}${selected}`, 'data-iso': m.iso, tabindex: 0, role: 'button',
                 'aria-label': `${m.place}: ${m.stories.length} ${m.stories.length > 1 ? 'stories' : 'story'}`,
@@ -595,8 +617,9 @@
                 following = null;
                 const d0 = Math.hypot(a0[0] - b0[0], a0[1] - b0[1]) || 1;
                 const factor = Math.hypot(a[0] - b[0], a[1] - b[1]) / d0;
-                const mid0 = [(a0[0] + b0[0]) / 2 - r.left, (a0[1] + b0[1]) / 2 - r.top];
-                const mid = [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top];
+                const box = mapBox();
+                const mid0 = [(a0[0] + b0[0]) / 2 - box.left, (a0[1] + b0[1]) / 2 - box.top];
+                const mid = [(a[0] + b[0]) / 2 - box.left, (a[1] + b[1]) / 2 - box.top];
                 const w = Math.min(Math.max(v0.w / factor, MIN_W), world.width);
                 const h = w * (v0.h / v0.w);
                 // The map point under the fingers' first midpoint stays under their midpoint now.
@@ -624,22 +647,27 @@
     // ---------- intel panel ----------
 
     /** "2h ago", with the full local date and time on hover. */
+    const FULL = new Intl.DateTimeFormat([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
     function stamp(iso, prefix = '') {
         if (!iso) return '';
-        const when = new Date(iso);
-        const full = when.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+        const full = FULL.format(new Date(iso));
         const rel = ago(iso) === '0m' ? 'just now' : `${ago(iso)} ago`;
         return `<time datetime="${esc(iso)}" title="${esc(prefix ? `${prefix} ${full}` : full)}">${prefix ? `${prefix.toLowerCase()} ` : ''}${rel}</time>`;
     }
 
     /** "14:02 local": when the latest report came, on the clocks where it happens;
      * left out where the clocks read the same as yours. */
+    // A clock's formatter for each time zone ('' for yours), made once: making one is slow, using it isn't.
+    const clocks = new Map();
+    function clockIn(zone) {
+        if (!clocks.has(zone)) clocks.set(zone, new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit', hour12: false, ...(zone ? { timeZone: zone } : {}) }));
+        return clocks.get(zone);
+    }
     function localTime(iso, zone) {
         if (!iso || !zone) return '';
-        const opts = { hour: '2-digit', minute: '2-digit', hour12: false };
         try {
-            const there = new Date(iso).toLocaleTimeString([], { ...opts, timeZone: zone });
-            if (there === new Date(iso).toLocaleTimeString([], opts)) return '';
+            const there = clockIn(zone).format(new Date(iso));
+            if (there === clockIn('').format(new Date(iso))) return '';
             return `<span class="local" title="The latest report, in local time there (${esc(zone.replace(/_/g, ' '))})">${there} local</span>`;
         } catch (_) {
             return '';
@@ -1248,7 +1276,8 @@
             seen.set(zone, c);
         }
         box.innerHTML = [...seen.entries()].map(([zone, c]) => {
-            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zone });
+            let time = '';
+            try { time = clockIn(zone).format(new Date()); } catch (_) { return ''; }
             return `<span class="zone ${c.kind}"><span class="zone-name">${esc(countryName(c.iso, c.place))}</span>${esc(time)}</span>`;
         }).join('');
         box.hidden = seen.size === 0;
@@ -1315,6 +1344,13 @@
             clearTimeout(resizing);
             resizing = setTimeout(render, 150);
         });
+        // The map's size, kept as it changes (the window, the panes, the phone's bars).
+        new ResizeObserver(([entry]) => {
+            const { width, height } = entry.contentRect;
+            if (mapSize && width === mapSize.width && height === mapSize.height) return;
+            mapSize = { width, height };
+            render();
+        }).observe($('map'));
     }
     start();
 })();

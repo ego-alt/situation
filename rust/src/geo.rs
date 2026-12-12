@@ -478,6 +478,15 @@ pub fn from_iso3(iso3: Option<&str>) -> Option<String> {
     TABLE.countries.iter().find(|(_, c)| c.iso3.as_deref() == Some(iso3)).map(|(k, _)| k.clone())
 }
 
+/// Read the tables now, so the first country card or news round after starting doesn't wait on them.
+pub fn warm() {
+    LazyLock::force(&TABLE);
+    LazyLock::force(&GAZETTEER);
+    LazyLock::force(&CAPITAL_NAMES);
+    LazyLock::force(&ZONES);
+    LazyLock::force(&FACTS);
+}
+
 static FACTS: LazyLock<Map<String, Value>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../data/country_facts.json")).unwrap_or_default()
 });
