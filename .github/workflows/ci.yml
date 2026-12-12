@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.11"   # its sum() is the one the parity references and rust/src/py.rs copy
+          python-version: "3.11"
           enable-cache: true
       - name: Install dependencies
         run: uv sync --frozen --all-groups
@@ -61,7 +61,7 @@ jobs:
           echo "f65d0f325faadc1e121c319e2faa41170d3fa07d8c89abd48ca5358d9a223de2  model.safetensors" | sha256sum -c -
           echo "e67e803f624fb4d67dea1c730d06e1067e1b14d830e2c2202569e3ef0f70bb50  tokenizer.json" | sha256sum -c -
       - name: Lint
-        run: cargo clippy --release --locked -- -D warnings
+        run: cargo clippy --release --locked --all-targets -- -D warnings
       - name: Tests
         run: cargo test --release --locked
 

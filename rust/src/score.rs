@@ -32,7 +32,7 @@ pub fn need(outlets: i64, active: Option<usize>) -> i64 {
 }
 
 /// Outlets whose article here is a wire's, word for word.
-fn copies(articles: &[Item]) -> HashSet<String> {
+pub(crate) fn copies(articles: &[Item]) -> HashSet<String> {
     let terms: Vec<(&str, bool, HashSet<String>)> = articles
         .iter()
         .map(|a| (a.outlet(), WIRES.contains(&a.source.as_str()), tokens(&a.title).into_keys().collect()))

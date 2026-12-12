@@ -78,7 +78,7 @@ rust/target/release/situation serve --port 8000     # http://127.0.0.1:8000
 rust/target/release/situation check                 # what's loaded: the embedding model, the learned models
 ```
 
-The server also fetches every 15 minutes on its own (`FETCH_LOOP=0` turns that off), and logs a line for each round (feeds answering, items, stories, seconds) and each issue it publishes. Tests and lint: `cargo test --release` and `cargo clippy --release -- -D warnings` in `rust/`; the parity tests hold the whole pipeline to its recorded outputs on real snapshots from 18–20 October 2026 (`parity/`), and the behaviour tests (`rust/src/behaviour.rs`) say what it does on them.
+The server also fetches every 15 minutes on its own (`FETCH_LOOP=0` turns that off), and logs a line for each round (feeds answering, items, stories, seconds) and each issue it publishes. Tests and lint: `cargo test --release` and `cargo clippy --release --all-targets -- -D warnings` in `rust/`; the parity tests hold the whole pipeline to its recorded outputs on real snapshots from 18–20 October 2026 (`parity/`), and the behaviour tests (`rust/src/behaviour.rs`) say what it does on them.
 
 The engine is Rust only. The Python in `tools/` is what Rust has no business doing: asking Claude to label weeks of news (`label_week.py`, `label_news.py`, `check_news_labels.py`), fitting the news model with scikit-learn (`fit_news.py`), and building the data files (map, gazetteer, poems, passages, holidays). It reads what the app exports (`situation export news|week`) and needs no engine of its own; checking and fitting the other models is `situation train`. Tests and lint: `uv run pytest` and `uvx ruff check .`
 

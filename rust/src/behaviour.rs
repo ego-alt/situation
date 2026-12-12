@@ -122,6 +122,80 @@ fn in_the_news_makes_flash_only_for_a_day() {
     });
 }
 
+/// The French unrest and Italy's Milan riots, as they were fused on 21 Oct 2026: alike in
+/// what happened (riots, curfews, troops), apart in where.
+#[test]
+fn riots_in_two_countries_are_two_stories() {
+    crate::paths::for_tests();
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../parity/snapshots/france_italy_riots.json");
+    let raw: Vec<serde_json::Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let items: Vec<Item> = raw
+        .iter()
+        .enumerate()
+        .map(|(n, a)| {
+            let source = a["source"].as_str().unwrap();
+            Item {
+                id: n as i64,
+                source: source.into(),
+                outlet: by_key(source).unwrap().outlet.into(),
+                title: a["title"].as_str().unwrap().into(),
+                summary: a["summary"].as_str().filter(|s| !s.is_empty()).map(str::to_string),
+                url: format!("https://example.com/{n}"),
+                position: a["position"].as_i64(),
+                published: crate::db::parse_time(a["published"].as_str().unwrap()).unwrap(),
+            }
+        })
+        .collect();
+    let g = groups(&items);
+    let (italy, france): (Vec<&Vec<Item>>, Vec<&Vec<Item>>) = g.iter().partition(|g| g.iter().any(|a| a.title.contains("Milan")));
+    assert!(!italy.is_empty(), "the Milan articles went missing");
+    for g in italy {
+        assert_eq!(locate(g).unwrap().iso, "IT");
+        assert!(!g.iter().any(|a| a.title.starts_with("France") || a.title.starts_with("French")));
+    }
+    for g in france {
+        assert_eq!(locate(g).unwrap().iso, "FR");
+    }
+}
+
+/// Taiwan's police cracking down on election meddling and Iran's authorities cracking down
+/// on dissent, as they were grouped on 6 Nov 2026: alike in two words, nothing else.
+#[test]
+fn one_shared_phrase_is_not_one_event() {
+    let others = ["Floods force thousands from homes in Bangladesh", "Central bank holds rates steady",
+                  "Parliament passes budget after late vote", "Typhoon Champi brushes past Taiwan",
+                  "Wildfire spreads near Athens suburbs", "Train strike halts services in Germany"];
+    let mut items = vec![article("taipeitimes", None, "NPA cracks down on meddling", 1), article("ap", None, "Authorities crack down on dissent", 2)];
+    items.extend(others.iter().zip(["bbc", "nyt", "guardian", "aljazeera", "dw", "npr"]).enumerate().map(|(i, (t, o))| article(o, None, t, 3 + i as i64)));
+    assert!(!cluster(&items).iter().any(|g| g.contains(&0) && g.contains(&1)));
+}
+
+#[test]
+fn a_wires_copy_is_not_a_second_vote() {
+    let title = "China's economy grows 4.5% in third quarter on robust exports";
+    let arts = [article("reuters", None, title, 1), article("cna", None, title, 2), article("bbc", None, "China's growth beats forecasts as exports boom", 3)];
+    assert_eq!(crate::score::copies(&arts), ["cna".to_string()].into());
+    // the bar scales with how many newsrooms are writing
+    assert_eq!((crate::score::need(4, Some(13)), crate::score::need(4, Some(16)), crate::score::need(4, None)), (4, 5, 4));
+}
+
+#[test]
+fn a_headline_names_the_storys_country() {
+    let italy = article("bbc", None, "Italy deploys troops into Milan", 1);
+    let france = article("dw", None, "France extends curfews in Paris", 1);
+    assert_eq!(pick_headline(&[&italy, &france], Some("FR")), "France extends curfews in Paris");
+    assert_eq!(pick_headline(&[&italy, &france], None), "Italy deploys troops into Milan");
+}
+
+/// "Mike Rogers" makes a bare "Rogers" a person, not Rogers, Arkansas; a big city, a region
+/// or a place named in full never becomes a surname.
+#[test]
+fn a_surname_is_not_a_small_town() {
+    let texts = ["Republican Mike Rogers wins the Michigan Senate race", "Real Madrid beat Barcelona",
+                 "Students at the University of Michigan vote", "New York City counts its ballots"];
+    assert_eq!(crate::geo::surnames(texts), ["Rogers".to_string()].into());
+}
+
 #[test]
 fn stories_that_share_names_but_not_events_stay_apart() {
     hand(|| {
@@ -304,4 +378,73 @@ fn the_formats_an_article_shows() {
         found.sort();
         assert_eq!(found, signals, "{title}");
     }
+}
+
+// ---------- local time, country cards, and the news model ----------
+
+#[test]
+fn local_time_where_it_happens() {
+    crate::paths::for_tests();
+    let tz = |iso: &str, at: Option<(f64, f64)>| crate::geo::timezone(Some(iso), at).unwrap();
+    assert_eq!(tz("FR", None), "Europe/Paris");
+    assert_eq!(tz("US", Some((34.05, -118.24))), "America/Los_Angeles");
+    assert_eq!(tz("US", None), "America/New_York"); // the capital's
+    assert_eq!(tz("RU", Some((43.1, 131.9))), "Asia/Vladivostok");
+    assert_eq!(tz("HK", None), "Asia/Hong_Kong");
+}
+
+#[test]
+fn a_country_card() {
+    crate::paths::for_tests();
+    let card = crate::geo::country("FR").unwrap();
+    let field = |k: &str| card[k].as_str().unwrap_or("").to_string();
+    assert_eq!([field("name"), field("capital"), field("leader"), field("zone")], ["France", "Paris", "Macron", "Europe/Paris"]);
+    assert!(crate::geo::country("XX").is_none());
+}
+
+fn news_items() -> Vec<Item> {
+    let mut opinion = article("bbc", None, "Opinion: The protests are a warning", 1);
+    let mut budget = article("bbc", None, "Parliament passes the budget after a late vote", 1);
+    opinion.url = "https://example.com/world/1".into();
+    budget.url = "https://example.com/world/2".into();
+    budget.summary = Some("Lawmakers approved the budget on Tuesday.".into());
+    vec![opinion, budget]
+}
+
+/// A news model that only looks at the headline rule.
+fn headline_model(evidence: Option<Vec<&str>>, threshold: f64) -> HashMap<String, serde_json::Value> {
+    let names = crate::news::evidence_names();
+    let weights: Vec<f64> = names.iter().map(|n| if *n == "headline" { 8.0 } else { 0.0 }).chain(std::iter::repeat_n(0.0, 65)).collect();
+    let model = serde_json::json!({"evidence": evidence.unwrap_or(names), "tokens": ["outlet:bbc"], "mean": vec![0.0; 256],
+                                   "components": vec![vec![0.0; 256]; 64], "weights": weights, "bias": -4.0, "threshold": threshold});
+    HashMap::from([("news".to_string(), model)])
+}
+
+fn kept(items: &[Item]) -> Vec<String> {
+    crate::news::news_only(items).into_iter().map(|a| a.title).collect()
+}
+
+#[test]
+fn without_a_model_the_rules_decide() {
+    let items = news_items();
+    assert_eq!(hand(|| kept(&items)), [items[1].title.clone()]);
+}
+
+#[test]
+fn a_model_saved_for_other_evidence_is_not_used() {
+    let items = news_items();
+    // the rules decide, not a model that would drop everything
+    assert_eq!(learn::using(headline_model(Some(vec!["headline", "url"]), 0.0), || kept(&items)), [items[1].title.clone()]);
+}
+
+#[test]
+fn the_model_drops_what_it_is_sure_isnt_news() {
+    crate::paths::for_tests();
+    if !crate::embed::available() {
+        eprintln!("skipped: needs the embedding model");
+        return;
+    }
+    let items = news_items();
+    assert_eq!(learn::using(headline_model(None, 0.5), || kept(&items)), [items[1].title.clone()]);
+    assert!(learn::using(headline_model(None, 0.0), || kept(&items)).is_empty(), "everything scores above a zero threshold");
 }

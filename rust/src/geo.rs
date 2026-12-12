@@ -126,7 +126,6 @@ pub fn alternates(text: Option<&str>) -> Vec<String> {
 
 #[derive(Deserialize, Clone)]
 pub struct Country {
-    #[allow(dead_code)]
     pub iso: String,
     #[serde(default)]
     pub iso3: Option<String>,
