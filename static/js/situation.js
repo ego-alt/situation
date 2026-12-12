@@ -103,15 +103,16 @@
         return boxes.get(iso);
     }
 
-    /** The map's size on screen, and its shape. Kept from the resize observer, not measured
-     * each time: measuring while the map is being redrawn makes the browser lay the page out
-     * again, which was most of what drawing a frame cost. */
+    /** The map's size on screen, and its shape: measured once at the start of each frame,
+     * before anything changes, and kept for the rest of it. Measuring while the map is being
+     * redrawn makes the browser lay the page out again, which was most of what a frame cost. */
     let mapSize = null;
+    function measure() {
+        const r = $('map').getBoundingClientRect();
+        mapSize = { width: r.width, height: r.height };
+    }
     function screen() {
-        if (!mapSize) {
-            const r = $('map').getBoundingClientRect();
-            mapSize = { width: r.width, height: r.height };
-        }
+        if (!mapSize) measure();
         return { r: mapSize, aspect: mapSize.width ? mapSize.height / mapSize.width : world.height / world.width };
     }
     /** Where the map is on screen now (it scrolls on a phone), for pointer positions. */
@@ -212,6 +213,7 @@
         drawing = true;
         requestAnimationFrame(() => {
             drawing = false;
+            measure();
             const v = current();
             frame = v;
             $('map').setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
@@ -1344,11 +1346,9 @@
             clearTimeout(resizing);
             resizing = setTimeout(render, 150);
         });
-        // The map's size, kept as it changes (the window, the panes, the phone's bars).
+        // The map redrawn whenever its size changes (the window, the panes, the phone's bars).
         new ResizeObserver(([entry]) => {
-            const { width, height } = entry.contentRect;
-            if (mapSize && width === mapSize.width && height === mapSize.height) return;
-            mapSize = { width, height };
+            mapSize = { width: entry.contentRect.width, height: entry.contentRect.height };
             render();
         }).observe($('map'));
     }
