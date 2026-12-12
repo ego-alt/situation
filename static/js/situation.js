@@ -166,15 +166,39 @@
      * redrawn makes the browser lay the page out again, which was most of what a frame cost. */
     let mapSize = null;
     function measure() {
-        const r = $('map').getBoundingClientRect();
-        mapSize = { width: r.width, height: r.height };
+        const panel = $('map').parentElement;   // its layout size: the map itself may be scaled while it moves
+        mapSize = { width: panel.clientWidth, height: panel.clientHeight };
     }
     function screen() {
         if (!mapSize) measure();
         return { r: mapSize, aspect: mapSize.width ? mapSize.height / mapSize.width : world.height / world.width };
     }
-    /** Where the map is on screen now (it scrolls on a phone), for pointer positions. */
-    const mapBox = () => $('map').getBoundingClientRect();
+    /** Where the map's panel is on screen now (it scrolls on a phone), for pointer positions:
+     * the panel's, since the map itself is drawn past its edges and moved while it moves. */
+    function mapBox() {
+        const r = $('map').parentElement.getBoundingClientRect();
+        const { width, height } = screen().r;
+        return { left: r.left, top: r.top, width, height };
+    }
+
+    // On a phone the map is drawn past the panel's edges, half its width each side and a
+    // quarter of its height above and below, so a drag shows map already drawn, not an empty
+    // strip until it's drawn again: a thumb's drag is much of a small map, and a small map is
+    // cheap to draw. Not on a desktop: on a laptop's graphics even 15% more around a big map
+    // made zooming and opening stories stutter (12 Dec 2026). Labels, and close up the regions,
+    // stay inside the panel's view.
+    const over = () => (narrow.matches ? [0.5, 0.25] : [0, 0]);
+    function overscan(v) {
+        const [ox, oy] = over();
+        return { x: v.x - ox * v.w, y: v.y - oy * v.h, w: v.w * (1 + 2 * ox), h: v.h * (1 + 2 * oy) };
+    }
+    /** The map's place over its panel, for the margin it's drawn with; turned about the panel's corner. */
+    function placeMap() {
+        const [ox, oy] = over();
+        const m = $('map').style;
+        [m.left, m.top, m.width, m.height] = [`${-ox * 100}%`, `${-oy * 100}%`, `${(1 + 2 * ox) * 100}%`, `${(1 + 2 * oy) * 100}%`];
+        m.transformOrigin = `${(ox / (1 + 2 * ox)) * 100}% ${(oy / (1 + 2 * oy)) * 100}%`;
+    }
 
     /** The map filling its panel: the world cropped to the panel's shape (no empty
      * bands), over the stretch of it with the most news (a FLASH country counts
@@ -301,9 +325,11 @@
             measure();
             clearTimeout(settling);
             const v = current();
+            placeMap();
+            const all = overscan(v);                              // what's drawn, past the panel's edges
             frame = v;
             drawn = v;
-            $('map').setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+            $('map').setAttribute('viewBox', `${all.x} ${all.y} ${all.w} ${all.h}`);
             $('map').style.transform = '';
             const upp = v.w / (screen().r.width || 1);            // map units per screen pixel
             const close = v.w < DETAIL_W;
@@ -319,7 +345,7 @@
             drawLegend();
             drawTrack(upp, taken);
             drawRefs(v, upp, close, taken);
-            wrap(v);                                              // last: the copies copy all of it
+            wrap(all);                                            // last: the copies copy all of it
         });
     }
 
@@ -630,7 +656,7 @@
 
     /** The map's buttons and legend, in map units: labels keep out from under them. */
     function overlays(upp) {
-        const r = $('map').getBoundingClientRect();
+        const r = mapBox();
         if (!frame || !r.width) return [];
         return [...document.querySelectorAll('.theatre .zoom .btn, .theatre .legend, .theatre .layers')]
             .map((n) => n.getBoundingClientRect())
@@ -1630,10 +1656,10 @@
             resizing = setTimeout(render, 150);
         });
         // The map redrawn whenever its size changes (the window, the panes, the phone's bars).
-        new ResizeObserver(([entry]) => {
-            mapSize = { width: entry.contentRect.width, height: entry.contentRect.height };
+        new ResizeObserver(() => {
+            measure();
             render();
-        }).observe($('map'));
+        }).observe($('map').parentElement);
     }
     start();
 })();
