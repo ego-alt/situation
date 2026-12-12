@@ -1,6 +1,7 @@
-//! The port against the Python app's recorded outputs (parity/reference/): each test
-//! snapshot through the pipeline, with the hand rules and with production's news model,
-//! must give the same articles, stories and page, floats to six places.
+//! The whole pipeline against its recorded outputs (parity/reference/): each snapshot
+//! (parity/snapshots/) through it, with the hand rules and with production's news model,
+//! must give the same articles, stories and page, floats to six places. A deliberate change
+//! to the pipeline writes them again (`situation parity`, rust/src/parity.rs).
 //!
 //! They need the embedding model (models/potion-base-8M, as the Dockerfile fetches it):
 //! without it the tests say so and pass, since the references were made with it.
@@ -72,7 +73,7 @@ fn check(snapshot: &str, models: bool) {
     for part in ["run", "articles", "stories", "page"] {
         diff(&reference[part], &ours[part], part, &mut problems);
     }
-    assert!(problems.is_empty(), "{snapshot} ({kind}) differs from the Python app:\n{}", problems.join("\n"));
+    assert!(problems.is_empty(), "{snapshot} ({kind}) differs from its reference:\n{}", problems.join("\n"));
 }
 
 #[test]
