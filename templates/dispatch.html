@@ -3,13 +3,13 @@
 <head>
     {% include '_head.html' %}
     <title>Situation · Dispatch</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='fonts/chironsung.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/dispatch.css') }}">
+    <link rel="stylesheet" href="{{ asset('fonts/chironsung.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/dispatch.css') }}">
     {# Asked for at once, not once the page is laid out: the seal's and the woodcut's characters. #}
-    <link rel="preload" href="{{ url_for('static', filename='fonts/chironsung-head-600.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{{ url_for('static', filename='fonts/chironsung-head-400.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <script src="{{ url_for('static', filename='js/woodcut.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/dispatch.js') }}" defer></script>
+    <link rel="preload" href="{{ asset('fonts/chironsung-head-600.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ asset('fonts/chironsung-head-400.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <script src="{{ asset('js/woodcut.js') }}" defer></script>
+    <script src="{{ asset('js/dispatch.js') }}" defer></script>
     {% set tab = 'dispatch' %}{% include '_last_tab.html' %}
 </head>
 <body class="dispatch-page">

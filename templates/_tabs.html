@@ -1,4 +1,4 @@
 <nav class="tabs" aria-label="Sections">
-    <a class="tab" href="{{ url_for('index') }}"{% if tab == 'news' %} aria-current="page"{% endif %}>News</a>
-    <a class="tab" href="{{ url_for('dispatch_page') }}"{% if tab == 'dispatch' %} aria-current="page"{% endif %}>Dispatch</a>
+    <a class="tab" href="{{ root ~ '/' }}"{% if tab == 'news' %} aria-current="page"{% endif %}>News</a>
+    <a class="tab" href="{{ root ~ '/dispatch' }}"{% if tab == 'dispatch' %} aria-current="page"{% endif %}>Dispatch</a>
 </nav>

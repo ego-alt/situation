@@ -15,7 +15,7 @@ use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use minijinja::value::{Kwargs, Value as JValue};
+use minijinja::value::Value as JValue;
 use minijinja::{Environment, State as JState};
 use rusqlite::OptionalExtension;
 use serde_json::{Value, json};
@@ -111,25 +111,17 @@ fn templates() -> Result<Environment<'static>> {
     Ok(env)
 }
 
-fn add_url_for(env: &mut Environment<'static>, app: std::sync::Weak<App>) {
-    env.add_function("url_for", move |state: &JState, endpoint: String, kwargs: Kwargs| -> Result<String, minijinja::Error> {
-        let root = state.lookup("request").and_then(|r| r.get_attr("script_root").ok()).map(|v| v.to_string()).unwrap_or_default();
-        let url = match endpoint.as_str() {
-            "static" => {
-                let filename: String = kwargs.get("filename")?;
-                let v = app.upgrade().map(|a| version(&a, &paths::static_dir().join(&filename))).unwrap_or_default();
-                format!("{root}/static/{filename}?v={v}")
-            }
-            "index" => format!("{root}/"),
-            "dispatch_page" => format!("{root}/dispatch"),
-            "label_page" => format!("{root}/label"),
-            other => return Err(minijinja::Error::new(minijinja::ErrorKind::UndefinedError, format!("no endpoint {other}"))),
-        };
-        kwargs.assert_all_used()?;
-        Ok(url)
+/// `asset('css/x.css')` in a template: a static file's address under the app's root, with
+/// its contents' version so it can be cached for good.
+fn add_asset(env: &mut Environment<'static>, app: std::sync::Weak<App>) {
+    env.add_function("asset", move |state: &JState, path: String| -> String {
+        let root = state.lookup("root").map(|v| v.to_string()).unwrap_or_default();
+        let v = app.upgrade().map(|a| version(&a, &paths::static_dir().join(&path))).unwrap_or_default();
+        format!("{root}/static/{path}?v={v}")
     });
 }
 
+/// Where the app is mounted: nginx strips the prefix and says what it was.
 fn script_root(headers: &HeaderMap) -> String {
     headers
         .get("x-forwarded-prefix")
@@ -138,9 +130,6 @@ fn script_root(headers: &HeaderMap) -> String {
         .unwrap_or_default()
 }
 
-fn request_ctx(headers: &HeaderMap, view_args: Value, query: &str) -> JValue {
-    JValue::from(minijinja::value::Serde(json!({"script_root": script_root(headers), "view_args": view_args, "query_string": query})))
-}
 
 
 struct Failure(anyhow::Error);
@@ -192,12 +181,13 @@ async fn index(State(app): State<Shared>, headers: HeaderMap, req: Request) -> A
     let (news, dismissed) = query(&app, move |c| Ok((news(&a, c)?, crate::dismissed::recent(c, &who, db::now_utc())?))).await?;
     let tag = news.etag.to_string();
     let safe = news.body.replace('<', "\\u003c");
-    let asked = req.uri().query().unwrap_or("").to_string();
+    let specific = req.uri().query().is_some_and(|q| !q.is_empty());
     let text = app.templates.get_template("index.html")?.render(minijinja::context! {
         news => JValue::from_safe_string(safe),
         etag => tag,
         dismissed => dismissed,
-        request => request_ctx(&headers, json!({}), &asked),
+        root => script_root(&headers),
+        specific => specific,
     })?;
     Ok(html(text))
 }
@@ -261,14 +251,15 @@ fn issue_with_forecast(c: &rusqlite::Connection, edition: Option<String>, user: 
 
 async fn dispatch_page(State(app): State<Shared>, headers: HeaderMap, edition: Option<Path<String>>, req: Request) -> Answer {
     let edition = edition.map(|Path(e)| e);
-    let view_args = edition.as_ref().map_or(json!({}), |e| json!({"edition": e}));
+    let linked = edition.is_some();
     let who = user(&headers);
     let issue = query(&app, move |c| issue_with_forecast(c, edition, &who)).await?;
-    let asked = req.uri().query().unwrap_or("").to_string();
+    let specific = req.uri().query().is_some_and(|q| !q.is_empty());
     let text = app.templates.get_template("dispatch.html")?.render(minijinja::context! {
         issue => JValue::from(minijinja::value::Serde(&issue)),
         coast => JValue::from_safe_string(COAST.clone()),
-        request => request_ctx(&headers, view_args, &asked),
+        root => script_root(&headers),
+        specific => specific || linked,
     })?;
     Ok(html(text))
 }
@@ -341,10 +332,11 @@ fn label_data(c: &rusqlite::Connection) -> Result<Value> {
 
 async fn label_page(State(app): State<Shared>, headers: HeaderMap, req: Request) -> Answer {
     let label = query(&app, label_data).await?;
-    let asked = req.uri().query().unwrap_or("").to_string();
+    let specific = req.uri().query().is_some_and(|q| !q.is_empty());
     let text = app.templates.get_template("label.html")?.render(minijinja::context! {
         label => JValue::from(minijinja::value::Serde(&label)),
-        request => request_ctx(&headers, json!({}), &asked),
+        root => script_root(&headers),
+        specific => specific,
     })?;
     Ok(html(text))
 }
@@ -460,7 +452,7 @@ pub fn serve(port: u16) -> Result<()> {
     std::fs::create_dir_all(paths::instance())?;
     let app = Arc::new_cyclic(|weak: &std::sync::Weak<App>| {
         let mut templates = templates().expect("templates");
-        add_url_for(&mut templates, weak.clone());
+        add_asset(&mut templates, weak.clone());
         App { templates, db: db_path, started: Instant::now(), versions: Mutex::new(HashMap::new()), news: Mutex::new(None) }
     });
     db::open(&app.db)?; // the schema, for a new database

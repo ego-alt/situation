@@ -3,8 +3,8 @@
 <head>
     {% include '_head.html' %}
     <title>Situation</title>
-    <link rel="preload" href="{{ url_for('static', filename='map/world.json') }}" as="fetch" crossorigin>
-    <script src="{{ url_for('static', filename='js/situation.js') }}" defer></script>
+    <link rel="preload" href="{{ asset('map/world.json') }}" as="fetch" crossorigin>
+    <script src="{{ asset('js/situation.js') }}" defer></script>
     {% set tab = 'news' %}{% include '_last_tab.html' %}
 </head>
 <body>
@@ -18,7 +18,7 @@
 
     <main class="board">
         <section class="theatre" aria-label="World map">
-            <svg id="map" class="map" role="img" aria-label="Where today's stories are" data-world="{{ url_for('static', filename='map/world.json') }}"></svg>
+            <svg id="map" class="map" role="img" aria-label="Where today's stories are" data-world="{{ asset('map/world.json') }}"></svg>
             <div class="zoom" role="group" aria-label="Map zoom">
                 <button type="button" class="btn btn-float tap" data-zoom="in" aria-label="Zoom in">+</button>
                 <button type="button" class="btn btn-float tap" data-zoom="out" aria-label="Zoom out">−</button>
@@ -37,7 +37,7 @@
             <div id="feed" aria-live="polite"><div class="empty">Acquiring…</div></div>
             <p class="credit">Map: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>.
                 Places: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0).
-                · <a href="{{ url_for('label_page') }}">Label stories</a> to tune the ranking.</p>
+                · <a href="{{ root ~ '/label' }}">Label stories</a> to tune the ranking.</p>
         </aside>
     </main>
 
