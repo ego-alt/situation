@@ -50,7 +50,7 @@ fn names() -> Vec<String> {
     out
 }
 
-fn taken_at(name: &str) -> Option<Time> {
+pub(crate) fn taken_at(name: &str) -> Option<Time> {
     NaiveDateTime::parse_from_str(name, "%Y-%m-%dT%H%M").ok().map(|n| n.and_utc())
 }
 
@@ -73,9 +73,14 @@ fn save_snapshot(conn: &Connection, now: Time) -> Result<String> {
 
 /// The newest snapshot, or a new one if that is over SNAPSHOT_EVERY old.
 fn current_snapshot(conn: &Connection, now: Time) -> Result<String> {
+    snapshot_within(conn, now, snapshot_every())
+}
+
+/// The newest snapshot if it's younger than `age`, else a new one.
+pub fn snapshot_within(conn: &Connection, now: Time, age: Duration) -> Result<String> {
     if let Some(last) = names().pop()
         && let Some(at) = taken_at(&last)
-        && now - at < snapshot_every()
+        && now - at < age
     {
         return Ok(last);
     }
@@ -285,12 +290,18 @@ pub fn counts(conn: &Connection, now: Time) -> Result<Value> {
 }
 
 /// Drop snapshots over 30 days old that nothing was judged on.
+/// Snapshots go after 30 days, or 90 when a swipe was made on one; one your answers on
+/// /label were asked about is kept.
 pub fn prune_snapshots(conn: &Connection, now: Time) -> Result<()> {
-    let mut stmt = conn.prepare("SELECT DISTINCT labels.snapshot FROM labels")?;
-    let judged: HashSet<String> = stmt.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
-    let cutoff = now - Duration::days(30);
+    let referenced = |sql: &str| -> Result<HashSet<String>> {
+        let mut stmt = conn.prepare(sql)?;
+        Ok(stmt.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
+    };
+    let judged = referenced("SELECT DISTINCT labels.snapshot FROM labels")?;
+    let swiped = referenced("SELECT DISTINCT dismissed.snapshot FROM dismissed WHERE dismissed.snapshot IS NOT NULL")?;
     for name in names() {
-        if !judged.contains(&name) && NAME.is_match(&name) && taken_at(&name).is_some_and(|at| at < cutoff) {
+        let keep = if swiped.contains(&name) { Duration::days(90) } else { Duration::days(30) };
+        if !judged.contains(&name) && NAME.is_match(&name) && taken_at(&name).is_some_and(|at| at < now - keep) {
             std::fs::remove_file(snapshots_dir().join(format!("{name}.json.gz"))).ok();
         }
     }

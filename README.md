@@ -84,7 +84,7 @@ The engine is Rust only. The Python in `tools/` is what Rust has no business doi
 
 ### Measuring it
 
-`/label` (linked at the foot of the page) asks what only you can answer: which of two stories matters more, and whether you'd want a story on your page at all.
+`/label` (linked at the foot of the page) asks what only you can answer: which of two stories matters more, and whether you'd want a story on your page at all. Swiping a headline away on News counts too: each swipe keeps the snapshot it was made on, and `situation train` reads it as every story you kept on that page beating the one you swiped.
 
 Which news articles report one event is labelled by Claude, a week at a time, into the ground truth for grouping (one file per week in `instance/groundtruth/`, `tools/groundtruth.py`):
 

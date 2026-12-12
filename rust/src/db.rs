@@ -73,7 +73,8 @@ CREATE TABLE IF NOT EXISTS guesses (
 CREATE TABLE IF NOT EXISTS pages (id INTEGER NOT NULL, made DATETIME NOT NULL, body TEXT NOT NULL, PRIMARY KEY (id));
 CREATE TABLE IF NOT EXISTS issues (edition VARCHAR NOT NULL, out DATETIME NOT NULL, sections JSON NOT NULL, PRIMARY KEY (edition));
 CREATE TABLE IF NOT EXISTS dismissed (
-	user VARCHAR NOT NULL, story_id INTEGER NOT NULL, at DATETIME NOT NULL, story JSON NOT NULL, PRIMARY KEY (user, story_id));
+	user VARCHAR NOT NULL, story_id INTEGER NOT NULL, at DATETIME NOT NULL, story JSON NOT NULL,
+	snapshot VARCHAR, urls JSON, PRIMARY KEY (user, story_id));
 CREATE TABLE IF NOT EXISTS shown (
 	section VARCHAR NOT NULL, "key" VARCHAR NOT NULL, edition VARCHAR NOT NULL, PRIMARY KEY (section, "key"));
 "#;
@@ -87,8 +88,17 @@ pub fn open(path: &std::path::Path) -> Result<Connection> {
     // The nightly backup reads it through SQLite's backup API, which takes the log in.
     conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.execute_batch(SCHEMA)?;
+    for (table, column, kind) in ADDED {
+        let has: bool = conn.query_row(&format!("SELECT count(*) FROM pragma_table_info('{table}') WHERE name = ?"), [column], |r| r.get::<_, i64>(0))? > 0;
+        if !has {
+            conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {column} {kind}"))?;
+        }
+    }
     Ok(conn)
 }
+
+/// Columns added to a table after databases with it were made: added to those on opening.
+const ADDED: [(&str, &str, &str); 2] = [("dismissed", "snapshot", "VARCHAR"), ("dismissed", "urls", "JSON")];
 
 /// A connection to a database whose schema is already there.
 pub fn connect(path: &std::path::Path) -> Result<Connection> {

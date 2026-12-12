@@ -1,10 +1,11 @@
 //! The small learned models, checked and fitted on a copy of the database, on the Mac:
 //!
 //!   situation train evaluate <db> [--holdout DAYS] [--hand]
-//!       the ranking and the bar against your answers on /label, on the older answers,
-//!       the newest DAYS (2) held out, and all; --hand: the hand rules, ignoring saved models
+//!       the ranking and the bar against your answers on /label and your swipes on News, on
+//!       the older ones, the newest DAYS (2) held out, and all; --hand: the hand rules, ignoring
+//!       saved models. A swipe says each story you kept on that page beats the one you swiped.
 //!   situation train fit <db> [--only rank,place] [--save]
-//!       fit rank on your rankings and place on the ground truth's events, say how each does
+//!       fit rank on your rankings and swipes and place on the ground truth's events, say how each does
 //!       on held-out data against the hand rules, and with --save write instance/models
 //!   situation train dropped <db> [--hours 24]
 //!       what the news model leaves out, surest first, to skim for mistakes
@@ -62,13 +63,51 @@ fn taken(label: &Label) -> NaiveDateTime {
     NaiveDateTime::parse_from_str(&label.snapshot, "%Y-%m-%dT%H%M").unwrap_or_default()
 }
 
+/// Your answers on /label, then your swipes, each as the rankings it makes.
 fn read_labels(conn: &Connection) -> Result<Vec<Label>> {
     let mut stmt = conn.prepare("SELECT kind, snapshot, a, b, answer FROM labels WHERE source = 'you' ORDER BY id")?;
     let json = |s: String| serde_json::from_str(&s).unwrap_or(Value::Null);
     let rows = stmt.query_map([], |r| {
         Ok(Label { kind: r.get(0)?, snapshot: r.get(1)?, a: json(r.get(2)?), b: json(r.get(3)?), answer: r.get(4)? })
     })?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    let mut labels: Vec<Label> = rows.collect::<rusqlite::Result<_>>()?;
+    labels.extend(swipes(conn)?);
+    Ok(labels)
+}
+
+/// Each swipe as rankings, assessed with the hand rules: every story on that page that its
+/// reader didn't swipe beats the one they did. A page is the snapshot's best MAX_SHOWN at
+/// Headline or above, as the app shows them.
+fn swipes(conn: &Connection) -> Result<Vec<Label>> {
+    // a copy from before swipes kept their snapshot has none to give
+    let kept: i64 = conn.query_row("SELECT count(*) FROM pragma_table_info('dismissed') WHERE name = 'snapshot'", [], |r| r.get(0))?;
+    if kept == 0 {
+        return Ok(vec![]);
+    }
+    let mut stmt = conn.prepare("SELECT user, snapshot, urls FROM dismissed WHERE snapshot IS NOT NULL AND urls IS NOT NULL ORDER BY snapshot")?;
+    let rows: Vec<(String, String, Value)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, serde_json::from_str(&r.get::<_, String>(2)?).unwrap_or(Value::Null))))?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut out = vec![];
+    let mut names: Vec<&str> = rows.iter().map(|r| r.1.as_str()).collect();
+    names.dedup();
+    for name in names {
+        let Ok(snapshot) = load_snapshot(name) else { continue };
+        let mut page: Vec<(Vec<Item>, crate::score::Assessment)> =
+            learn::using(HashMap::new(), || assessed(&snapshot)).into_iter().filter(|(_, a)| a.tier != BACKGROUND).collect();
+        page.sort_by(|a, b| b.1.score.partial_cmp(&a.1.score).unwrap_or(std::cmp::Ordering::Equal));
+        page.truncate(crate::pipeline::MAX_SHOWN);
+        let here: Vec<&(String, String, Value)> = rows.iter().filter(|r| r.1 == name).collect();
+        for (user, _, urls) in &here {
+            let Some(gone) = home(urls, &page) else { continue };
+            let theirs: Vec<usize> = here.iter().filter(|r| &r.0 == user).filter_map(|r| home(&r.2, &page)).collect();
+            for (_, (kept, _)) in page.iter().enumerate().filter(|(k, _)| !theirs.contains(k)) {
+                let urls = |g: &[Item]| json!({ "urls": g.iter().map(|a| a.url.clone()).collect::<Vec<_>>() });
+                out.push(Label { kind: "rank".into(), snapshot: name.to_string(), a: urls(kept), b: urls(&page[gone].0), answer: "a".into() });
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// (older, held out): the answers on the newest `days` days of snapshots are held out.
@@ -95,10 +134,12 @@ fn by_snapshot<'a>(labels: &[&'a Label]) -> Vec<(Stories, Vec<&'a Label>)> {
         .collect()
 }
 
-/// The story holding most of a judged story's articles (on a tie, the one met first).
+/// The story holding most of a judged story's articles (on a tie, the one met first):
+/// `judged` is the story ({"urls": [...]}) or its urls.
 fn home(judged: &Value, stories: &[(Vec<Item>, crate::score::Assessment)]) -> Option<usize> {
+    let urls = judged.get("urls").unwrap_or(judged);
     let mut votes: indexmap::IndexMap<usize, usize> = indexmap::IndexMap::new();
-    for url in judged["urls"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+    for url in urls.as_array().into_iter().flatten().filter_map(Value::as_str) {
         if let Some(n) = stories.iter().position(|(g, _)| g.iter().any(|a| a.url == url)) {
             *votes.entry(n).or_default() += 1;
         }

@@ -45,5 +45,7 @@ pub fn embed() -> &'static Path {
 #[cfg(test)]
 pub fn for_tests() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("the repo").to_path_buf();
-    init(root, std::env::temp_dir().join("situation-tests"), None);
+    let instance = std::env::temp_dir().join(format!("situation-tests-{}", std::process::id()));
+    std::fs::create_dir_all(instance.join("snapshots")).expect("a scratch instance folder");
+    init(root, instance, None);
 }
