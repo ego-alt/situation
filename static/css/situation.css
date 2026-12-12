@@ -118,6 +118,28 @@ body {
 .dot.flash { background: var(--color-land-flash); box-shadow: inset 0 0 0 1px var(--color-land-flash-edge); }
 .dot.priority { background: var(--color-land-priority); box-shadow: inset 0 0 0 1px var(--color-land-priority-edge); }
 .dot.signal { width: 8px; border-radius: 50%; background: none; box-shadow: inset 0 0 0 1px var(--color-signal); }
+/* The sky now: a grid, night in steps, the sun overhead. */
+.map .graticule { fill: none; stroke: var(--color-graticule); stroke-width: 1; pointer-events: none; }
+.map .night { fill: var(--color-night); stroke: none; pointer-events: none; }
+.map .sun { fill: var(--color-sun); stroke: none; pointer-events: none; }
+.map .sun-glow { fill: var(--color-sun); opacity: 0.08; stroke: none; pointer-events: none; }
+/* A place with an article in the last hour pings. */
+.map .ping { fill: none; stroke-width: 1.2; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: ping 2.8s ease-out infinite; }
+.map .news-mark.flash .ping { stroke: var(--color-flash); }
+.map .news-mark.priority .ping { stroke: var(--color-priority); }
+@keyframes ping { from { transform: scale(0.15); opacity: 0.9; } to { transform: scale(1); opacity: 0; } }
+/* The local time where the news is, along the foot of the map. */
+.zones {
+    position: absolute; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1) var(--space-4);
+    max-width: calc(100% - 340px); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--color-bg-overlay);
+    font: var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; color: var(--color-text-primary); letter-spacing: var(--tracking-label); pointer-events: none;
+}
+.zones[hidden] { display: none; }
+.zone { white-space: nowrap; }
+.zone-name { text-transform: uppercase; color: var(--color-text-muted); margin-right: var(--space-2); }
+.zone.flash .zone-name { color: var(--color-flash); }
+.zone.priority .zone-name { color: var(--color-priority); }
+.zone.dark { color: var(--color-text-muted); }
 .scanline {
     position: absolute; inset: 0; pointer-events: none; opacity: 0.35;
     background: repeating-linear-gradient(to bottom, transparent 0 3px, var(--color-scanline) 3px 4px);
@@ -270,7 +292,7 @@ body {
     /* The map stays on screen while the list scrolls under it (the bar scrolls away); never more than half a screen. */
     .board { --map-h: min(max(62vw, 230px), 50vh); --map-top: env(safe-area-inset-top, 0px); }
     .theatre { position: sticky; top: var(--map-top); z-index: 4; height: var(--map-h); border-right: 0; border-bottom: 1px solid var(--color-border-soft); }
-    .legend, .scanline { display: none; }   /* the map, nothing over it */
+    .legend, .scanline, .zones { display: none; }   /* the map, nothing over it */
     /* Pinch and double-tap zoom: only the way back out is a button, once zoomed in. */
     .zoom { top: auto; bottom: 8px; right: 8px; flex-direction: row; }
     .zoom [data-zoom="in"], .zoom [data-zoom="out"] { display: none; }
@@ -282,4 +304,5 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
     #feed.swap { animation: none; }
+    .map .ping { animation: none; opacity: 0.5; }
 }

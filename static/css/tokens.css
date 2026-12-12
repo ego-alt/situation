@@ -80,6 +80,9 @@
     --color-land-picked: #3d444c;        /* a country picked on the map, not in the news */
     --color-land-picked-edge: #8a95a1;
     --color-scanline: rgba(255, 255, 255, 0.012);
+    --color-graticule: rgba(255, 255, 255, 0.045);
+    --color-night: rgba(0, 0, 0, 0.11);   /* one step of night; six stack where the sun's well down */
+    --color-sun: #ffd98a;
 
     color-scheme: dark;
 }

@@ -4,12 +4,15 @@
     const NS = 'http://www.w3.org/2000/svg';
 
     const STALE_MS = 30 * 60 * 1000;   // older news than this gets a notice
+    const FRESH_MS = 60 * 60 * 1000;   // a place whose story had an article this recently pings on the map
     const HIT_PX = 22;                 // a mark's tap radius on screen (44px across: a fingertip)
     const CLUSTER_PX = 26;             // at world scale, marks closer than this on screen are one
     // Map type, [desktop px, phone px, average letter width in ems]: areas in widely spaced
     // capitals, cities in the news in plain type, reference cities smaller and grey.
     const TYPE = { area: [9, 7.5, 0.84], city: [10.5, 9, 0.56], ref: [9, 7.5, 0.55] };
     const DOT_PX = 3;                  // close up, a city in the news: its dot's radius on screen
+    /** A kind of map type's size on screen: bigger on a big map (a monitor, read from across the room), up to half again. */
+    const typeSize = (kind) => TYPE[kind][narrow.matches ? 1 : 0] * Math.min(1.5, Math.max(1, ($('map')?.getBoundingClientRect().width || 0) / 1000));
 
     let world = null;
     let data = null;
@@ -65,13 +68,92 @@
         svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
         svg.innerHTML = '';
         el('path', { d: world.outline, class: 'sphere' }, svg);
+        el('path', { d: graticule(), class: 'graticule' }, svg);
         const land = el('g', { id: 'land' }, svg);
         for (const c of world.countries) {
             const p = el('path', { d: c.d, class: 'land', 'data-iso': c.iso }, land);
             const t = el('title', {}, p);
             t.textContent = c.name;
         }
-        for (const id of ['detail', 'refs', 'track', 'signals', 'marks']) el('g', { id }, svg);
+        for (const id of ['detail', 'sky', 'refs', 'track', 'signals', 'marks']) el('g', { id }, svg);
+    }
+
+    // ---------- the sky: night and day, as it is now ----------
+    //
+    // The map is Patterson's cylindrical projection (rust/src/projection.rs): x is the longitude,
+    // y a polynomial in the latitude, cut at 84°N and 60°S. Night is shaded where the sun is
+    // down, darker in steps of 3° through twilight to full night, and the point the sun is
+    // overhead is marked. Redrawn each minute, it moves across the map through the day.
+
+    const TOP_LAT = 84, BOTTOM_LAT = -60;
+    const RAD = Math.PI / 180;
+    const pattersonY = (phi) => 1.0148 * phi + 0.23185 * phi ** 5 - 0.14499 * phi ** 7 + 0.02406 * phi ** 9;
+    const projX = (lon) => ((lon + 180) / 360) * world.width;
+    const projY = (lat) => (pattersonY(TOP_LAT * RAD) - pattersonY(Math.min(TOP_LAT, Math.max(BOTTOM_LAT, lat)) * RAD)) * (world.width / (2 * Math.PI));
+    /** The latitude at a map y (the projection inverted, by halving). */
+    function latAt(y) {
+        let lo = BOTTOM_LAT, hi = TOP_LAT;
+        for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (projY(mid) > y) lo = mid; else hi = mid; }
+        return (lo + hi) / 2;
+    }
+
+    /** Where the sun is overhead now: [longitude, latitude] (the almanac's low-precision formulae, to a fraction of a degree). */
+    function sun(now = Date.now()) {
+        const d = now / 86400000 - 10957.5;                       // days since J2000
+        const g = (357.529 + 0.98560028 * d) * RAD;
+        const L = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD;
+        const e = (23.439 - 0.00000036 * d) * RAD;
+        const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / RAD;
+        const dec = Math.asin(Math.sin(e) * Math.sin(L)) / RAD;
+        const gmst = 280.46061837 + 360.98564736629 * d;
+        return [((ra - gmst) % 360 + 540) % 360 - 180, dec];
+    }
+
+    /** The sun's height above the horizon at a place, in degrees. */
+    function sunHeight(lon, lat, [sl, sd] = sun()) {
+        return Math.asin(Math.sin(lat * RAD) * Math.sin(sd * RAD) + Math.cos(lat * RAD) * Math.cos(sd * RAD) * Math.cos((lon - sl) * RAD)) / RAD;
+    }
+
+    /** The part of the map where the sun is lower than `h` degrees, as a path. */
+    function nightPath(h, [sl, sd]) {
+        const north = sd < 0;                                     // the pole in winter is the dark one
+        const edge = north ? 0 : world.height;
+        const A = Math.sin(sd * RAD);
+        const pts = [];
+        for (let lon = -180; lon <= 180; lon += 2) {
+            const B = Math.cos(sd * RAD) * Math.cos((lon - sl) * RAD);
+            const R = Math.hypot(A, B), k = Math.sin(h * RAD) / R, a = Math.atan2(B, A);
+            let lat;
+            if (k > 1) lat = north ? -90 : 90;                    // the sun never that high on this meridian: all night
+            else if (k < -1) lat = north ? 90 : -90;              // never that low: all day
+            else {
+                const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+                const one = wrap(Math.asin(k) - a), two = wrap(Math.PI - Math.asin(k) - a);
+                lat = (Math.abs(one) <= Math.PI / 2 ? one : two) / RAD;
+            }
+            pts.push(`${projX(lon).toFixed(1)},${projY(lat).toFixed(1)}`);
+        }
+        return `M0,${edge}L${pts.join('L')}L${world.width},${edge}Z`;
+    }
+
+    function drawSky(upp) {
+        const layer = $('sky');
+        if (!layer) return;
+        layer.innerHTML = '';
+        const s = sun();
+        for (const h of [0, -3, -6, -9, -12, -15]) el('path', { d: nightPath(h, s), class: 'night' }, layer);
+        const [x, y] = [projX(s[0]), projY(s[1])];
+        el('circle', { cx: x, cy: y, r: 26 * upp, class: 'sun-glow' }, layer);
+        el('circle', { cx: x, cy: y, r: 11 * upp, class: 'sun-glow' }, layer);
+        el('circle', { cx: x, cy: y, r: 2.5 * upp, class: 'sun' }, layer);
+    }
+
+    /** Lines of latitude and longitude every 30°, and the equator. */
+    function graticule() {
+        const lines = [];
+        for (let lon = -150; lon <= 150; lon += 30) lines.push(`M${projX(lon)},0V${world.height}`);
+        for (const lat of [60, 30, 0, -30]) lines.push(`M0,${projY(lat).toFixed(1)}H${world.width}`);
+        return lines.join('');
     }
 
     function box(iso) {
@@ -90,13 +172,20 @@
         return { r, aspect: r.width ? r.height / r.width : world.height / world.width };
     }
 
-    /** The map filling its panel: the world cropped to the panel's shape (no empty
-     * bands), over the stretch of it with the most news (a FLASH country counts
-     * three times). Zooming out shows the rest, up to the whole world. */
+    /** The map filling its panel. On a wide panel (a monitor) the whole world, with bands of
+     * sea above and below it if they'd take no more than WHOLE_BANDS of the height (the
+     * lower one bigger, for the clocks). Otherwise the world cropped to the panel's shape
+     * (no empty bands), over the stretch of it with the most news (a FLASH country counts
+     * three times); zooming out shows the rest. */
+    const WHOLE_BANDS = 0.4;
     function autoView() {
         const { aspect } = screen();
         const W = world.width;
         const H = world.height;
+        if (W * aspect > H && 1 - H / (W * aspect) <= WHOLE_BANDS) {
+            const h = W * aspect;
+            return { x: 0, y: (H - h) * 0.4, w: W, h };
+        }
         const places = data ? countries() : [];
         const w = Math.min(W, H / aspect);
         const h = w * aspect;
@@ -194,6 +283,7 @@
             theatre.classList.toggle('zoomed', !!view);
             theatre.classList.toggle('close', close);
             drawDetail(v, close);
+            drawSky(upp);
             // The news first, then the week's places, then cities for orientation: each gives way to the last.
             const taken = drawMarks(upp, close);
             drawSignals(upp, taken);
@@ -276,7 +366,7 @@
                 if (!spot) continue;                              // no room for its name: no dot either
                 el('circle', { cx: c.x, cy: c.y, r: 1.6 * upp, class: 'city' }, layer);
                 const t = el('text', { x: spot.x, y: spot.y, class: 'city-label', 'text-anchor': spot.anchor, 'data-iso': iso }, layer);
-                t.style.fontSize = `${TYPE.ref[narrow.matches ? 1 : 0] * upp}px`;
+                t.style.fontSize = `${typeSize('ref') * upp}px`;
                 t.textContent = c.name;
             }
         }
@@ -428,12 +518,14 @@
                 'aria-label': `${m.place}: ${m.stories.length} ${m.stories.length > 1 ? 'stories' : 'story'}`,
             }, layer);
             el('circle', { cx: m.x, cy: m.y, r: HIT_PX * upp, class: 'hit' }, g);
+            // A new article in the last hour: the place pings.
+            if (m.stories.some((st) => Date.now() - new Date(st.newest) < FRESH_MS)) el('circle', { cx: m.x, cy: m.y, r: 18 * upp, class: 'ping' }, g);
             if (dotted(m)) el('circle', { cx: m.x, cy: m.y, r: dot, class: 'core' }, g);
             el('title', {}, g).textContent = m.stories.map((s) => s.headline).join('\n');
             const spot = spots[i];
             if (spot) {
                 const tag = el('text', { x: spot.x, y: spot.y, class: `tag ${m.kind} ${style(m)}`, 'text-anchor': spot.anchor }, g);
-                tag.style.fontSize = `${TYPE[style(m)][narrow.matches ? 1 : 0] * upp}px`;
+                tag.style.fontSize = `${typeSize(style(m)) * upp}px`;
                 tag.textContent = m.label;
             }
             const pick = () => {
@@ -473,7 +565,7 @@
     /** Where a label goes: right of its point, else left, above or below, wherever
      * it doesn't cover a label already placed; none if all are taken. */
     function labelSpot(x, y, text, taken, upp, gapPx = 9, centred = false, kind = 'area') {
-        const [size, width] = [TYPE[kind][narrow.matches ? 1 : 0], TYPE[kind][2]];
+        const [size, width] = [typeSize(kind), TYPE[kind][2]];
         const w = text.length * size * width * upp;
         const h = size * 1.15 * upp;
         const gap = gapPx * upp;
@@ -785,7 +877,7 @@
             const spot = labelSpot(g.x, g.y, name, taken, upp, 11);
             if (spot) {
                 const t = el('text', { x: spot.x, y: spot.y, class: 'tag area signal-tag', 'text-anchor': spot.anchor }, node);
-                t.style.fontSize = `${TYPE.area[narrow.matches ? 1 : 0] * upp}px`;
+                t.style.fontSize = `${typeSize('area') * upp}px`;
                 t.textContent = name;
             }
             node.addEventListener('click', (e) => { if (!dragged) showSignal(g.id); e.stopPropagation(); });
@@ -1139,6 +1231,7 @@
         etag = tag;
         remember();
         drawFeed();
+        drawZones();
     }
 
     async function refresh() {
@@ -1188,6 +1281,7 @@
             startGestures();
             render();
             if (data) drawFeed();   // the lead's locator needs the map
+            drawZones();
         } catch (_) {
             $('map').outerHTML = '<p class="map-missing">The map didn’t load. The stories are all in the list.</p>';
         }
@@ -1209,8 +1303,31 @@
         $('clock').innerHTML = `<span class="day">${esc(day)}</span>${esc(time)}`;
         $('clock').title = awake ? (wakeLock ? 'Keeping the screen on (F to stop)' : 'Can’t keep the screen on here') : 'F keeps the screen on';
         $('clock').classList.toggle('awake', awake && !!wakeLock);
+        drawZones();
+        if (world) render();   // the night moves
         clearTimeout(drawClock.next);
         drawClock.next = setTimeout(drawClock, 60000 - (now % 60000) + 20);
+    }
+
+    /** The time where the news is: one clock per time zone of the places on the map, west
+     * to east, dim where it's night. */
+    function drawZones() {
+        const box = $('zones');
+        if (!box || !data || !world) return;
+        const s = sun();
+        const seen = new Map();
+        for (const c of countries().sort((a, b) => a.top.x - b.top.x)) {
+            const zone = c.top.zone;
+            if (!zone || seen.has(zone)) continue;
+            seen.set(zone, c);
+        }
+        box.innerHTML = [...seen.entries()].map(([zone, c]) => {
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zone });
+            const lon = (c.top.x / world.width) * 360 - 180;
+            const dark = sunHeight(lon, latAt(c.top.y), s) < -6;
+            return `<span class="zone ${c.kind}${dark ? ' dark' : ''}"><span class="zone-name">${esc(countryName(c.iso, c.place))}</span>${esc(time)}</span>`;
+        }).join('');
+        box.hidden = seen.size === 0;
     }
 
     async function keepAwake() {
