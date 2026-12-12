@@ -43,6 +43,12 @@ body {
 .status[aria-busy="true"] { cursor: progress; }
 .status[aria-busy="true"] .status-dot { animation: blink 1s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
+/* The time, beside the status: a readout, its digits not shifting as they change. */
+.clock { margin-left: auto; color: var(--color-text-secondary); font: var(--text-sm) var(--font-mono); letter-spacing: var(--tracking-label); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock .day { color: var(--color-text-muted); margin-right: var(--space-2); }
+/* Keeping the screen on (F): said before the time. */
+.clock.awake::before { content: 'SCREEN ON'; color: var(--color-accent); font-size: var(--text-xs); letter-spacing: var(--tracking-caps); margin-right: var(--space-3); }
+
 
 /* ---- board: map + intel panel ---- */
 .board {
@@ -256,6 +262,7 @@ body {
     .bar { height: auto; min-height: var(--tap); gap: var(--space-3); padding: 0 var(--space-3); padding-top: env(safe-area-inset-top, 0px); }
     .brand { letter-spacing: var(--tracking-caps); }
     .brand-sub, .brand-name { display: none; }
+    .clock { display: none; }   /* a phone shows the time already */
     .readouts { gap: var(--space-3); font-size: var(--text-xs); }
     .tabs { margin-left: 0; gap: var(--space-3); }
     .tab { min-height: var(--tap); }   /* the bar's full height, to be easy to tap */

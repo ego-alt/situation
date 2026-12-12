@@ -10,6 +10,8 @@
 <body>
     <header class="bar">
         <div class="brand"><span class="brand-name">SITUATION</span>{% include '_tabs.html' %}</div>
+        <!-- The time where you are: this is a page to keep an eye on. -->
+        <time class="clock" id="clock" aria-label="The time"></time>
         <!-- One status: how fresh the news is (tap to fetch now); amber when something's wrong, with what in its title. -->
         <button type="button" class="btn btn-ghost status tap" id="syncButton" title="Fetch the news now">
             <span class="status-dot" aria-hidden="true"></span><span id="sync">—</span>

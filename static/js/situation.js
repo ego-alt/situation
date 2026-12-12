@@ -1193,6 +1193,48 @@
         }
     }
 
+    // ---------- the clock, and keeping the screen on ----------
+    //
+    // The time where you are, in the bar, redrawn as the minute turns over. F keeps the
+    // screen on while the page is up (left on a monitor), and F again lets it sleep; the
+    // bar says so while it's on. Browsers allow it only on a secure (https) page.
+
+    let awake = false, wakeLock = null;
+
+    function drawClock() {
+        const now = new Date();
+        const day = now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+        const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        $('clock').dateTime = now.toISOString();
+        $('clock').innerHTML = `<span class="day">${esc(day)}</span>${esc(time)}`;
+        $('clock').title = awake ? (wakeLock ? 'Keeping the screen on (F to stop)' : 'Can’t keep the screen on here') : 'F keeps the screen on';
+        $('clock').classList.toggle('awake', awake && !!wakeLock);
+        clearTimeout(drawClock.next);
+        drawClock.next = setTimeout(drawClock, 60000 - (now % 60000) + 20);
+    }
+
+    async function keepAwake() {
+        if (awake && !document.hidden && !wakeLock && navigator.wakeLock) {
+            try {
+                wakeLock = await navigator.wakeLock.request('screen');
+                wakeLock.addEventListener('release', () => { wakeLock = null; drawClock(); });
+            } catch (_) { wakeLock = null; }   // not a secure page, or the battery's low
+        }
+        drawClock();
+    }
+
+    function startAwake() {
+        document.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() !== 'f' || e.metaKey || e.ctrlKey || e.altKey) return;
+            if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+            awake = !awake;
+            if (!awake) { wakeLock?.release().catch(() => {}); wakeLock = null; }
+            keepAwake();
+        });
+        // The browser lets the screen sleep whenever the page is hidden: ask again on return.
+        document.addEventListener('visibilitychange', keepAwake);
+    }
+
     // Back (the phone's gesture, or the browser's) closes an open headline,
     // then the place or situation the list is showing, before leaving the page.
     // History keeps one entry per open layer, put back in line after every tap.
@@ -1217,6 +1259,8 @@
     function start() {
         $('syncButton').addEventListener('click', syncNow);
         startSwipes();
+        startAwake();
+        drawClock();
         tick();
         setInterval(tick, 15000);
         // The stories don't wait for the map: the list is what matters. The page came with them.
