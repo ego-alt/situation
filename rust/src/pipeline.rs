@@ -1,8 +1,8 @@
 //! One fetch: store new articles, regroup the last two days, score, tier.
 //!
-//! Stories are read into memory, regrouped, and written back in the order SQLAlchemy's
-//! flushes write them, so new stories get the same ids: the new events inserted first,
-//! then the stories that left the window deleted, then each new running story in turn.
+//! Stories are read into memory, regrouped, and written back in one fixed order, so new
+//! stories' ids are the same from run to run: the new events inserted first, then the
+//! stories that left the window deleted, then each new running story in turn.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -21,7 +21,7 @@ use crate::news::{is_news, news_only};
 use crate::score::{BACKGROUND, HEADLINE, MAJOR, assess, match_itn, need, rank_features, weights};
 use crate::situations::{self, Topic};
 use crate::sources::SOURCES;
-use crate::py;
+use crate::common;
 
 pub fn window() -> Duration {
     Duration::hours(48)
@@ -245,9 +245,8 @@ impl Story {
     }
 }
 
-/// Each story's article ids, as the Python app reads a story's articles back: by the
-/// story_articles key, so article id order (SQLAlchemy reloads a story once a regrouping
-/// has let go of it, and the page and the situations see that order, not the group's).
+/// Each story's article ids, in article id order (the story_articles key), the order the
+/// page and the situations see a story's articles in once a regrouping has let go of it.
 pub fn story_article_ids(conn: &Connection, story_ids: &[i64]) -> Result<HashMap<i64, Vec<i64>>> {
     let mut out: HashMap<i64, Vec<i64>> = HashMap::new();
     if story_ids.is_empty() {
@@ -338,7 +337,7 @@ fn carry_over(group: &[Item], holding: &HashMap<i64, Vec<i64>>, claimed: &mut Ha
             }
         }
     }
-    let best = py::max_by(shared.iter(), |(sid, n)| (**n, **sid)).map(|(s, n)| (*s, *n));
+    let best = common::max_by(shared.iter(), |(sid, n)| (**n, **sid)).map(|(s, n)| (*s, *n));
     match best {
         Some((sid, n)) if n * 2 >= group.len() => {
             claimed.insert(sid);
@@ -370,8 +369,8 @@ pub struct Itn {
 /// Regroup the window's articles into stories, carrying each over from the last round where
 /// it continues one; returns every story it made, the events first, then the running stories.
 ///
-/// Written in the order SQLAlchemy's flush writes them, so new stories get the same ids: the
-/// new events inserted, the rest updated, the stories that left the window closed or deleted,
+/// Written in one fixed order, so new stories' ids are the same from run to run: the new
+/// events inserted, the rest updated, the stories that left the window closed or deleted,
 /// then each running story in turn.
 pub fn regroup(conn: &Connection, now: Time, itn: Option<&Itn>) -> Result<Vec<Story>> {
     let tx = conn.unchecked_transaction()?;
@@ -514,7 +513,7 @@ fn running_tier(a: &crate::score::Assessment, events: &[&Vec<Item>], now: Time, 
     if moving > 0 {
         parts.freshness = 1.0;
     }
-    let score = py::round(py::fsum(weights().iter().zip(rank_features(&parts)).map(|(w, x)| w * x)), 2);
+    let score = common::round((weights().iter().zip(rank_features(&parts)).map(|(w, x)| w * x)).sum::<f64>(), 2);
     let mut tier = a.tier;
     if tier != BACKGROUND && moving >= RUNNING_FLASH_DEVELOPMENTS && a.outlets as i64 >= need(RUNNING_FLASH_OUTLETS, Some(active)) {
         tier = MAJOR;

@@ -1,6 +1,6 @@
-//! Each test snapshot through the pipeline, written as the Python app wrote it when it was
-//! the reference (parity/reference/, rust/tests/parity.rs; docs/rust-port.md); and where
-//! the memory goes.
+//! Each test snapshot (parity/snapshots/) through the whole pipeline, written out as
+//! parity/reference/ holds it: rust/tests/parity.rs checks the pipeline still gives exactly
+//! that. A deliberate change writes them again. And where the memory goes.
 
 use std::path::PathBuf;
 

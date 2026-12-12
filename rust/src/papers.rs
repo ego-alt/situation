@@ -2,8 +2,8 @@
 //! day from Europe PMC (and Nature's own pages and Crossref) as an issue is made up; each
 //! runs once, the longest out first.
 //!
-//! A paper's row is written as the Python app's session would leave it, column by column:
-//! `free` is the JSON 'null' once it's been looked for and none found, SQL NULL before.
+//! `free` is the JSON 'null' once a free copy's been looked for and none found, SQL NULL
+//! before it has.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 use crate::db::{self, t};
 use crate::http;
-use crate::pyjson::{Failure, Py, fail, s};
+use crate::failure::{Failure, Fields, bad, s};
 use crate::journals::{self, FIELDS, JOURNALS, Journal, LEFT_OUT};
 use crate::model::Time;
 use crate::news::unescape;
@@ -106,7 +106,7 @@ fn kind_of(record: &Value, j: &Journal) -> &'static str {
     if NOT_RESEARCH.iter().any(|n| types.contains(*n)) {
         return "other";
     }
-    if types.contains("research-article") || crate::py::len(s(record, "abstractText")) >= 400 {
+    if types.contains("research-article") || (s(record, "abstractText")).chars().count() >= 400 {
         return "research";
     }
     let titled = COMMENTARY_TITLES.iter().find(|(k, _)| *k == j.key).is_some_and(|(_, r)| r.is_match(s(record, "title")));
@@ -251,7 +251,7 @@ fn figure_for(doi: &str) -> Result<Option<String>, Failure> {
     }
     let image = match page_meta(&format!("https://doi.org/{doi}")) {
         Ok(meta) => meta.get("og:image").cloned().unwrap_or_default(),
-        Err(e) if e.name == "HTTPError" => return Ok(None),
+        Err(Failure::Status(_)) => return Ok(None),
         Err(e) => return Err(e),
     };
     Ok((image.starts_with("https://") && FIGURE.is_match(&image)).then_some(image))
@@ -407,9 +407,9 @@ fn read(conn: &Connection, j: &Journal, since: NaiveDate, until: NaiveDate) -> R
     Ok(count)
 }
 
-/// The errors papers.fetch's journals and enrichment step over (requests', ValueError, KeyError).
+/// A journal's failure, which its read and the enrichment step over (failure.rs).
 fn stepped_over(e: &anyhow::Error) -> bool {
-    http::is_request(e) || e.downcast_ref::<Failure>().is_some_and(|f| matches!(f.name, "ValueError" | "KeyError"))
+    e.downcast_ref::<Failure>().is_some()
 }
 
 /// Read every journal for the last WINDOW and forget what's older than KEEP.
@@ -419,10 +419,10 @@ pub fn fetch(conn: &Connection, now: Time) -> Result<()> {
     for j in JOURNALS {
         // A journal's site that times out once at midnight usually answers a moment later:
         // one more try, so an issue isn't short of it for one slow answer.
-        let slow = |e: &anyhow::Error| e.downcast_ref::<Failure>().is_some_and(|f| f.name.ends_with("Timeout"));
+        let slow = |e: &anyhow::Error| matches!(e.downcast_ref::<Failure>(), Some(Failure::Timeout));
         match read(conn, j, since, until).or_else(|e| if slow(&e) { read(conn, j, since, until) } else { Err(e) }) {
             Ok(n) => report.push((format!("papers:{}", j.key), n, None)),
-            Err(e) if stepped_over(&e) => report.push((format!("papers:{}", j.key), 0, Some(http::name_of(&e).to_string()))),
+            Err(e) if stepped_over(&e) => report.push((format!("papers:{}", j.key), 0, crate::failure::of(&e))),
             Err(e) => return Err(e),
         }
     }
@@ -458,7 +458,7 @@ fn link_commentaries(conn: &Connection, since: NaiveDate) -> Result<()> {
 
 /// The paper a commentary is on, stored if it wasn't (papers._subject).
 fn subject(conn: &Connection, c: &Paper) -> Result<Option<String>> {
-    let Some(j) = journals::by_key(&c.journal) else { return Err(fail("KeyError", c.journal.clone()).into()) };
+    let Some(j) = journals::by_key(&c.journal) else { return Err(bad(c.journal.clone()).into()) };
     let cited = match &c.on {
         Some(on) => vec![on.clone()],
         None => references(&c.doi)?,
@@ -480,7 +480,7 @@ fn subject(conn: &Connection, c: &Paper) -> Result<Option<String>> {
         let at = c.published;
         out.retain(|_, r| at.is_some_and(|a| a - published_on(r).unwrap() <= recent()));
     }
-    let doi = crate::py::max_by(out.iter(), |(_, r)| published_on(r)).map(|(d, _)| d.clone());
+    let doi = crate::common::max_by(out.iter(), |(_, r)| published_on(r)).map(|(d, _)| d.clone());
     let Some(doi) = doi else { return Ok(None) };
     if !belongs(j, s(&out[&doi], "title"), s(&out[&doi], "abstractText")) {
         return Ok(None);
@@ -516,9 +516,9 @@ fn enrich(conn: &Connection, now: Time, limit: i64) -> Result<()> {
             if p.kind == "research" {
                 p.figure = figure_for(&p.doi)?;
             } else if p.abstract_.as_deref().is_none_or(str::is_empty) {
-                let j = journals::by_key(&p.journal).ok_or_else(|| fail("KeyError", p.journal.clone()))?;
-                if !j.commentary_page_type.is_empty() {
-                    let meta = page_meta(p.url.as_deref().unwrap_or("None"))?;
+                let j = journals::by_key(&p.journal).ok_or_else(|| bad(p.journal.clone()))?;
+                if let (false, Some(url)) = (j.commentary_page_type.is_empty(), p.url.as_deref()) {
+                    let meta = page_meta(url)?;
                     p.abstract_ = Some(clean(meta.get("description").map(String::as_str)));
                 }
             }
@@ -612,7 +612,7 @@ pub fn take(conn: &Connection, edition: &str, day: NaiveDate) -> Result<Value> {
     taken.sort_by_key(|p| (no_cover(p), rank(p)));
     let stories: Vec<Value> = taken.iter().map(|p| story(p, notes.get(&p.doi).map_or(&[][..], Vec::as_slice), day)).collect();
     // the front page's order: a cover story leads, else the longest read; the rest as they came
-    let lead = crate::py::max_by(0..stories.len(), |&i| (stories[i]["cover"].as_bool().unwrap_or(false), crate::py::len(s(&stories[i], "abstract"))));
+    let lead = crate::common::max_by(0..stories.len(), |&i| (stories[i]["cover"].as_bool().unwrap_or(false), (s(&stories[i], "abstract")).chars().count()));
     Ok(match lead {
         Some(l) => {
             let mut out = vec![stories[l].clone()];

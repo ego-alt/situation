@@ -1,5 +1,5 @@
 //! The shapes the pipeline passes around: an article as an item (Article.as_item), a
-//! place, a spot. Times are aware UTC throughout, as in the Python app.
+//! place, a spot. Times are UTC throughout.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

@@ -15,9 +15,9 @@ use serde_json::{Map, Value, json};
 
 use crate::db::Report;
 use crate::http;
-use crate::pyjson::{Failure, Py, fail, int, py_str, s, truthy};
+use crate::failure::{Failure, Fields, bad, int, s, text, truthy};
 use crate::page::iso;
-use crate::py;
+use crate::common;
 use crate::random::Random;
 use crate::sources::clean;
 
@@ -68,16 +68,9 @@ fn first(
     Ok(None)
 }
 
-/// A section's read failing as the Python app's does: a request or data error it notes, or
-/// anything else, which stops the issue.
-fn caught(e: anyhow::Error, also: &[&str]) -> Result<String> {
-    if http::is_request(&e) {
-        return Ok(http::name_of(&e).to_string());
-    }
-    match e.downcast_ref::<Failure>() {
-        Some(f) if ["ValueError", "KeyError", "TypeError"].contains(&f.name) || also.contains(&f.name) => Ok(f.name.to_string()),
-        _ => Err(e),
-    }
+/// A section's source failing: noted, and the issue goes without it; any other error stops it.
+fn caught(e: anyhow::Error) -> Result<String> {
+    crate::failure::of(&e).ok_or(e)
 }
 
 // ---------- the poem ----------
@@ -115,7 +108,7 @@ fn shape(a: &Value) -> Result<Option<f64>, Failure> {
 
 fn worth(a: &Value) -> Result<bool, Failure> {
     let Some(ratio) = shape(a)? else { return Ok(false) };
-    Ok(ratio != 0.0 && py::len(s(a, "description")) >= 250 && (0.5..=2.0).contains(&ratio))
+    Ok(ratio != 0.0 && (s(a, "description")).chars().count() >= 250 && (0.5..=2.0).contains(&ratio))
 }
 
 static INLINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"</?(?:a|span|strong|b|u)\b[^>]*>").unwrap());
@@ -152,7 +145,7 @@ fn print_of(a: &Value) -> Result<Value, Failure> {
         "maker": clean(Some(maker)), "date": a.get("creation_date").filter(|v| truthy(v)).cloned().unwrap_or(json!("")),
         "technique": clean(a.get("technique").and_then(Value::as_str)), "text": paragraphs(&parts),
         "url": a.at("url")?, "figure": a.at("images")?.at("web")?.at("url")?,
-        "ratio": py::round(shape(a)?.unwrap_or(0.0), 3),
+        "ratio": common::round(shape(a)?.unwrap_or(0.0), 3),
     }))
 }
 
@@ -165,7 +158,7 @@ pub fn print(conn: &Connection, edition: &str, report: &mut Report) -> Result<Op
                 ("limit", "1000".into()), ("fields", "accession_number,description,images".into()),
             ];
             let listed = http::get(CMA, &params)?.json()?;
-            for a in listed.at("data")?.as_array().ok_or_else(|| fail("TypeError", "data"))? {
+            for a in listed.at("data")?.as_array().ok_or_else(|| bad("data"))? {
                 if worth(a)? {
                     let acc = match a.at("accession_number")? {
                         Value::String(x) => x.clone(),
@@ -187,7 +180,7 @@ pub fn print(conn: &Connection, edition: &str, report: &mut Report) -> Result<Op
     match read(conn) {
         Ok(f) => Ok(f),
         Err(e) => {
-            report.push(("print:cma".into(), 0, Some(caught(e, &[])?)));
+            report.push(("print:cma".into(), 0, Some(caught(e)?)));
             Ok(None)
         }
     }
@@ -212,7 +205,7 @@ fn ask(query: &str) -> Result<Vec<Map<String, Value>>, Failure> {
     rows.iter()
         .map(|r| {
             r.as_object()
-                .ok_or_else(|| fail("TypeError", "row"))?
+                .ok_or_else(|| bad("row"))?
                 .iter()
                 .map(|(k, v)| Ok((k.clone(), v.at("value")?.clone())))
                 .collect()
@@ -221,7 +214,7 @@ fn ask(query: &str) -> Result<Vec<Map<String, Value>>, Failure> {
 }
 
 fn last(url: &str) -> Result<&str, Failure> {
-    url.rsplit_once('/').map(|(_, l)| l).ok_or_else(|| fail("IndexError", "last"))
+    url.rsplit_once('/').map(|(_, l)| l).ok_or_else(|| bad("last"))
 }
 
 
@@ -235,7 +228,7 @@ fn photograph(file: &str) -> Result<Option<Map<String, Value>>, Failure> {
     let meta: Map<String, Value> = info
         .at("extmetadata")?
         .as_object()
-        .ok_or_else(|| fail("TypeError", "extmetadata"))?
+        .ok_or_else(|| bad("extmetadata"))?
         .iter()
         .map(|(k, v)| (k.clone(), v.get("value").cloned().unwrap_or(json!(""))))
         .collect();
@@ -243,12 +236,12 @@ fn photograph(file: &str) -> Result<Option<Map<String, Value>>, Failure> {
     if !OPEN.is_match(&m("License")) {
         return Ok(None);
     }
-    let w = info.at("width")?.as_f64().ok_or_else(|| fail("TypeError", "width"))?;
-    let h = info.at("height")?.as_f64().ok_or_else(|| fail("TypeError", "height"))?;
-    let thumb = info.at("thumburl")?.as_str().ok_or_else(|| fail("TypeError", "thumburl"))?;
+    let w = info.at("width")?.as_f64().ok_or_else(|| bad("width"))?;
+    let h = info.at("height")?.as_f64().ok_or_else(|| bad("height"))?;
+    let thumb = info.at("thumburl")?.as_str().ok_or_else(|| bad("thumburl"))?;
     let mut out = Map::new();
     out.insert("figure".into(), json!(thumb.split('?').next().unwrap_or("")));
-    out.insert("ratio".into(), json!(py::round(w / h, 3)));
+    out.insert("ratio".into(), json!(common::round(w / h, 3)));
     out.insert("credit".into(), json!(clean(Some(&ANY_TAG.replace_all(&m("Artist"), " ")))));
     out.insert("licence".into(), json!(m("LicenseShortName")));
     out.insert("photo".into(), info.at("descriptionurl")?.clone());
@@ -257,16 +250,16 @@ fn photograph(file: &str) -> Result<Option<Map<String, Value>>, Failure> {
 
 /// A text's first sentences, as many as come to `most` characters (one, if that's longer).
 fn first_sentences(text: &str, most: usize) -> String {
-    let text = py::strip(text);
+    let text = text.trim();
     let mut sentences = vec![];
     let mut start = 0;
     let chars: Vec<(usize, char)> = text.char_indices().collect();
     let mut i = 0;
     while i < chars.len() {
         let (at, c) = chars[i];
-        if py::is_space(c) && i > 0 && matches!(chars[i - 1].1, '.' | '!' | '?') {
+        if common::is_space(c) && i > 0 && matches!(chars[i - 1].1, '.' | '!' | '?') {
             let mut j = i;
-            while j < chars.len() && py::is_space(chars[j].1) {
+            while j < chars.len() && common::is_space(chars[j].1) {
                 j += 1;
             }
             sentences.push(&text[start..at]);
@@ -279,7 +272,7 @@ fn first_sentences(text: &str, most: usize) -> String {
     sentences.push(&text[start..]);
     let mut kept: Vec<&str> = vec![];
     for sentence in sentences {
-        if !kept.is_empty() && py::len(&[kept.join(" ").as_str(), sentence].join(" ")) > most {
+        if !kept.is_empty() && (&[kept.join(" ").as_str(), sentence].join(" ")).chars().count() > most {
             break;
         }
         kept.push(sentence);
@@ -304,10 +297,10 @@ fn bird_of(key: &str) -> Result<Option<Value>, Failure> {
     );
     let rows = ask(&about)?;
     if rows.len() != 1 {
-        return Err(fail("ValueError", "one row"));
+        return Err(bad("one row"));
     }
     let known = &rows[0];
-    let k = |name: &str| known.get(name).and_then(Value::as_str).ok_or_else(|| fail("KeyError", name.to_string()));
+    let k = |name: &str| known.get(name).and_then(Value::as_str).ok_or_else(|| bad(name.to_string()));
     let Some(picture) = photograph(&http::unquote(last(k("image")?)?))? else { return Ok(None) };
     let summary = http::get(&format!("{SUMMARY}{}", last(k("en")?)?), &[])?.json()?;
     let mut out = Map::new();
@@ -316,7 +309,7 @@ fn bird_of(key: &str) -> Result<Option<Value>, Failure> {
     out.insert("title".into(), summary.at("title")?.clone());
     out.insert("latin".into(), json!(k("latin")?));
     out.insert("zh".into(), json!(chinese(&http::unquote(last(k("zh")?)?))?));
-    out.insert("status".into(), json!(py::capitalize(known.get("status").and_then(Value::as_str).unwrap_or(""))));
+    out.insert("status".into(), json!(common::capitalize(known.get("status").and_then(Value::as_str).unwrap_or(""))));
     out.insert("text".into(), json!(clean(Some(&first_sentences(summary.at("extract")?.as_str().unwrap_or(""), 500)))));
     out.extend(picture);
     Ok(Some(Value::Object(out)))
@@ -326,7 +319,7 @@ pub fn bird(conn: &Connection, edition: &str, report: &mut Report) -> Result<Opt
     let mut read = |conn: &Connection| -> Result<Option<Value>> {
         let listed: Vec<String> = ask(&format!("SELECT DISTINCT ?bird WHERE {{ {KNOWN} }}"))?
             .iter()
-            .map(|r| r.get("bird").and_then(Value::as_str).ok_or_else(|| fail("KeyError", "bird")).and_then(last).map(str::to_string))
+            .map(|r| r.get("bird").and_then(Value::as_str).ok_or_else(|| bad("bird")).and_then(last).map(str::to_string))
             .collect::<Result<_, _>>()?;
         let found = first(conn, "bird", &listed, edition, 3, |k| Ok(bird_of(k)?))?;
         report.push(("bird:wiki".into(), if found.is_some() { listed.len() } else { 0 }, found.is_none().then(|| "no open photograph".into())));
@@ -335,7 +328,7 @@ pub fn bird(conn: &Connection, edition: &str, report: &mut Report) -> Result<Opt
     match read(conn) {
         Ok(f) => Ok(f),
         Err(e) => {
-            report.push(("bird:wiki".into(), 0, Some(caught(e, &["IndexError"])?)));
+            report.push(("bird:wiki".into(), 0, Some(caught(e)?)));
             Ok(None)
         }
     }
@@ -368,7 +361,7 @@ fn entry(kind: &str, title: &str, day: NaiveDate, until: Option<NaiveDate>, more
 }
 
 fn moment(text: &str) -> Result<crate::model::Time, Failure> {
-    py::fromisoformat(text).ok_or_else(|| fail("ValueError", format!("Invalid isoformat string: {text}")))
+    crate::db::iso_time(text).ok_or_else(|| bad(format!("not a time: {text}")))
 }
 
 fn part(name: &Value, starts: &str, ends: &Value) -> Result<Value, Failure> {
@@ -431,11 +424,11 @@ fn breaks(first_day: NaiveDate, last_day: NaiveDate) -> Vec<Value> {
 
 fn climbing(calendar: &Value) -> Result<Vec<Value>, Failure> {
     let mut out = vec![];
-    for e in calendar.at("events")?.as_array().ok_or_else(|| fail("TypeError", "events"))? {
+    for e in calendar.at("events")?.as_array().ok_or_else(|| bad("events"))? {
         let mut rounds: Vec<&Value> = vec![];
-        for r in e.at("rounds")?.as_array().ok_or_else(|| fail("TypeError", "rounds"))? {
+        for r in e.at("rounds")?.as_array().ok_or_else(|| bad("rounds"))? {
             let kind = r.at("kind")?.as_str().unwrap_or("");
-            let disciplines = r.at("disciplines")?.as_array().ok_or_else(|| fail("TypeError", "disciplines"))?;
+            let disciplines = r.at("disciplines")?.as_array().ok_or_else(|| bad("disciplines"))?;
             if ["semi-final", "final"].contains(&kind) && disciplines.iter().all(|d| matches!(d.as_str(), Some("boulder" | "lead"))) {
                 rounds.push(r);
             }
@@ -461,8 +454,8 @@ fn climbing(calendar: &Value) -> Result<Vec<Value>, Failure> {
             hk_day(&starts(rounds[0])?)?,
             Some(hk_day(&starts(rounds.last().unwrap())?)?),
             &[
-                ("place", json!(format!("{}, {}", py_str(e.at("location")?), py_str(e.at("country_name")?)))),
-                ("note", json!(py::capitalize(&held.join(" and ")))),
+                ("place", json!(format!("{}, {}", text(e.at("location")?), text(e.at("country_name")?)))),
+                ("note", json!(common::capitalize(&held.join(" and ")))),
                 ("parts", json!(parts)),
             ],
         ));
@@ -472,7 +465,7 @@ fn climbing(calendar: &Value) -> Result<Vec<Value>, Failure> {
 
 fn cards(schedule: &Value) -> Result<Vec<Value>, Failure> {
     let mut out = vec![];
-    for e in schedule.at("events")?.as_array().ok_or_else(|| fail("TypeError", "events"))? {
+    for e in schedule.at("events")?.as_array().ok_or_else(|| bad("events"))? {
         let name = e.at("name")?.as_str().unwrap_or("");
         let status = e.at("status")?.at("type")?.at("name")?.as_str().unwrap_or("");
         if !name.starts_with("UFC") || status.contains("CANCELED") {
@@ -521,7 +514,7 @@ pub fn dates(day: NaiveDate, report: &mut Report) -> Result<Value> {
                 report.push((key.into(), got.len(), None));
                 found.extend(got);
             }
-            Err(e) => report.push((key.into(), 0, Some(caught(e, &["IndexError"])?))),
+            Err(e) => report.push((key.into(), 0, Some(caught(e)?))),
         }
         Ok(())
     };

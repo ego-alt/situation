@@ -108,7 +108,7 @@ pub fn place_candidates(articles: &[Item]) -> (Vec<String>, Vec<Vec<f64>>) {
         }
     }
     let first = articles.first().and_then(|a| mentions(&a.title).into_iter().next()).map(|(iso, _)| iso);
-    let total = crate::py::fsum(stats.values().map(|s| s.weighted));
+    let total = (stats.values().map(|s| s.weighted)).sum::<f64>();
     let total = if total == 0.0 { 1.0 } else { total };
     let mut isos: Vec<String> = stats.keys().cloned().collect();
     isos.sort_by(|a, b| stats[b].weighted.partial_cmp(&stats[a].weighted).unwrap());
@@ -133,6 +133,6 @@ pub fn choose_place(model: &Value, articles: &[Item]) -> Option<String> {
     let (isos, x) = place_candidates(articles);
     let scores: Vec<f64> = x.iter().map(|row| row.iter().zip(&w).map(|(a, b)| a * b).sum()).collect();
     // argmax: the first of the largest
-    let best = crate::py::max_by(0..scores.len(), |&i| scores[i]).unwrap();
+    let best = crate::common::max_by(0..scores.len(), |&i| scores[i]).unwrap();
     (isos[best] != NOWHERE).then(|| isos[best].clone())
 }

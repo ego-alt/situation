@@ -1,4 +1,4 @@
-//! How important a story is, and which tier that puts it in (score.py).
+//! How important a story is, and which tier that puts it in.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -7,7 +7,7 @@ use indexmap::IndexMap;
 use regex::Regex;
 
 use crate::model::{Item, Place, Time};
-use crate::py::{self, Counter};
+use crate::common::{self, Counter};
 use crate::sources::by_key;
 use crate::text::{self, cosine, document, tfidf, tokens};
 use crate::{geo, learn};
@@ -27,7 +27,7 @@ const COPY: f64 = 0.85;
 pub fn need(outlets: i64, active: Option<usize>) -> i64 {
     match active {
         None | Some(0) => outlets,
-        Some(a) => 2.max(py::round_int(outlets as f64 * a as f64 / REFERENCE_OUTLETS)),
+        Some(a) => 2.max(common::round_int(outlets as f64 * a as f64 / REFERENCE_OUTLETS)),
     }
 }
 
@@ -94,7 +94,7 @@ pub fn clean_title(title: &str) -> String {
     let t = LEAD_IN.replace(&t, "");
     let t = THE_LATEST.replace(&t, "");
     let t = SPACES.replace_all(&t, " ");
-    py::strip_chars(&t, " -–—|:").to_string()
+    t.trim_matches(|c| " -–—|:".contains(c)).to_string()
 }
 
 const HEADLINE_HOURS: f64 = 12.0;
@@ -102,7 +102,7 @@ const HEADLINE_OUTLETS: usize = 2;
 
 /// A title that states news (not a live blog, gallery, explainer or question).
 pub fn is_headline(title: &str) -> bool {
-    py::split(title).len() >= 3 && !NOT_A_HEADLINE.is_match(title)
+    common::split(title).len() >= 3 && !NOT_A_HEADLINE.is_match(title)
 }
 
 pub fn pick_headline(articles: &[&Item], place: Option<&str>) -> String {
@@ -125,8 +125,8 @@ pub fn pick_headline(articles: &[&Item], place: Option<&str>) -> String {
 
 fn main_country(articles: &[Item]) -> Option<String> {
     let wheres: Vec<Counter> = articles.iter().map(|a| text::place_weights(&a.title, a.summary())).collect();
-    let total = py::sum(&wheres);
-    py::most_common(&total).map(|(k, _)| k.to_string())
+    let total = common::sum(&wheres);
+    common::most_common(&total).map(|(k, _)| k.to_string())
 }
 
 /// {group index: ITN item} for groups an ITN item describes.
@@ -151,8 +151,8 @@ pub fn match_itn(groups: &[Vec<Item>], itn_items: &[String], threshold: f64) -> 
     let vectors = tfidf(&docs);
     let (article_v, itn_v) = vectors.split_at(n_docs);
     for (k, item) in itn_items.iter().enumerate() {
-        // max over (likeness, owner): ties go to the later owner, as Python's tuples compare
-        let best = py::max_by(article_v.iter().enumerate().map(|(j, v)| (cosine(&itn_v[k], v), owners[j])), |&(c, o)| (c, o));
+        // the most alike; of equals, the later owner
+        let best = common::max_by(article_v.iter().enumerate().map(|(j, v)| (cosine(&itn_v[k], v), owners[j])), |&(c, o)| (c, o));
         if let Some((likeness, owner)) = best
             && likeness >= threshold
             && !matches.contains_key(&owner)
@@ -214,7 +214,7 @@ pub fn assess(
         per_outlet.shift_remove(&o);
         leads.remove(&o);
     }
-    let breadth = py::round(py::fsum(per_outlet.values().copied()), 2);
+    let breadth = common::round((per_outlet.values().copied()).sum::<f64>(), 2);
     let votes = per_outlet.len() as i64;
     let home = place.is_some_and(|p| HOME_REGIONS.contains(&p.iso.as_str()));
 
@@ -238,7 +238,7 @@ pub fn assess(
     let freshness = fade.min(silence);
 
     let parts = Parts { breadth, leads: leads.len(), itn: itn_item.is_some(), home, freshness };
-    let score = py::fsum(weights().iter().zip(rank_features(&parts)).map(|(w, x)| w * x));
+    let score = (weights().iter().zip(rank_features(&parts)).map(|(w, x)| w * x)).sum::<f64>();
 
     let titles = articles.iter().map(|a| a.title.as_str());
     let tier = if is_soft(titles) {
@@ -265,7 +265,7 @@ pub fn assess(
         outlets,
         leads: leads.len(),
         itn: itn_item.map(str::to_string),
-        score: py::round(score, 2),
+        score: common::round(score, 2),
         tier,
         newest,
         parts,

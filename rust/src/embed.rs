@@ -1,4 +1,4 @@
-//! What a headline means, as a vector (embed.py): potion-base-8M, a static embedding
+//! What a headline means, as a vector: potion-base-8M, a static embedding
 //! model. Each word piece has a vector and a text is the mean of its pieces', so it's a
 //! lookup and an average. The vectors are mapped from the file, not copied in.
 
@@ -96,5 +96,5 @@ pub fn dot(a: &[f32], b: &[f32]) -> f32 {
 
 /// What gets embedded: the headline and the start of the summary.
 pub fn text(title: &str, summary: &str) -> String {
-    format!("{title}. {}", crate::py::first_words(summary, 40))
+    format!("{title}. {}", crate::common::first_words(summary, 40))
 }

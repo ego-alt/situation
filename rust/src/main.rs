@@ -18,11 +18,13 @@
 #[cfg(test)]
 mod behaviour;
 mod cluster;
+mod common;
 mod db;
 mod dismissed;
 mod dispatch;
 mod embed;
 mod export;
+mod failure;
 mod feed;
 mod geo;
 mod groundtruth;
@@ -41,7 +43,6 @@ mod page;
 mod paths;
 mod pipeline;
 mod projection;
-mod py;
 mod score;
 mod signals;
 mod situations;
@@ -50,7 +51,6 @@ mod text;
 mod train;
 mod papers;
 mod parity;
-mod pyjson;
 mod random;
 mod sections;
 mod web;
@@ -99,7 +99,7 @@ fn main() -> Result<()> {
                 "fetch" => {
                     job::fetch_once(&conn, now)?;     // it logs its own line
                 }
-                "dispatch" => println!("published: {}", dispatch::publish(&conn, now)?.unwrap_or_else(|| "None".into())),
+                "dispatch" => println!("{}", dispatch::publish(&conn, now)?.map_or("nothing to publish".into(), |e| format!("published {e}"))),
                 _ => {
                     forecast::run(&conn, now, &mut random::Random::fresh())?;
                     let mut stmt = conn.prepare("SELECT edition, state, title FROM questions ORDER BY edition DESC LIMIT 4")?;

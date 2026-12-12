@@ -1,5 +1,4 @@
-//! The journals Dispatch reads and which of their papers belong. Once written from the
-//! Python app's journals.py; edit it here now.
+//! The journals Dispatch reads and which of their papers belong.
 
 pub struct Journal {
     pub key: &'static str,

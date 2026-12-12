@@ -1,5 +1,5 @@
-//! The database, as the Python app kept it: SQLite, the same tables, times as
-//! SQLAlchemy wrote them ("YYYY-MM-DD HH:MM:SS.ffffff", naive UTC), JSON as text.
+//! The database: SQLite, times as text ("YYYY-MM-DD HH:MM:SS.ffffff", UTC, so they sort),
+//! JSON as text.
 //! The schema is created only for a new database; an existing one is used as it is.
 
 use anyhow::Result;
@@ -99,6 +99,45 @@ pub fn connect(path: &std::path::Path) -> Result<Connection> {
     Ok(conn)
 }
 
+/// An ISO 8601 time as the sources write them: a date, or a date and time with an optional
+/// fraction and zone ("Z", "+08:00", "+0800"); a time without a zone is taken as UTC.
+pub fn iso_time(text: &str) -> Option<chrono::DateTime<chrono::Utc>> {
+    use chrono::{FixedOffset, NaiveDate, NaiveTime, TimeZone};
+    let text = text.trim();
+    let (date, rest) = match text.char_indices().nth(10) {
+        Some((i, c)) if c == 'T' || c == ' ' => (&text[..i], &text[i + 1..]),
+        _ => (text, ""),
+    };
+    let d = NaiveDate::parse_from_str(date, "%Y-%m-%d").ok().or_else(|| NaiveDate::parse_from_str(date, "%Y%m%d").ok())?;
+    let (clock, zone) = match rest.find(['Z', 'z', '+', '-']) {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, ""),
+    };
+    let time = if clock.is_empty() {
+        NaiveTime::MIN
+    } else {
+        let (hms, frac) = clock.split_once(['.', ',']).unwrap_or((clock, ""));
+        let parts: Vec<u32> = if hms.contains(':') {
+            hms.split(':').map(|p| p.parse().ok()).collect::<Option<_>>()?
+        } else {
+            (0..hms.len()).step_by(2).map(|i| hms.get(i..i + 2).and_then(|p| p.parse().ok())).collect::<Option<_>>()?
+        };
+        let micros = if frac.is_empty() { 0 } else { format!("{:0<6}", &frac[..frac.len().min(6)]).parse().ok()? };
+        NaiveTime::from_hms_micro_opt(*parts.first()?, *parts.get(1).unwrap_or(&0), *parts.get(2).unwrap_or(&0), micros)?
+    };
+    let offset = match zone {
+        "" | "Z" | "z" => 0,
+        z => {
+            let sign = if z.starts_with('-') { -1 } else { 1 };
+            let digits: String = z[1..].chars().filter(char::is_ascii_digit).collect();
+            let h: i32 = digits.get(..2)?.parse().ok()?;
+            let m: i32 = digits.get(2..4).map_or(Some(0), |m| m.parse().ok())?;
+            sign * (h * 3600 + m * 60)
+        }
+    };
+    FixedOffset::east_opt(offset)?.from_local_datetime(&d.and_time(time)).single().map(|t| t.with_timezone(&chrono::Utc))
+}
+
 thread_local! {
     static CONNECTION: std::cell::RefCell<Option<(std::path::PathBuf, Connection)>> = const { std::cell::RefCell::new(None) };
 }
@@ -115,7 +154,7 @@ pub fn with<T>(path: &std::path::Path, f: impl FnOnce(&Connection) -> anyhow::Re
     })
 }
 
-/// A moment as SQLAlchemy stores it.
+/// A moment as the database stores it: UTC, to the microsecond, so text order is time order.
 pub fn t(at: Time) -> String {
     at.naive_utc().format("%Y-%m-%d %H:%M:%S%.6f").to_string()
 }
@@ -137,7 +176,7 @@ pub fn date(d: NaiveDate) -> String {
     d.format("%Y-%m-%d").to_string()
 }
 
-/// Python's json.dumps (default separators, ASCII only), as SQLAlchemy writes JSON columns.
+/// JSON for a column: ", " and ": " between parts, anything past ASCII escaped (as the rows already stored are).
 pub fn json_text(v: &Value) -> String {
     fn esc(s: &str, out: &mut String) {
         out.push('"');

@@ -1,4 +1,4 @@
-//! Text as the grouping and scoring see it (text.py): weighted terms, TF-IDF vectors,
+//! Text as the grouping and scoring see it: weighted terms, TF-IDF vectors,
 //! cosine likeness, the names a set of articles uses, and the countries an article names.
 
 use std::collections::HashSet;
@@ -8,7 +8,7 @@ use indexmap::IndexMap;
 use regex::Regex;
 
 use crate::geo;
-use crate::py::{self, Counter};
+use crate::common::{self, Counter};
 
 pub static STOPWORDS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
     "a an the and or but of to in on at for from by with as is are was were be been being it its
@@ -31,7 +31,7 @@ pub type Vector = IndexMap<String, f64>;
 
 pub fn stem(word: &str) -> String {
     for suffix in ["ings", "ing", "ers", "ies", "ed", "es", "s"] {
-        if word.ends_with(suffix) && py::len(word) >= 4 + suffix.len() {
+        if word.ends_with(suffix) && word.chars().count() >= 4 + suffix.len() {
             let base = &word[..word.len() - suffix.len()];
             return if suffix == "ies" { format!("{base}y") } else { base.to_string() };
         }
@@ -45,11 +45,11 @@ pub fn tokens(text: &str) -> Terms {
     for (i, m) in WORD.find_iter(text).enumerate() {
         let raw = m.as_str();
         let lowered = raw.to_lowercase();
-        let low = py::strip_chars(&lowered, "'’-");
-        if STOPWORDS.contains(low) || py::len(low) < 3 {
+        let low = &lowered.trim_matches(|c| "'’-".contains(c));
+        if STOPWORDS.contains(low) || low.chars().count() < 3 {
             continue;
         }
-        let name = py::first_upper(raw) && i > 0;
+        let name = common::first_upper(raw) && i > 0;
         *out.entry(stem(low)).or_insert(0) += if name { 2 } else { 1 };
     }
     out
@@ -75,7 +75,7 @@ fn add_terms(a: &Terms, b: &Terms) -> Terms {
 /// The title counted twice and the start of the summary: what the story is about.
 pub fn document(title: &str, summary: &str) -> Terms {
     let t = tokens(title);
-    let s = tokens(&py::first_words(summary, 40));
+    let s = tokens(&common::first_words(summary, 40));
     add_terms(&add_terms(&t, &t), &s)
 }
 
@@ -96,7 +96,7 @@ pub fn tfidf(docs: &[Terms]) -> Vec<Vector> {
                     (t.clone(), (1.0 + (c as f64).ln()) * idf)
                 })
                 .collect();
-            let norm = py::fsum(v.values().map(|x| x * x)).sqrt();
+            let norm = (v.values().map(|x| x * x)).sum::<f64>().sqrt();
             let norm = if norm == 0.0 { 1.0 } else { norm };
             v.into_iter().map(|(t, x)| (t, x / norm)).collect()
         })
@@ -105,13 +105,13 @@ pub fn tfidf(docs: &[Terms]) -> Vec<Vector> {
 
 pub fn cosine(a: &Vector, b: &Vector) -> f64 {
     let (a, b) = if a.len() > b.len() { (b, a) } else { (a, b) };
-    py::fsum(a.iter().map(|(t, x)| x * b.get(t).copied().unwrap_or(0.0)))
+    (a.iter().map(|(t, x)| x * b.get(t).copied().unwrap_or(0.0))).sum::<f64>()
 }
 
 /// The countries an article names, its headline counting three times.
 pub fn place_weights(title: &str, summary: &str) -> Counter {
     let mut found: Counter = geo::places(title).into_iter().map(|(k, v)| (k, v * 3.0)).collect();
-    py::update(&mut found, &geo::places(summary));
+    common::update(&mut found, &geo::places(summary));
     found
 }
 
@@ -136,15 +136,15 @@ pub fn names<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>) -> HashSet
 /// A text's terms after its first word, capitalised and not; none from Title Case.
 fn cased(text: &str) -> (Vec<String>, Vec<String>) {
     let words: Vec<&str> = CASED_WORD.find_iter(text).map(|m| m.as_str()).collect();
-    let upper = words.iter().filter(|w| py::first_upper(w)).count();
+    let upper = words.iter().filter(|w| common::first_upper(w)).count();
     if upper as f64 > 0.6 * words.len() as f64 {
         return (vec![], vec![]);
     }
     let (mut up, mut down) = (vec![], vec![]);
     for w in words.iter().skip(1) {
         let lowered = w.to_lowercase();
-        let t = stem(py::strip_chars(&lowered, "'’-"));
-        if py::first_upper(w) { up.push(t) } else { down.push(t) }
+        let t = stem(&lowered.trim_matches(|c| "'’-".contains(c)));
+        if common::first_upper(w) { up.push(t) } else { down.push(t) }
     }
     (up, down)
 }

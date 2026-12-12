@@ -1,6 +1,5 @@
 //! Stage 3 of the pipeline: running stories, many events that are part of one thing,
-//! found from words whose use suddenly bursts. Rust only: the Python copy went once
-//! nothing offline used it (it's in the history before December 2026).
+//! found from words whose use suddenly bursts.
 //!
 //! Where words are iterated, it's in sorted order, which only decides ties (which of two
 //! equally used words is a story's main word, say).
@@ -15,7 +14,7 @@ use regex::Regex;
 use crate::embed;
 use crate::geo::{self, ALIASES, alternates, place_names, places};
 use crate::model::{Item, Time};
-use crate::py::{self, Counter};
+use crate::common::{self, Counter};
 use crate::text::{STOPWORDS, names, place_weights, tokens};
 
 pub const DAY_HOURS: i64 = 24;
@@ -54,7 +53,7 @@ pub fn outlets<'a>(group: impl IntoIterator<Item = &'a Item>) -> usize {
 /// The terms an article uses: its title and the start of its summary.
 pub fn words(title: &str, summary: &str) -> BTreeSet<String> {
     let mut w: BTreeSet<String> = tokens(title).into_keys().collect();
-    w.extend(tokens(&py::first_words(summary, 40)).into_keys());
+    w.extend(tokens(&common::first_words(summary, 40)).into_keys());
     w
 }
 
@@ -88,9 +87,9 @@ fn bursting(day: &[Item], usual: &HashMap<String, f64>, days: usize) -> IndexMap
         .filter(|(t, arts)| {
             arts.len() >= MIN_ARTICLES
                 && carried[t].len() >= MIN_OUTLETS
-                && !py::is_digit(t)
+                && !common::is_digit(t)
                 && !CALENDAR.contains(&t.as_str())
-                && !common.contains(py::strip_chars(t, "'’"))
+                && !common.contains(t.trim_matches(|c| "'’".contains(c)))
                 && (arts.len() as f64 + 1.0) / (usual_rate(t) + 1.0) >= MIN_LIFT
         })
         .collect()
@@ -146,15 +145,15 @@ pub fn meaning<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>) -> Optio
 }
 
 fn is_place(term: &str) -> bool {
-    !places(&py::title(py::strip_chars(term, "'’"))).is_empty()
+    !places(&common::title(term.trim_matches(|c| "'’".contains(c)))).is_empty()
 }
 
 fn country_of(group: &[Item]) -> Counter {
-    py::sum(&group.iter().map(|a| place_weights(&a.title, a.summary())).collect::<Vec<_>>())
+    common::sum(&group.iter().map(|a| place_weights(&a.title, a.summary())).collect::<Vec<_>>())
 }
 
 fn home(mine: &Counter, home: Option<&str>) -> Option<String> {
-    let Some((top, n)) = py::most_common(mine) else {
+    let Some((top, n)) = common::most_common(mine) else {
         return home.map(str::to_string);
     };
     let at_home = home.and_then(|h| mine.get(h)).copied().unwrap_or(0.0);
@@ -196,10 +195,10 @@ fn name(events: &[Vec<&str>], main: &str, iso: Option<&str>) -> Option<String> {
     if grams.is_empty() || *grams.values().max().unwrap() < MIN_EVENTS {
         return None;
     }
-    let (mut phrase, top) = py::max_by(grams.iter(), |(g, c)| (**c, std::cmp::Reverse(py::len(g)))).map(|(g, c)| (g.clone(), *c))?;
+    let (mut phrase, top) = common::max_by(grams.iter(), |(g, c)| (**c, std::cmp::Reverse(g.chars().count()))).map(|(g, c)| (g.clone(), *c))?;
     let longer: Vec<(&String, &usize)> =
         grams.iter().filter(|(g, c)| g.contains(phrase.as_str()) && **g != phrase && **c as f64 >= 0.8 * top as f64).collect();
-    if let Some((g, _)) = py::max_by(longer, |(_, c)| **c) {
+    if let Some((g, _)) = common::max_by(longer, |(_, c)| **c) {
         phrase = g.clone();
     }
     let names = country_names(iso);
@@ -222,7 +221,7 @@ fn country_names(iso: Option<&str>) -> Vec<String> {
     let Some(iso) = iso else { return vec![] };
     let Some(card) = geo::TABLE.countries.get(iso) else { return vec![] };
     let mut out: Vec<String> =
-        alternates(geo::get(ALIASES, iso)).into_iter().filter(|a| py::is_upper(a) && py::len(a) <= 4).collect();
+        alternates(geo::get(ALIASES, iso)).into_iter().filter(|a| common::is_upper(a) && a.chars().count() <= 4).collect();
     out.push(card.name.clone());
     out.extend(alternates(geo::get(geo::DEMONYMS, iso)));
     out
@@ -245,7 +244,7 @@ pub fn topics(day: &[Item], usual: &HashMap<String, f64>, days: usize) -> Vec<To
         if story.iter().all(|t| PLACE_WORDS.contains(t)) {
             continue;
         }
-        let main = py::max_by(story.iter(), |t| burst[*t].len()).unwrap().clone();
+        let main = common::max_by(story.iter(), |t| burst[*t].len()).unwrap().clone();
         let own: BTreeSet<String> = story
             .iter()
             .filter(|t| **t == main || burst[*t].intersection(&burst[&main]).count() as f64 >= OWN * burst[*t].len() as f64)
@@ -295,8 +294,8 @@ pub fn find(groups: &[Vec<Item>], found_topics: &[Topic]) -> Vec<Found> {
             continue;
         }
         let named: IndexMap<usize, Counter> = members.iter().map(|&k| (k, country_of(&groups[k]))).collect();
-        let total = py::sum(named.values());
-        let home_iso = py::most_common(&total).map(|(k, _)| k.to_string());
+        let total = common::sum(named.values());
+        let home_iso = common::most_common(&total).map(|(k, _)| k.to_string());
         let mut by_country: IndexMap<Option<String>, Vec<usize>> = IndexMap::new();
         for &k in &members {
             by_country.entry(home(&named[&k], home_iso.as_deref())).or_default().push(k);
@@ -317,7 +316,7 @@ pub fn find(groups: &[Vec<Item>], found_topics: &[Topic]) -> Vec<Found> {
             let word = if at_main >= 0.3 * arts as f64 || used.is_empty() {
                 main.clone()
             } else {
-                py::most_common(&used).unwrap().0.to_string()
+                common::most_common(&used).unwrap().0.to_string()
             };
             let shared = events.iter().filter(|&&k| outlets(&groups[k]) >= 2).count();
             if events.len() < MIN_EVENTS || shared < MIN_SHARED {

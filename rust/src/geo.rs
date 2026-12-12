@@ -1,4 +1,4 @@
-//! Where a story happens (geo.py): an offline lookup of countries (names, demonyms,
+//! Where a story happens: an offline lookup of countries (names, demonyms,
 //! capitals, big cities, leaders) in headlines and summaries, the cities and regions
 //! inside them (the gazetteer), time zones and country cards.
 
@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 
 use crate::model::{Item, Place, Spot};
 use crate::projection::project;
-use crate::py::{self, Counter};
+use crate::common::{self, Counter};
 use crate::{learn, paths};
 
 pub const DEMONYMS: &[(&str, &str)] = &[
@@ -121,7 +121,7 @@ pub fn get(table: &[(&'static str, &'static str)], iso: &str) -> Option<&'static
 
 /// The names in one of the tables' comma-separated lists.
 pub fn alternates(text: Option<&str>) -> Vec<String> {
-    text.unwrap_or("").split(',').map(py::strip).filter(|n| !n.is_empty()).map(str::to_string).collect()
+    text.unwrap_or("").split(',').map(str::trim).filter(|n| !n.is_empty()).map(str::to_string).collect()
 }
 
 #[derive(Deserialize, Clone)]
@@ -144,7 +144,7 @@ pub struct Country {
 pub struct Table {
     pub countries: IndexMap<String, Country>,
     regex: Regex,
-    /// name → (iso, kind), in the order Python's dict has them
+    /// name → (iso, kind), in the table's order (which decides between names that tie)
     pub lookup: IndexMap<String, (String, &'static str)>,
 }
 
@@ -161,7 +161,7 @@ pub static TABLE: LazyLock<Table> = LazyLock::new(|| {
                 found.entry(n).or_insert(kind);
             }
         }
-        patterns.extend(found.into_iter().filter(|(n, _)| py::len(n) >= 2).map(|(n, k)| (n, iso.clone(), k)));
+        patterns.extend(found.into_iter().filter(|(n, _)| n.chars().count() >= 2).map(|(n, k)| (n, iso.clone(), k)));
     }
     for (iso, name, lat, lon, more) in EXTRA {
         countries.entry(iso.to_string()).or_insert_with(|| Country {
@@ -175,7 +175,7 @@ pub static TABLE: LazyLock<Table> = LazyLock::new(|| {
         patterns.extend(alternates(get(LEADERS, iso)).into_iter().map(|n| (n, iso.to_string(), "leader")));
     }
     // longest first (stable), so "South Sudan" wins over "Sudan"
-    patterns.sort_by_key(|p| std::cmp::Reverse(py::len(&p.0)));
+    patterns.sort_by_key(|p| std::cmp::Reverse(p.0.chars().count()));
     let alternation: Vec<String> = patterns.iter().map(|p| regex::escape(&p.0)).collect();
     let regex = Regex::new(&format!(r"\b({})\b", alternation.join("|"))).expect("country pattern");
     let mut lookup = IndexMap::new();
@@ -230,10 +230,10 @@ pub fn locate(articles: &[Item]) -> Option<Place> {
         let mut total = Counter::new();
         for a in articles {
             let title: Counter = places(&a.title).into_iter().map(|(k, v)| (k, v * 3.0)).collect();
-            py::update(&mut total, &title);
-            py::update(&mut total, &places(a.summary()));
+            common::update(&mut total, &title);
+            common::update(&mut total, &places(a.summary()));
         }
-        py::most_common(&total).map(|(k, _)| k.to_string())
+        common::most_common(&total).map(|(k, _)| k.to_string())
     }?;
     let c = &TABLE.countries[&iso];
     let (x, y) = project(c.lon, c.lat);
@@ -317,11 +317,11 @@ fn phrases(text: &str) -> Vec<(String, String)> {
     let names = &*GAZETTEER;
     let mut out = vec![];
     for m in RUN.find_iter(text) {
-        let mut words: Vec<&str> = py::split(m.as_str()).into_iter().map(clean_word).collect();
+        let mut words: Vec<&str> = common::split(m.as_str()).into_iter().map(clean_word).collect();
         let tail: String = text[m.end()..].chars().take(30).collect();
-        let mut after = py::split(&tail)
+        let mut after = common::split(&tail)
             .first()
-            .map(|w| py::strip_chars(&w.to_lowercase(), ".,;:").to_string())
+            .map(|w| w.to_lowercase().trim_matches(|c| ".,;:".contains(c)).to_string())
             .unwrap_or_default();
         if words.len() > 1 && REGION_WORDS.contains(&words[words.len() - 1].to_lowercase().as_str()) {
             after = words.pop().unwrap().to_lowercase();
@@ -356,9 +356,9 @@ pub fn spots(text: &str) -> Vec<Spot> {
         let here: Vec<usize> = (0..options.len()).filter(|&i| named.contains(options[i].iso)).collect();
         let best = if !here.is_empty() {
             let prefer = if REGION_WORDS.contains(&after.as_str()) { "region" } else { "city" };
-            py::max_by(here, |&i| (options[i].kind == prefer, options[i].population)).unwrap()
+            common::max_by(here, |&i| (options[i].kind == prefer, options[i].population)).unwrap()
         } else {
-            let best = py::max_by(0..options.len(), |&i| options[i].population).unwrap();
+            let best = common::max_by(0..options.len(), |&i| options[i].population).unwrap();
             let rival = (0..options.len()).filter(|&i| i != best).map(|i| options[i].population).fold(None, |m: Option<f64>, p| Some(m.map_or(p, |m| m.max(p))));
             if options[best].population < BIG_CITY || rival.is_some_and(|r| r * 5.0 > options[best].population) {
                 continue;
@@ -379,7 +379,7 @@ pub fn surnames<'a>(texts: impl IntoIterator<Item = &'a str>) -> HashSet<String>
     let mut found = HashSet::new();
     for text in texts {
         for m in RUN.find_iter(text) {
-            let words: Vec<&str> = py::split(m.as_str()).into_iter().map(clean_word).collect();
+            let words: Vec<&str> = common::split(m.as_str()).into_iter().map(clean_word).collect();
             let last = words[words.len() - 1];
             if words.len() < 2 || names.contains(&words.join(" ")) || !names.contains(last) {
                 continue;
@@ -419,7 +419,7 @@ static ZONES: LazyLock<HashMap<String, Vec<Zone>>> = LazyLock::new(|| {
     let mut zones: HashMap<String, Vec<Zone>> = HashMap::new();
     let coords = Regex::new(r"^([+-]\d+)([+-]\d+)").unwrap();
     for line in include_str!("../data/zone1970.tab").lines() {
-        if line.starts_with('#') || py::strip(line).is_empty() {
+        if line.starts_with('#') || line.trim().is_empty() {
             continue;
         }
         let parts: Vec<&str> = line.split('\t').collect();

@@ -1,4 +1,4 @@
-//! Stage 1 of the pipeline: is an article news? (news.py). The cheap evidence from the
+//! Stage 1 of the pipeline: is an article news? The cheap evidence from the
 //! feed (headline, url, how the piece is built) and the learned model over it.
 
 use std::sync::LazyLock;
@@ -8,7 +8,7 @@ use regex::Regex;
 use serde_json::Value;
 
 use crate::model::Item;
-use crate::{embed, learn, py};
+use crate::{embed, learn, common};
 
 fn re(p: &str) -> Regex {
     Regex::new(p).unwrap()
@@ -35,15 +35,15 @@ static VIDEO_PATH: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)/(videos?|tv-show
 static VIDEO_HEADLINE: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)^\W*(video|watch|replay|live video)\b\s*[:|-]|^footage shows\b"));
 
 pub fn headline_says_not_news(title: &str) -> bool {
-    py::split(title).len() < 3 || HEADLINE.is_match(title)
+    common::split(title).len() < 3 || HEADLINE.is_match(title)
 }
 
 pub fn url_says_not_news(url: &str) -> bool {
-    PATH.is_match(py::url_path(url))
+    PATH.is_match(crate::http::url_path(url))
 }
 
 pub fn results_page(title: &str) -> bool {
-    RESULTS.is_match(py::strip(title))
+    RESULTS.is_match(title.trim())
 }
 
 pub fn is_news(a: &Item) -> bool {
@@ -51,7 +51,7 @@ pub fn is_news(a: &Item) -> bool {
 }
 
 pub fn video_page(title: &str, url: &str) -> bool {
-    VIDEO_PATH.is_match(py::url_path(url)) || VIDEO_HEADLINE.is_match(title)
+    VIDEO_PATH.is_match(crate::http::url_path(url)) || VIDEO_HEADLINE.is_match(title)
 }
 
 // ---------- formats ----------
@@ -125,11 +125,12 @@ pub fn unescape(s: &str) -> String {
     htmlize::unescape(s).into_owned()
 }
 
-/// Yes/no signals of a piece's format, from its headline, summary and url, in news.py's order.
+/// Yes/no signals of a piece's format, from its headline, summary and url, in a fixed order
+/// (the news model's evidence is these, by position).
 pub fn formats(title: &str, summary: &str, url: &str) -> IndexMap<&'static str, bool> {
-    let t = py::squash(&unescape(title).to_lowercase());
-    let s = py::squash(&unescape(summary));
-    let opening = py::first_words(&s, 30).to_lowercase();
+    let t = common::squash(&unescape(title).to_lowercase());
+    let s = common::squash(&unescape(summary));
+    let opening = common::first_words(&s, 30).to_lowercase();
     let mut out = IndexMap::new();
     out.insert("video", video_page(title, url));
     out.insert("advertorial", ADVERTORIAL.is_match(url));
@@ -167,21 +168,21 @@ static ID: LazyLock<Regex> = LazyLock::new(|| re(r"\d{3}"));
 
 /// Feed text without HTML entities, newsletter promos and extra spaces.
 pub fn clean(text: &str) -> String {
-    py::squash(&PROMO.replace_all(&unescape(text), " "))
+    common::squash(&PROMO.replace_all(&unescape(text), " "))
 }
 
 pub fn summary(a: &Item, words: usize) -> String {
-    py::first_words(&clean(a.summary()), words)
+    common::first_words(&clean(a.summary()), words)
 }
 
 /// The outlet and the url's first three path segments (no ids or slugs).
 pub fn url_tokens(a: &Item) -> Vec<String> {
-    let path = py::url_path(&a.url).to_lowercase();
+    let path = crate::http::url_path(&a.url).to_lowercase();
     let mut out = vec![format!("outlet:{}", a.source)];
     out.extend(
         SEGMENT
             .split(&path)
-            .filter(|s| !s.is_empty() && py::len(s) < 25 && !ID.is_match(s))
+            .filter(|s| !s.is_empty() && s.chars().count() < 25 && !ID.is_match(s))
             .take(3)
             .map(|s| format!("path:{s}")),
     );
@@ -212,7 +213,7 @@ pub fn chances(articles: &[Item], model: &Value) -> Option<Vec<f64>> {
             .map(|(a, v)| {
                 let mut x = evidence(a);
                 let centred: Vec<f64> = v.iter().zip(&mean).map(|(&vi, m)| vi as f64 - m).collect();
-                x.extend(components.iter().map(|c| py::fsum(centred.iter().zip(c).map(|(a, b)| a * b))));
+                x.extend(components.iter().map(|c| (centred.iter().zip(c).map(|(a, b)| a * b)).sum::<f64>()));
                 let mut flags = vec![0.0; index.len()];
                 for t in url_tokens(a) {
                     if let Some(&i) = index.get(t.as_str()) {
@@ -220,7 +221,7 @@ pub fn chances(articles: &[Item], model: &Value) -> Option<Vec<f64>> {
                     }
                 }
                 x.extend(flags);
-                let z = py::fsum(x.iter().zip(&weights).map(|(a, b)| a * b)) + bias;
+                let z = (x.iter().zip(&weights).map(|(a, b)| a * b)).sum::<f64>() + bias;
                 1.0 / (1.0 + (-z).exp())
             })
             .collect(),

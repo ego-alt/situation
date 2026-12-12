@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use crate::db::{self, t};
 use crate::dispatch::{latest, out};
 use crate::http;
-use crate::pyjson::{Failure, Py, fail, float_or_zero, py_str, s, truthy};
+use crate::failure::{Failure, Fields, bad, float_or_zero, s, text, truthy};
 use crate::model::Time;
 use crate::page::iso;
 use crate::random::Random;
@@ -75,8 +75,7 @@ fn window(edition: &str) -> Option<(Time, Time)> {
 
 /// Every question an issue out at `start` could ask, from every category read (read_events,
 /// then eligible). Each event is judged as its page comes in and only its candidate kept: the
-/// pages come to a hundred MB of JSON. As with Python's dict of events, one read again takes
-/// the place of the first, in the first's position.
+/// pages come to a hundred MB of JSON. An event read again replaces the first, in its position.
 fn candidates(start: Time, end: Time) -> Result<Vec<Pick>, Failure> {
     let mut seen: indexmap::IndexMap<String, Option<Pick>> = indexmap::IndexMap::new();
     for slug in CATEGORIES {
@@ -87,11 +86,11 @@ fn candidates(start: Time, end: Time) -> Result<Vec<Pick>, Failure> {
             ];
             // read as only the fields the choosing looks at: a page is up to 15 MB of JSON
             let body = http::get(EVENTS, &params)?.body;
-            let batch: Vec<SlimEvent> = serde_json::from_slice(&body).map_err(|e| fail("JSONDecodeError", e.to_string()))?;
+            let batch: Vec<SlimEvent> = serde_json::from_slice(&body).map_err(|e| bad(e.to_string()))?;
             drop(body);
             let n = batch.len();
             for e in batch.into_iter().map(SlimEvent::into_value) {
-                seen.insert(py_str(e.at("id")?), eligible(&e, start, end)?);
+                seen.insert(text(e.at("id")?), eligible(&e, start, end)?);
             }
             if n < 100 {
                 break;
@@ -174,17 +173,17 @@ fn read_market(market: &str) -> Result<Value, Failure> {
 
 fn time_of(text: Option<&str>) -> Option<Time> {
     let text = text.filter(|t| !t.is_empty())?;
-    crate::py::fromisoformat(&text.replace(' ', "T"))
+    crate::db::iso_time(&text.replace(' ', "T"))
 }
 
 /// The price of Yes: the crowd's chance.
 fn yes(market: &Value) -> Result<Option<f64>, Failure> {
     let raw = market.get("outcomePrices").filter(|v| truthy(v)).and_then(Value::as_str).unwrap_or("[]");
-    let prices: Vec<Value> = serde_json::from_str(raw).map_err(|e| fail("JSONDecodeError", e.to_string()))?;
+    let prices: Vec<Value> = serde_json::from_str(raw).map_err(|e| bad(e.to_string()))?;
     match prices.first() {
         None => Ok(None),
-        Some(Value::String(p)) => crate::py::strip(p).parse().map(Some).map_err(|_| fail("ValueError", p.clone())),
-        Some(v) => v.as_f64().map(Some).ok_or_else(|| fail("TypeError", "price")),
+        Some(Value::String(p)) => p.trim().parse().map(Some).map_err(|_| bad(p.clone())),
+        Some(v) => v.as_f64().map(Some).ok_or_else(|| bad("price")),
     }
 }
 
@@ -206,7 +205,7 @@ fn askable_market(m: &Value, start: Time, end: Time) -> Result<bool, Failure> {
     let made = time_of(m.get("createdAt").and_then(Value::as_str).filter(|x| !x.is_empty()).or(m.get("startDate").and_then(Value::as_str)));
     let ends = time_of(m.get("endDate").and_then(Value::as_str));
     let outcomes: Value = serde_json::from_str(m.get("outcomes").filter(|v| truthy(v)).and_then(Value::as_str).unwrap_or("[]"))
-        .map_err(|e| fail("JSONDecodeError", e.to_string()))?;
+        .map_err(|e| bad(e.to_string()))?;
     if outcomes != json!(["Yes", "No"]) || m.get("closed").is_some_and(truthy) || BLOCK_WORDS.is_match(s(m, "question")) || yes(m)?.is_none() {
         return Ok(false);
     }
@@ -279,12 +278,12 @@ fn eligible(e: &Value, start: Time, end: Time) -> Result<Option<Pick>, Failure> 
         let source = [s(m, "resolutionSource"), s(e, "resolutionSource")].into_iter().find(|x| !x.is_empty()).unwrap_or("");
         let rule = [s(m, "description"), s(e, "description")].into_iter().find(|x| !x.is_empty()).unwrap_or("");
         Ok(Some(Pick {
-            market: py_str(m.at("id")?),
-            event: py_str(e.at("id")?),
+            market: text(m.at("id")?),
+            event: text(e.at("id")?),
             slug: e.get("slug").and_then(Value::as_str).map(str::to_string),
             question: s(m, "question").to_string(),
             title: placed(s(m, "question"), s(e, "title"), rule),
-            rule: crate::py::strip(rule).to_string(),
+            rule: rule.trim().to_string(),
             source: source.starts_with("https://").then(|| source.to_string()),
             subject: subject.unwrap(),
             closes: time_of(m.at("endDate")?.as_str()),
@@ -388,7 +387,7 @@ fn moves(from: &str) -> &'static [&'static str] {
 
 fn move_to(conn: &Connection, edition: &str, from: &str, state: &str, now: Time) -> Result<()> {
     if !moves(from).contains(&state) {
-        return Err(fail("ValueError", format!("a question can't go from {from} to {state}")).into());
+        return Err(bad(format!("a question can't go from {from} to {state}")).into());
     }
     conn.execute("UPDATE questions SET state = ? WHERE edition = ?", params![state, edition])?;
     if moves(state).is_empty() {
@@ -403,7 +402,7 @@ fn ask(conn: &Connection, edition: &str, now: Time, rng: &mut Random) -> Result<
     if exists {
         return Ok(());
     }
-    let (start, end) = window(edition).ok_or_else(|| fail("ValueError", edition.to_string()))?;
+    let (start, end) = window(edition).ok_or_else(|| bad(edition.to_string()))?;
     let mut stmt = conn.prepare("SELECT questions.event FROM questions")?;
     let asked: HashSet<String> = stmt.query_map([], |r| r.get::<_, Option<String>>(0))?.filter_map(|e| e.ok().flatten()).filter(|e| !e.is_empty()).collect();
     let pick = choose(candidates(start, end)?, &asked, rng);
@@ -431,7 +430,8 @@ fn settle(conn: &Connection, now: Time) -> Result<usize> {
         stmt.query_map(["open", "closed"], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?.collect::<rusqlite::Result<_>>()?;
     let mut changed = 0;
     for (edition, state, market, closes) in open {
-        let m = read_market(market.as_deref().unwrap_or("None"))?;
+        let Some(market) = market else { continue };
+        let m = read_market(&market)?;
         let closes = db::opt_time(closes);
         let to = match outcome(&m)? {
             Some(o) => Some(o),
@@ -459,11 +459,11 @@ pub fn answer(conn: &Connection, edition: &str, user: &str, chance: i64, now: Ti
     if !(0..=100).contains(&chance) || chance % STEP != 0 {
         return Err(Answer::Refused(format!("A chance is 0 to 100, in steps of {STEP}.")));
     }
-    let m = read_market(market.as_deref().unwrap_or("None")).map_err(|e| Answer::Unreachable(e.into()))?;
+    let Some(market) = market else { return Err(Answer::Refused("This question has closed.".into())) };
+    let m = read_market(&market).map_err(|e| Answer::Unreachable(e.into()))?;
     let crowd = match yes(&m) {
         Ok(Some(c)) if !m.get("closed").is_some_and(truthy) => c,
         Ok(_) => return Err(Answer::Refused("This question has closed.".into())),
-        Err(e) if e.name == "ValueError" => return Err(Answer::Refused(e.detail)),
         Err(e) => return Err(Answer::Unreachable(e.into())),
     };
     conn.execute(
@@ -515,16 +515,13 @@ pub fn run(conn: &Connection, now: Time, rng: &mut Random) -> Result<()> {
     };
     let error = match attempt() {
         Ok(()) => None,
-        Err(e) if http::is_request(&e) || e.downcast_ref::<Failure>().is_some_and(|f| matches!(f.name, "ValueError" | "KeyError")) => {
-            Some(http::name_of(&e))
-        }
-        Err(e) => return Err(e),
+        Err(e) => Some(crate::failure::of(&e).ok_or(e)?),
     };
     conn.execute(
         "INSERT INTO source_status (\"key\", last_try, items) VALUES ('forecast', ?, 0) ON CONFLICT(\"key\") DO UPDATE SET last_try = excluded.last_try",
         [t(now)],
     )?;
-    conn.execute("UPDATE source_status SET error = ? WHERE \"key\" = 'forecast'", [error])?;
+    conn.execute("UPDATE source_status SET error = ? WHERE \"key\" = 'forecast'", [&error])?;
     if error.is_none() {
         conn.execute("UPDATE source_status SET last_ok = ? WHERE \"key\" = 'forecast'", [t(now)])?;
     }
@@ -581,7 +578,7 @@ fn question_json(q: &Question, guess: Option<(i64, f64)>, now: Time) -> Value {
         "title": q.title, "rule": q.rule, "source": q.source, "subject": q.subject,
         "closes": iso(q.closes), "volume": q.volume,
         "news": q.news.as_deref().and_then(|n| serde_json::from_str::<Value>(n).ok()).filter(|v| !v.is_null()).unwrap_or(json!([])),
-        "link": format!("https://polymarket.com/event/{}", q.slug.as_deref().unwrap_or("None")),
+        "link": q.slug.as_deref().map(|slug| format!("https://polymarket.com/event/{slug}")),
         "yours": guess.map(|g| g.0),
     });
     let o = out.as_object_mut().unwrap();
@@ -594,8 +591,8 @@ fn question_json(q: &Question, guess: Option<(i64, f64)>, now: Time) -> Value {
     {
         o.insert(
             "score".into(),
-            json!({"yours": crate::py::round(brier(chance as f64 / 100.0, &q.state), 3),
-                   "crowd": crate::py::round(brier(crowd, &q.state), 3)}),
+            json!({"yours": crate::common::round(brier(chance as f64 / 100.0, &q.state), 3),
+                   "crowd": crate::common::round(brier(crowd, &q.state), 3)}),
         );
     }
     out

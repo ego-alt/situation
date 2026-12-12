@@ -11,7 +11,7 @@ use rusqlite::{Connection, params};
 
 use crate::db::{self, t};
 use crate::http;
-use crate::pyjson::{Py, fail, py_str, s, truthy};
+use crate::failure::{Fields, bad, s, text, truthy};
 use crate::model::Time;
 use serde_json::Value;
 
@@ -92,7 +92,7 @@ fn same_quake() -> (Duration, f64) {
 
 /// GDACS's times, which are UTC without saying so.
 fn utc(text: &str) -> Option<Time> {
-    crate::py::fromisoformat(text)
+    crate::db::iso_time(text)
 }
 
 fn title_of(kind: &str, name: &str, magnitude: Option<f64>) -> String {
@@ -101,7 +101,7 @@ fn title_of(kind: &str, name: &str, magnitude: Option<f64>) -> String {
             Some(m) => format!("M{m:.1} earthquake"),
             None => "Earthquake".into(),
         },
-        "TC" if !name.is_empty() => format!("Cyclone {}", crate::py::title(name.split('-').next().unwrap_or(""))),
+        "TC" if !name.is_empty() => format!("Cyclone {}", crate::common::title(name.split('-').next().unwrap_or(""))),
         "TC" => "Tropical cyclone".into(),
         "VO" if !name.is_empty() => format!("{name} eruption"),
         "VO" => "Eruption".into(),
@@ -111,7 +111,7 @@ fn title_of(kind: &str, name: &str, magnitude: Option<f64>) -> String {
 
 /// "Philippines, Guam, Japan" as "Philippines and 2 more".
 fn places_named(names: Option<&str>) -> Option<String> {
-    let named: Vec<&str> = names.unwrap_or("").split(',').map(crate::py::strip).filter(|n| !n.is_empty()).collect();
+    let named: Vec<&str> = names.unwrap_or("").split(',').map(str::trim).filter(|n| !n.is_empty()).collect();
     match named.len() {
         0 => None,
         1 => Some(named[0].to_string()),
@@ -137,7 +137,7 @@ fn gdacs(record: &Value) -> Result<Option<Signal>> {
     let magnitude = if kind == "EQ" { p.get("severitydata").filter(|v| truthy(v)).and_then(|d| d.get("severity")).and_then(Value::as_f64) } else { None };
     let mut name = s(p, "eventname").to_string();
     if kind == "VO" {
-        name = crate::py::strip(&ERUPTION.replace(s(p, "name"), "")).to_string();
+        name = (&ERUPTION.replace(s(p, "name"), "")).trim().to_string();
     }
     let affected: Vec<String> = p
         .get("affectedcountries")
@@ -151,10 +151,10 @@ fn gdacs(record: &Value) -> Result<Option<Signal>> {
         _ => None,
     };
     let from = p.at("fromdate")?.as_str().unwrap_or("");
-    let started = utc(from).ok_or_else(|| fail("ValueError", from.to_string()))?;
+    let started = utc(from).ok_or_else(|| bad(from.to_string()))?;
     let to = p.get("todate").and_then(Value::as_str).filter(|t| !t.is_empty()).unwrap_or(from);
     Ok(Some(Signal {
-        id: format!("gdacs:{kind}:{}", p.get("eventid").map_or("None".into(), py_str)),
+        id: format!("gdacs:{kind}:{}", text(p.at("eventid")?)),
         source: "GDACS".into(),
         kind: kind.into(),
         level,
@@ -165,7 +165,7 @@ fn gdacs(record: &Value) -> Result<Option<Signal>> {
         lon,
         magnitude,
         started,
-        ended: utc(to).ok_or_else(|| fail("ValueError", to.to_string()))?,
+        ended: utc(to).ok_or_else(|| bad(to.to_string()))?,
         url,
     }))
 }
@@ -182,18 +182,18 @@ fn usgs(record: &Value) -> Result<Option<Signal>> {
         return Ok(None);
     }
     let (lon, lat) = coords(record)?;
-    let ms = p.at("time")?.as_f64().ok_or_else(|| fail("TypeError", "time"))?;
-    let at = chrono::DateTime::from_timestamp_micros((ms * 1000.0).round_ties_even() as i64).ok_or_else(|| fail("ValueError", "time"))?;
+    let ms = p.at("time")?.as_f64().ok_or_else(|| bad("time"))?;
+    let at = chrono::DateTime::from_timestamp_micros((ms * 1000.0).round_ties_even() as i64).ok_or_else(|| bad("time"))?;
     let place = p.get("place").and_then(Value::as_str).map(str::to_string);
     let named = crate::geo::places(place.as_deref().unwrap_or(""));
     Ok(Some(Signal {
-        id: format!("usgs:{}", record.get("id").map_or("None".into(), py_str)),
+        id: format!("usgs:{}", text(record.at("id")?)),
         source: "USGS".into(),
         kind: "EQ".into(),
         level: if alert == "orange" || alert == "red" { alert } else { "orange".into() },
         title: title_of("EQ", "", Some(magnitude)),
         place,
-        iso: crate::py::most_common(&named).map(|(i, _)| i.to_string()),
+        iso: crate::common::most_common(&named).map(|(i, _)| i.to_string()),
         lat,
         lon,
         magnitude: Some(magnitude),
@@ -270,7 +270,7 @@ pub fn store(conn: &Connection, now: Time, reads: Reads) -> Result<()> {
                 conn.execute("UPDATE source_status SET last_ok = ? WHERE \"key\" = ?", params![t(now), k])?;
                 found.extend(got);
             }
-            Err(e) => db::status(conn, &k, now, None, Some(http::name_of(&e)), false)?,
+            Err(e) => db::status(conn, &k, now, None, crate::failure::of(&e).as_deref(), false)?,
         }
     }
     let tx = conn.unchecked_transaction()?;

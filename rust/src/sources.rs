@@ -1,4 +1,4 @@
-//! The outlets Situation reads (sources.py): each one's weight toward a story's breadth,
+//! The outlets Situation reads: each one's weight toward a story's breadth,
 //! whether its feed is in front-page order, and the newsroom it belongs to.
 
 pub struct Source {
@@ -70,13 +70,13 @@ pub fn clean(raw: Option<&str>) -> String {
         last = m.end();
     }
     out.push_str(&escape(&ANY_TAG.replace_all(&text[last..], " ")));
-    crate::py::squash(&out)
+    crate::common::squash(&out)
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
-    fn clean_as_python_does() {
+    fn clean_keeps_italics_and_chemistry_and_drops_the_rest() {
         assert_eq!(super::clean(Some("Well-being<sup>1</sup> of <EM>Homo</EM> &amp; <b>H<sub>2</sub>O</b> <a href=x>x</a>")),
                    "Well-being of <i>Homo</i> &amp; H<sub>2</sub>O x");
     }

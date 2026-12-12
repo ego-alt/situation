@@ -1,18 +1,13 @@
-//! Stage 2 of the pipeline: which news articles report the same event (cluster.py),
-//! by the hand rules: TF-IDF likeness, single links above a threshold, each linked
-//! group cut into the events in it.
-//!
-//! cluster.py's by_meaning (average linkage on meaning vectors, switched on by
-//! instance/models/meaning.json) isn't deployed and isn't ported: with that file
-//! present this says so once and keeps to the rules.
+//! Stage 2 of the pipeline: which news articles report the same event, by the hand rules:
+//! TF-IDF likeness, single links above a threshold, each linked group cut into the events
+//! in it. `situation train grouping` scores it against the ground truth.
 
 use std::collections::HashSet;
-use std::sync::Once;
 
 use indexmap::IndexMap;
 
 use crate::model::Item;
-use crate::py::{self, Counter};
+use crate::common::{self, Counter};
 use crate::text::{Vector, cosine, document, names, place_weights, tfidf};
 
 const THRESHOLD: f64 = 0.26;
@@ -23,9 +18,9 @@ const EVENT: f64 = 0.2;
 const PLACE_SHARE: f64 = 0.5;
 
 fn main_place(members: &[usize], wheres: &[Counter]) -> Option<String> {
-    let total = py::sum(members.iter().map(|&i| &wheres[i]));
-    let (iso, n) = py::most_common(&total)?;
-    (n >= PLACE_SHARE * py::fsum(total.values().copied())).then(|| iso.to_string())
+    let total = common::sum(members.iter().map(|&i| &wheres[i]));
+    let (iso, n) = common::most_common(&total)?;
+    (n >= PLACE_SHARE * (total.values().copied()).sum::<f64>()).then(|| iso.to_string())
 }
 
 fn centroid(members: &[usize], vectors: &[Vector], keep: impl Fn(&str) -> bool) -> Vector {
@@ -37,8 +32,7 @@ fn centroid(members: &[usize], vectors: &[Vector], keep: impl Fn(&str) -> bool) 
             }
         }
     }
-    // `** 0.5`: C's pow(), as Python computes it
-    let norm = py::fsum(c.values().map(|x| x * x)).powf(0.5);
+    let norm = (c.values().map(|x| x * x)).sum::<f64>().powf(0.5);
     let norm = if norm == 0.0 { 1.0 } else { norm };
     c.into_iter().map(|(t, x)| (t, x / norm)).collect()
 }
@@ -54,7 +48,7 @@ fn cores(members: &[usize], vectors: &[Vector]) -> Vec<Vec<usize>> {
     }
     let pair = |total: &IndexMap<(usize, usize), f64>, a: usize, b: usize| if total.contains_key(&(a, b)) { (a, b) } else { (b, a) };
     while parts.len() > 1 {
-        let Some((&(a, b), best)) = py::max_by(
+        let Some((&(a, b), best)) = common::max_by(
             total.iter().map(|(k, t)| (k, t / (parts[&k.0].len() * parts[&k.1].len()) as f64)),
             |&(_, v)| v,
         ) else {
@@ -87,7 +81,7 @@ fn split(members: &[usize], vectors: &[Vector], named: &HashSet<String>, wheres:
     if big.len() < 2 {
         return vec![members.to_vec()];
     }
-    let event: Vec<Vector> = big.iter().map(|c| centroid(c, vectors, |t| !named.contains(t) && !py::is_digit(t))).collect();
+    let event: Vec<Vector> = big.iter().map(|c| centroid(c, vectors, |t| !named.contains(t) && !common::is_digit(t))).collect();
     let place: Vec<Option<String>> = big.iter().map(|c| main_place(c, wheres)).collect();
     let mut parent: Vec<usize> = (0..big.len()).collect();
     fn find(parent: &[usize], mut i: usize) -> usize {
@@ -118,7 +112,7 @@ fn split(members: &[usize], vectors: &[Vector], named: &HashSet<String>, wheres:
     for c in &parts {
         if c.len() < 3 {
             for &i in c {
-                let n = py::max_by(0..out.len(), |&n| cosine(&vectors[i], &whole[n])).unwrap();
+                let n = common::max_by(0..out.len(), |&n| cosine(&vectors[i], &whole[n])).unwrap();
                 out[n].push(i);
             }
         }
@@ -131,17 +125,8 @@ fn shared_enough(a: &Vector, b: &Vector, named: &HashSet<String>) -> bool {
     shared.len() >= SHARED_TERMS || shared.iter().any(|t| named.contains(*t))
 }
 
-static MEANING: Once = Once::new();
-
 /// Indexes of `articles` grouped into events, biggest first, each group's most typical first.
 pub fn cluster(articles: &[Item]) -> Vec<Vec<usize>> {
-    if crate::learn::load("meaning").is_some() {
-        MEANING.call_once(|| eprintln!("instance/models/meaning.json is ignored: grouping by meaning isn't ported; the hand rules group"));
-    }
-    by_rules(articles)
-}
-
-pub fn by_rules(articles: &[Item]) -> Vec<Vec<usize>> {
     let vectors = tfidf(&articles.iter().map(|a| document(&a.title, a.summary())).collect::<Vec<_>>());
     let named = names(articles.iter().map(|a| (a.title.as_str(), a.summary())));
     let mut parent: Vec<usize> = (0..articles.len()).collect();

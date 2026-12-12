@@ -126,7 +126,7 @@ mod tests {
 
     #[test]
     fn a_round_is_one_line_naming_the_silent_feeds() {
-        let report = vec![("bbc".to_string(), 40, None), ("npr".to_string(), 0, Some("ReadTimeout".to_string()))];
+        let report = vec![("bbc".to_string(), 40, None), ("npr".to_string(), 0, Some("timeout".to_string()))];
         let r = pipeline::RunResult { fetched: 40, new: 3, stories: 120, cleared: 10 };
         let line = round_line(&report, &r, std::time::Duration::from_millis(4120));
         assert_eq!(line, "news: 1/2 feeds (npr silent), 40 items (3 new), 120 stories, 10 clear the bar, 4.1s");

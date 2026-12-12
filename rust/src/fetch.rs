@@ -6,10 +6,10 @@ use regex::Regex;
 
 use crate::db::Report;
 use crate::http::{self, Failure};
-use crate::pyjson::Py;
+use crate::failure::Fields;
 use crate::news::unescape;
 use crate::pipeline::{FeedItem, Itn};
-use crate::py;
+use crate::common;
 use crate::sources::{ITN_URL, SOURCES, Source};
 use crate::feed;
 
@@ -22,19 +22,19 @@ static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]+>").unwrap());
 /// Plain text: tags out, entities read, whitespace squeezed, at most `limit` characters.
 pub fn text(raw: Option<&str>, limit: usize) -> String {
     let t = unescape(&TAG.replace_all(raw.unwrap_or(""), " "));
-    py::squash(&t).chars().take(limit).collect()
+    common::squash(&t).chars().take(limit).collect()
 }
 
 /// The link if it's an ordinary web address (a feed could carry a javascript: one).
 pub fn web_link(url: Option<&str>) -> Option<String> {
-    let u = py::strip(url.unwrap_or(""));
+    let u = (url.unwrap_or("")).trim();
     let head: String = u.chars().take(8).collect::<String>().to_ascii_lowercase();
     (head.starts_with("http://") || head.starts_with("https://")).then(|| u.to_string())
 }
 
 /// A topic or section page in Google's feed, not an article.
 pub fn topic_page(title: &str) -> bool {
-    py::split(title).len() < 4 || title.contains(" | ")
+    common::split(title).len() < 4 || title.contains(" | ")
 }
 
 /// A feed's items, in the feed's own order. Fails when the feed can't be read.
@@ -54,7 +54,7 @@ pub fn fetch_source(source: &Source) -> Result<Vec<FeedItem>, Failure> {
             if let Some(name) = e.source.as_deref().filter(|n| !n.is_empty()) {
                 let tail = format!(" - {name}");
                 if let Some(stem) = title.strip_suffix(&tail) {
-                    title = stem.trim_end_matches(py::is_space).to_string();
+                    title = stem.trim_end_matches(common::is_space).to_string();
                 }
             }
             if topic_page(&title) {
@@ -79,7 +79,7 @@ pub fn fetch_source(source: &Source) -> Result<Vec<FeedItem>, Failure> {
 fn attempt(source: &Source) -> Read {
     match fetch_source(source) {
         Ok(items) => (items, None),
-        Err(e) => (vec![], Some(e.status.map_or(e.name.to_string(), |s| format!("HTTP {s}")))),
+        Err(e) => (vec![], Some(e.short())),
     }
 }
 
@@ -129,7 +129,7 @@ pub fn parse_itn(page: &str) -> Itn {
     let items: Vec<String> = ITEM
         .captures_iter(head)
         .map(|c| text(Some(&c[1]), 500))
-        .filter(|i| py::len(i) > 25)
+        .filter(|i| i.chars().count() > 25)
         .map(|i| PICTURED.replace_all(&i, "").into_owned())
         .collect();
     let mut ongoing = vec![];
@@ -149,7 +149,7 @@ pub fn fetch_itn() -> Itn {
     let read = || -> Result<Itn, Failure> {
         let v = http::get(ITN_URL, &[])?.json()?;
         let html = v.at("parse")?.at("text")?;
-        Ok(parse_itn(html.as_str().ok_or_else(|| http::fail("TypeError", "text"))?))
+        Ok(parse_itn(html.as_str().ok_or_else(|| crate::failure::bad("text"))?))
     };
     read().unwrap_or(Itn { items: vec![], ongoing: vec![] })
 }

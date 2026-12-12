@@ -1,7 +1,7 @@
-//! Your judgements on /label (labels.py): which of two stories matters more, and would you
-//! want one on your page today. Each is asked about a saved snapshot of the articles
-//! (instance/snapshots/, one every SNAPSHOT_EVERY), so tools/train.py (Python, offline, on
-//! a copy) can score the ranking on exactly what you judged and fit the rank model.
+//! Your judgements on /label: which of two stories matters more, and would you want one on
+//! your page today. Each is asked about a saved snapshot of the articles (instance/snapshots/,
+//! one every SNAPSHOT_EVERY), so `situation train` can score the ranking on exactly what you
+//! judged and fit the rank model.
 
 use std::collections::HashSet;
 use std::io::{Read, Write};
@@ -90,7 +90,7 @@ pub struct Snapshot {
 
 /// A snapshot's items deduplicated, with their outlets and times, as the pipeline sees them.
 pub fn read_snapshot(data: &Value) -> Result<Snapshot> {
-    let taken = crate::py::fromisoformat(data["taken"].as_str().unwrap_or("")).ok_or_else(|| anyhow::anyhow!("no time taken"))?;
+    let taken = crate::db::iso_time(data["taken"].as_str().unwrap_or("")).ok_or_else(|| anyhow::anyhow!("no time taken"))?;
     let mut seen = HashSet::new();
     let mut items = vec![];
     for (n, i) in data["items"].as_array().into_iter().flatten().enumerate() {
@@ -107,7 +107,7 @@ pub fn read_snapshot(data: &Value) -> Result<Snapshot> {
             summary: i["summary"].as_str().map(str::to_string),
             url,
             position: i["position"].as_i64(),
-            published: i["published"].as_str().and_then(crate::py::fromisoformat).unwrap_or(taken),
+            published: i["published"].as_str().and_then(crate::db::iso_time).unwrap_or(taken),
         });
     }
     let itn = data["itn"]["items"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect();
@@ -257,7 +257,7 @@ pub fn record(conn: &Connection, answer: &Value, now: Time) -> Result<(), String
     let snapshot = answer["snapshot"].as_str().unwrap_or("");
     load_snapshot(snapshot).map_err(|e| if NAME.is_match(snapshot) { "not a snapshot name".to_string() } else { e.to_string() })?;
     let (a, b) = if kind == "show" {
-        let Some(story) = answer["story"].as_object().filter(|s| s.get("headline").is_some_and(crate::pyjson::truthy) && s.get("urls").is_some_and(Value::is_array))
+        let Some(story) = answer["story"].as_object().filter(|s| s.get("headline").is_some_and(crate::failure::truthy) && s.get("urls").is_some_and(Value::is_array))
         else {
             return Err("incomplete question".into());
         };

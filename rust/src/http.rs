@@ -1,8 +1,5 @@
-//! How Situation asks for everything it reads (sources.get): one user agent, a timeout, an
-//! error for an error status.
-//!
-//! Errors carry the name the Python app gives them (requests' exception classes, KeyError
-//! and the like), since that's what it writes into source_status.
+//! How Situation asks for everything it reads: one user agent, a timeout, and a Failure
+//! (failure.rs) for no answer, an error status or a body that isn't what was asked for.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -11,19 +8,10 @@ use std::time::Duration;
 use reqwest::Url;
 use serde_json::Value;
 
-pub use crate::pyjson::{Failure, fail, name_of};
+pub use crate::failure::Failure;
 
 pub const USER_AGENT: &str = "situation/0.1 (personal news filter; home stack)";
 pub const TIMEOUT: u64 = 20;
-
-/// Whether an error is a request failing (requests.RequestException), not the data being off.
-pub fn is_request(e: &anyhow::Error) -> bool {
-    e.downcast_ref::<Failure>().is_some_and(|f| {
-        matches!(f.name, "HTTPError" | "ConnectionError" | "ConnectTimeout" | "ReadTimeout" | "Timeout" | "SSLError"
-            | "TooManyRedirects" | "ChunkedEncodingError" | "ContentDecodingError" | "RequestException" | "JSONDecodeError"
-            | "MissingSchema" | "InvalidURL" | "InvalidSchema")
-    })
-}
 
 pub struct Response {
     pub status: u16,
@@ -35,13 +23,13 @@ impl Response {
     pub fn ok(&self) -> bool {
         self.status < 400
     }
-    /// The body as requests' `.text` reads it: the charset the type names, else Latin-1 for text/*.
+    /// The body as text: in the charset its type names, else Latin-1 for text/* (as HTTP/1.1 had it).
     pub fn text(&self) -> String {
         let ctype = self.content_type.as_deref().unwrap_or("").to_lowercase();
         let charset = ctype.split(';').filter_map(|p| p.trim().strip_prefix("charset=")).next().map(|c| c.trim_matches(['"', '\'']).to_string());
         let label = charset.or_else(|| ctype.starts_with("text/").then(|| "iso-8859-1".to_string()));
         match label.and_then(|l| encoding_rs::Encoding::for_label(l.as_bytes())) {
-            // requests decodes Latin-1 as Latin-1, where the WHATWG label means windows-1252
+            // Latin-1 named is Latin-1, where the WHATWG label means windows-1252
             Some(e) if e == encoding_rs::WINDOWS_1252 && self.latin1_named() => self.body.iter().map(|&b| b as char).collect(),
             Some(e) => e.decode_without_bom_handling(&self.body).0.into_owned(),
             None => String::from_utf8_lossy(&self.body).into_owned(),
@@ -51,14 +39,14 @@ impl Response {
         let ctype = self.content_type.as_deref().unwrap_or("").to_lowercase();
         !ctype.contains("windows-1252") && !ctype.contains("cp1252")
     }
-    /// The body as JSON (requests' `.json()`), or a JSONDecodeError.
+    /// The body as JSON.
     pub fn json(&self) -> Result<Value, Failure> {
         let body = self.body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&self.body);
-        serde_json::from_slice(body).map_err(|e| fail("JSONDecodeError", e.to_string()))
+        serde_json::from_slice(body).map_err(|e| Failure::BadData(format!("not JSON: {e}")))
     }
 }
 
-/// urllib's unquote: %XX escapes decoded, as UTF-8 (a bad sequence replaced).
+/// %XX escapes decoded, as UTF-8 (a bad sequence replaced).
 pub fn unquote(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
@@ -78,9 +66,9 @@ pub fn unquote(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// The address with its parameters, as requests puts them on.
+/// The address with its parameters added to its query.
 pub fn url_with(url: &str, params: &[(&str, String)]) -> Result<Url, Failure> {
-    let mut u = Url::parse(url).map_err(|e| fail(if url.contains("://") { "InvalidURL" } else { "MissingSchema" }, e.to_string()))?;
+    let mut u = Url::parse(url).map_err(|e| Failure::BadData(format!("not an address ({e}): {url}")))?;
     if !params.is_empty() {
         let mut q = u.query_pairs_mut();
         for (k, v) in params {
@@ -115,24 +103,14 @@ fn send(method: &str, url: &Url, timeout: u64) -> Result<Response, Failure> {
 }
 
 fn classify(e: reqwest::Error) -> Failure {
-    let name = if e.is_timeout() {
-        if e.is_connect() { "ConnectTimeout" } else { "ReadTimeout" }
-    } else if e.is_redirect() {
-        "TooManyRedirects"
-    } else if e.is_body() || e.is_decode() {
-        "ChunkedEncodingError"
-    } else {
-        "ConnectionError"
-    };
-    fail(name, e.to_string())
+    if e.is_timeout() { Failure::Timeout } else { Failure::Unreachable(e.to_string()) }
 }
 
-/// What a source answers (sources.get): an HTTPError for an error status.
+/// What a source answers; an error status is a Failure.
 pub fn get_with(url: &str, params: &[(&str, String)], timeout: u64) -> Result<Response, Failure> {
-    let u = url_with(url, params)?;
-    let resp = send("GET", &u, timeout)?;
+    let resp = send("GET", &url_with(url, params)?, timeout)?;
     if resp.status >= 400 {
-        return Err(Failure { name: "HTTPError", status: Some(resp.status), detail: format!("{} for {u}", resp.status) });
+        return Err(Failure::Status(resp.status));
     }
     Ok(resp)
 }
@@ -141,14 +119,52 @@ pub fn get(url: &str, params: &[(&str, String)]) -> Result<Response, Failure> {
     get_with(url, params, TIMEOUT)
 }
 
-/// A HEAD request as requests.head makes it: redirects not followed, no error for a status.
+/// A HEAD request: redirects not followed, no error for a status.
 pub fn head(url: &str) -> Result<Response, Failure> {
     send("HEAD", &url_with(url, &[])?, TIMEOUT)
+}
+
+/// An address's path: after the scheme and host, before any query or fragment, without the
+/// last segment's ";params" (the news model's url tokens are cut from it).
+pub fn url_path(url: &str) -> &str {
+    let mut rest = url;
+    // the scheme: letters, digits, + - . before a ':'
+    if let Some(i) = rest.find(':') {
+        let scheme = &rest[..i];
+        if !scheme.is_empty()
+            && scheme.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+            && scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+        {
+            rest = &rest[i + 1..];
+        }
+    }
+    if let Some(after) = rest.strip_prefix("//") {
+        let end = after.find(['/', '?', '#']).unwrap_or(after.len());
+        rest = &after[end..];
+    }
+    if let Some(i) = rest.find('#') {
+        rest = &rest[..i];
+    }
+    if let Some(i) = rest.find('?') {
+        rest = &rest[..i];
+    }
+    let from = rest.rfind('/').unwrap_or(0);
+    if let Some(i) = rest[from..].find(';') {
+        rest = &rest[..from + i];
+    }
+    rest
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_address_path() {
+        assert_eq!(url_path("https://www.bbc.co.uk/news/articles/x?at=1#y"), "/news/articles/x");
+        assert_eq!(url_path("https://example.com"), "");
+        assert_eq!(url_path("https://e.com/a;b/c;d?q"), "/a;b/c");
+    }
 
     #[test]
     fn addresses_and_escapes() {

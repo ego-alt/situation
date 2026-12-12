@@ -1,8 +1,8 @@
 //! The web server: the pages with their data, the data on its own, the country
 //! cards, Dispatch, static files asked for by their contents, and /healthz.
 //!
-//! The templates are the Python app's, rendered by minijinja. Behind the dashboard's nginx
-//! the app is mounted at a prefix it's told in X-Forwarded-Prefix, as ProxyFix reads it.
+//! The templates are rendered by minijinja. Behind the dashboard's nginx the app is
+//! mounted at a prefix it's told in X-Forwarded-Prefix.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -95,9 +95,7 @@ fn templates() -> Result<Environment<'static>> {
             return minijinja::escape_formatter(out, state, value);
         }
         let mut text = String::new();
-        if value.is_none() || value.is_undefined() {
-            text.push_str(if value.is_none() { "None" } else { "" });
-        } else {
+        if !(value.is_none() || value.is_undefined()) {
             markupsafe(&value.to_string(), &mut text);
         }
         out.write_str(&text).map_err(minijinja::Error::from)
@@ -313,17 +311,8 @@ async fn sync(State(app): State<Shared>) -> Answer {
 async fn forecast_answer(State(app): State<Shared>, headers: HeaderMap, Path(edition): Path<String>, body: axum::body::Bytes) -> Answer {
     let who = user(&headers);
     let sent: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
-    let chance = match sent.get("chance") {
-        None => Ok(-1),
-        Some(Value::Null) => Err("int() argument must be a string, a bytes-like object or a real number, not 'NoneType'"),
-        Some(Value::Number(n)) => n.as_i64().or_else(|| n.as_f64().map(|f| f.trunc() as i64)).ok_or("int() can't convert that"),
-        Some(Value::String(t)) => crate::py::strip(t).parse::<i64>().map_err(|_| "invalid literal for int() with base 10"),
-        Some(Value::Bool(b)) => Ok(*b as i64),
-        _ => Err("int() argument must be a string or a number"),
-    };
-    let chance = match chance {
-        Ok(c) => c,
-        Err(e) => return Ok(error(StatusCode::BAD_REQUEST, e)),
+    let Some(chance) = sent.get("chance").and_then(|c| crate::failure::int(c).ok()) else {
+        return Ok(error(StatusCode::BAD_REQUEST, "A chance is a number from 0 to 100."));
     };
     let result = query(&app, move |c| {
         let now = db::now_utc();

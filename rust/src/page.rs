@@ -25,7 +25,7 @@ fn latest_span() -> Duration {
     Duration::hours(6)
 }
 
-/// A moment as Python's isoformat() writes an aware UTC one.
+/// A moment as the page sends it: ISO 8601 with "+00:00", microseconds when it has them.
 pub fn iso(at: Option<Time>) -> Value {
     match at {
         None => Value::Null,
