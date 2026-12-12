@@ -272,7 +272,7 @@ fn first_sentences(text: &str, most: usize) -> String {
     sentences.push(&text[start..]);
     let mut kept: Vec<&str> = vec![];
     for sentence in sentences {
-        if !kept.is_empty() && (&[kept.join(" ").as_str(), sentence].join(" ")).chars().count() > most {
+        if !kept.is_empty() && [kept.join(" ").as_str(), sentence].join(" ").chars().count() > most {
             break;
         }
         kept.push(sentence);

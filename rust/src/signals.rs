@@ -137,7 +137,7 @@ fn gdacs(record: &Value) -> Result<Option<Signal>> {
     let magnitude = if kind == "EQ" { p.get("severitydata").filter(|v| truthy(v)).and_then(|d| d.get("severity")).and_then(Value::as_f64) } else { None };
     let mut name = s(p, "eventname").to_string();
     if kind == "VO" {
-        name = (&ERUPTION.replace(s(p, "name"), "")).trim().to_string();
+        name = ERUPTION.replace(s(p, "name"), "").trim().to_string();
     }
     let affected: Vec<String> = p
         .get("affectedcountries")

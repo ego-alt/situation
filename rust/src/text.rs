@@ -143,7 +143,7 @@ fn cased(text: &str) -> (Vec<String>, Vec<String>) {
     let (mut up, mut down) = (vec![], vec![]);
     for w in words.iter().skip(1) {
         let lowered = w.to_lowercase();
-        let t = stem(&lowered.trim_matches(|c| "'’-".contains(c)));
+        let t = stem(lowered.trim_matches(|c| "'’-".contains(c)));
         if common::first_upper(w) { up.push(t) } else { down.push(t) }
     }
     (up, down)
