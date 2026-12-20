@@ -2,7 +2,7 @@
 for training stage 1's model (tools/fit_news.py). Run on the Mac; needs
 LLM_API_KEY and LLM_MODEL.
 
-    uv run --with "llm-caller @ git+https://github.com/ego-alt/llm-caller@main" python -I tools/label_news.py /tmp/situation.db [--dry-run]
+    uv run python -I tools/label_news.py /tmp/situation.db [--dry-run]
 
 Same rubric and requests as tools/label_week.py's news labels, but these are
 for training only: articles in a ground truth week's windows, and the same

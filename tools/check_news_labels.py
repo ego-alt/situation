@@ -2,7 +2,7 @@
 did (the ground truth windows and the training articles), and where the two
 disagree is printed. Run on the Mac; needs LLM_API_KEY and LLM_MODEL.
 
-    uv run --with "llm-caller @ git+https://github.com/ego-alt/llm-caller@main" python -I tools/check_news_labels.py [--model claude-opus-5-5]
+    uv run python -I tools/check_news_labels.py [--model claude-opus-5-5]
 
 The labels go to news-check.json.gz in the ground truth folder and accumulate
 run by run (a rubric change starts over). tools/fit_news.py then scores

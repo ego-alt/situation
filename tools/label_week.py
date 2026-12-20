@@ -6,8 +6,8 @@
     scp pi:/tmp/situation.db /tmp/situation.db
     rust/target/release/situation export week /tmp/situation.db /tmp/week.json        # last full week
     rust/target/release/situation export week /tmp/situation.db --week 2026-W44 /tmp/week.json
-    uv run --with "llm-caller @ git+https://github.com/ego-alt/llm-caller@main" python -I tools/label_week.py /tmp/week.json --dry-run
-    uv run --with "llm-caller @ git+https://github.com/ego-alt/llm-caller@main" python -I tools/label_week.py /tmp/week.json
+    uv run python -I tools/label_week.py /tmp/week.json --dry-run
+    uv run python -I tools/label_week.py /tmp/week.json
     rust/target/release/situation train grouping                                      # each window's review
     scp instance/groundtruth/2026-W44.json.gz pi:Projects/situation/instance/groundtruth/   # backed up there
 

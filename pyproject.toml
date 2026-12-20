@@ -5,6 +5,7 @@ description = "Situation's offline tools: Claude labelling, the news model's fit
 requires-python = ">=3.11"
 dependencies = [
     "holidays>=0.108",          # tools/build_holidays.py
+    "llm-caller @ git+https://github.com/ego-alt/llm-caller@main",  # tools/label_week.py, label_news.py
     "numpy>=2.4.6",             # tools/fit_news.py
     "scikit-learn>=1.9.1",      # tools/fit_news.py
 ]
