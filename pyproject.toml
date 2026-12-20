@@ -1,7 +1,7 @@
 [project]
 name = "situation"
 version = "0.1.0"
-description = "Situation's offline tools: Claude labelling, the news model's fit and the data builders (the app is rust/)"
+description = "Situation's offline tools: the model's labelling, the news model's fit and the data builders (the app is rust/)"
 requires-python = ">=3.11"
 dependencies = [
     "holidays>=0.108",          # tools/build_holidays.py

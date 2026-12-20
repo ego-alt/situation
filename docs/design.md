@@ -19,7 +19,7 @@ So the job isn't "more news". It's a **filter with a high bar**, delivered somew
 3. **Importance comes from evidence, not an algorithm tuned for clicks.** The signals are public and explainable: how many independent newsrooms lead with a story, and whether Wikipedia's editors put it "In the news".
 4. **No notifications.** Nothing is pushed: the page is there when you want to look.
 5. **Storylines over items.** Ongoing situations (a war, an outbreak, unrest) are tracked as one thing that develops, not re-announced every day.
-6. **Works without AI.** Grouping, scoring and tiering run on the Pi with no language model. Claude labels data offline, to measure and train against (below); the live app needs no key.
+6. **Works without AI.** Grouping, scoring and tiering run on the Pi with no language model. A language model (the stack's, on the Mac mini) labels data offline, to measure and train against (below); the live app needs none.
 
 ## Sources
 
@@ -58,19 +58,19 @@ Every article goes through four decisions, in order. Each has its own ground tru
 
 | Stage | Question | Objective or taste | Ground truth | Metric | Method today |
 |---|---|---|---|---|---|
-| **1. News** | Is this a report of something happening? | objective | Claude | precision and recall of what's dropped (dropping real news costs more than letting cruft through) | headline rule + `/opinion/` URLs (`score.is_news`) |
-| **2. Event** | Do these articles report one thing that happened? | objective | Claude, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`evaluation/metrics.py`) | hand rules (`cluster.by_rules`) |
-| **3. Situation** | Are these events part of one running story? | mixed: wars are objective, how wide is taste | Claude with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`situations.py`), and Wikipedia's "Ongoing" list matched by country |
+| **1. News** | Is this a report of something happening? | objective | the model | precision and recall of what's dropped (dropping real news costs more than letting cruft through) | headline rule + `/opinion/` URLs (`score.is_news`) |
+| **2. Event** | Do these articles report one thing that happened? | objective | the model, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`evaluation/metrics.py`) | hand rules (`cluster.by_rules`) |
+| **3. Situation** | Are these events part of one running story? | mixed: wars are objective, how wide is taste | the model with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`situations.py`), and Wikipedia's "Ongoing" list matched by country |
 | **4. Tier** | Flash, priority or below, and in what order? | taste | you, on `/label` (rankings, "would you show it?") | ranking and bar agreement; is the top 10 right | hand-set score and thresholds (`score.assess`) |
 
-On the side: **where** each event happens (`geo.locate`, or a place model trained on Claude's places).
+On the side: **where** each event happens (`geo.locate`, or a place model trained on the labelled places).
 
 Errors flow downstream: a non-news piece that gets through can join an event, a wrong merge inflates an event's outlet count, and that inflates its tier. So each stage is measured on its own, and the page is checked as a whole (is the top 10 right?).
 
 ## How it's measured
 
 - **Define the unit before modelling.** Each stage's question, in one sentence, comes before any labels or models.
-- **Objective questions get Claude's labels; taste gets yours.** Stages 1–3 are labelled by Claude in bulk; stage 4, and how wide a situation is, by you.
+- **Objective questions get a model's labels; taste gets yours.** Stages 1–3 are labelled by a model in bulk; stage 4, and how wide a situation is, by you.
 - **Evaluate on production data, raw.** Clean freely inside a model's pipeline, as long as production runs the same cleaning, and in its training data. Never clean the test set in a way the live app can't.
 - **Simplest method first; escalate only on a measured need.** Rules, then off-the-shelf, then learned, then a language model.
 - **Language models as labellers, rarely in production.** They're right for labelling high-volume objective stages. Live, they're only worth it where volume is low (stages 3–4), and the app must still work without one.
@@ -79,11 +79,11 @@ Errors flow downstream: a non-news piece that gets through can join an event, a 
 
 ### The apparatus
 
-The engine is Rust (`rust/src/`); measuring runs from the same binary on a database copy, and Python does only what Rust shouldn't: calling Claude and fitting with scikit-learn.
+The engine is Rust (`rust/src/`); measuring runs from the same binary on a database copy, and Python does only what Rust shouldn't: asking the model (through llm-caller) and fitting with scikit-learn.
 
 - **`rust/src/tools/metrics.rs`**: B-cubed, headline-size, F1, bootstrap intervals.
-- **`rust/src/tools/groundtruth.rs`**: reads the event ground truth, one file per ISO week in `instance/groundtruth/` (not in git, backed up on the Pi). Each file records its rubric and model, its windows (a weekday and a weekend) and Claude's labels; `situation train grouping` reviews each window.
-- **`tools/label_week.py`**: labels a week through the Batch API (about $1–2), from `situation export week` on a database copy. The database keeps 30 days, so any recent week can be labelled after the fact.
+- **`rust/src/tools/groundtruth.rs`**: reads the event ground truth, one file per ISO week in `instance/groundtruth/` (not in git, backed up on the Pi). Each file records its rubric and model, its windows (a weekday and a weekend) and the model's labels; `situation train grouping` reviews each window.
+- **`tools/label_week.py`**: labels a week, one request at a time (a run that stops carries on where it was), from `situation export week` on a database copy. The database keeps 30 days, so any recent week can be labelled after the fact.
 - **`situation train grouping`**: the deployed grouping against the ground truth, with intervals. A change to the rules is judged by its score before and after.
 - **`/label` and `situation train`**: your rankings and bar answers (`rust/src/reader/labels.rs`), their scoring (`train evaluate`) and the rank and place models fitted on them (`train fit`).
 - **`tools/fit_news.py`**: stage 1's model, cross-validated and fitted on `situation export news`.
@@ -94,9 +94,9 @@ Three files in `instance/groundtruth/`, each with one job. A piece (the same hea
 
 | File | What | Labelled by | Used for |
 |---|---|---|---|
-| `<week>.json.gz` | Two 48-hour windows of a week, every article: news or not, and the events | Sonnet (`tools/label_week.py`) | **Test**: stage 1 is scored on it (cross-validated), stage 2 too. The newest week no model has seen is the final test. |
-| `news-train.json.gz` | Other articles from the database, never the test weeks' pieces: news or not | Sonnet (`tools/label_news.py`) | **Training only**, adds to the folds. Top it up monthly so it spans more than one news cycle. |
-| `news-check.json.gz` | A second opinion on the same articles, not more data | Opus (`tools/check_news_labels.py`) | Marks disputed labels: left out of training, and scored separately. |
+| `<week>.json.gz` | Two 48-hour windows of a week, every article: news or not, and the events | Sonnet so far, then `LLM_MODEL` (`tools/label_week.py`) | **Test**: stage 1 is scored on it (cross-validated), stage 2 too. The newest week no model has seen is the final test. |
+| `news-train.json.gz` | Other articles from the database, never the test weeks' pieces: news or not | Sonnet so far, then `LLM_MODEL` (`tools/label_news.py`) | **Training only**, adds to the folds. Top it up monthly so it spans more than one news cycle. |
+| `news-check.json.gz` | A second opinion on the same articles, not more data | Opus (`tools/check_news_labels.py`; a check needs a model that made none of the labels) | Marks disputed labels: left out of training, and scored separately. |
 
 The shipped model trains on the first two together (disputed labels left out), so its honest score is on a week labelled after it was trained. Hand corrections live in the file they correct, under `corrections` (url, from, to, why), so a relabel can see them.
 
@@ -133,7 +133,7 @@ Ordered by what matters most now. The learning stages come first; then the produ
 **Stage 1, news** (measure before fixing)
 - [x] Learned model on feed evidence (then `tools/evaluate_news.py`, now `tools/fit_news.py`): 88.7% precision, 81.1% recall, against 96.5 / 51.6 for the rules. Opus and Sonnet agree on 94% of labels, so the ceiling is near 89 / 89.
 - [x] Ship (26 Oct): trained on all 5,395 labels, saved as `instance/models/news.json`, and `news_only` drops what it scores at or above the threshold that gave 90% precision (cross-validated: 90.3% precision, 78.4% recall, against 96.5 / 51.6 for the rules).
-- [x] Second labeller (26 Oct): Opus agrees with Sonnet on 95.1% (4,605 checked before credit ran out; rerun to finish). Disputed labels are left out of training.
+- [x] Second labeller (26 Oct): Opus agrees with Sonnet on 95.1% (4,605 checked; the rest would need Opus, so a new check means another model, with Opus's file moved aside). Disputed labels are left out of training.
 - [x] Label review (26 Oct): the 125 labels the model confidently disputed, read against the rubric: 31 were wrong (newsletters and galleries labelled news, statements and released reports labelled not news). 100 random agreements had 1 error. Scored on corrected labels: 90.1% precision, 81.2% recall (78.7% on the old labels: most of the gain is measuring it right). Model types compared on the same features: logistic regression ties or beats random forest, gradient-boosted trees and XGBoost, so it stays.
 - [ ] Final test on a week the model has never seen (W44), once.
 - [ ] Check what it changes on screen: the same windows grouped with the rules and with the model, headline-size stories compared.
@@ -141,21 +141,21 @@ Ordered by what matters most now. The learning stages come first; then the produ
 
 **Stage 2, event** (good enough for now)
 - [ ] Run `tools/label_week.py` weekly (or monthly for the last four weeks). Read each window's review.
-- [ ] Label QA: Opus re-labels a sample of each week's bundles; check or drop the ones they disagree on.
+- [ ] Label QA: a second model re-labels a sample of each week's bundles; check or drop the ones they disagree on.
 - [ ] Report results by stratum (event size, region, topic), so we see where a method fails and whether the set covers enough of each.
 - [ ] Study the hand rules' mistakes on headline-size events, and fix what's systematic.
 
 **Stage 3, situation**
 - [x] Running stories from the news itself (4 Nov 2026, tuned on the US midterms): bursting words, joined by co-occurrence, events by words and meaning, one country each. Checked by hand on every day from 26 Oct to 4 Nov: it found the Brazilian and Israeli elections, the Spanish train crash's aftermath and the midterms, and nothing on the quiet days. No labelled ground truth yet.
 - [x] Precision pass (6 Nov 2026), replayed every 12 hours from 20 Oct to 6 Nov: no running story where one event holds over 70% of the articles (a sentencing beside other court cases, the train crash), none made only of place words, and none without a phrase three of its events share ("White House", "US president", a day's Ukraine talks, campaign and riots chained into one). 44 detections became 16, all real; France's riots after 21 Oct and Italy's small protests were lost.
-- [ ] Label running stories (Claude, a week at a time) and measure membership, rather than eyeballing ten days.
+- [ ] Label running stories (the model, a week at a time) and measure membership, rather than eyeballing ten days.
 - [ ] Join Wikipedia's "Ongoing" list and running stories into one list of situations.
 
 (once events hold up)
 - [ ] Situations as a layer over events (shown together, not merged), anchored on Wikipedia's "Ongoing" list.
 
 **The product** (not built yet)
-- **Claude's headlines** (optional, `LLM_API_KEY`): for each Headline-or-higher story, a neutral headline of 12 words or fewer, a "why it matters" line, and a 1-to-5 significance rating that can move a story one tier at most. Without a key, the most-shared outlet title stays.
+- **The model's headlines** (optional, the stack's model through llm-caller): for each Headline-or-higher story, a neutral headline of 12 words or fewer, a "why it matters" line, and a 1-to-5 significance rating that can move a story one tier at most. Without a key, the most-shared outlet title stays.
 - **The dashboard tile shows the top headline**, so it's visible wherever you already look.
 - **Assistants can read it** (11 Dec 2026): the home stack's MCP server has `situation_news` (the stories, ongoing situations, alerts) and `situation_dispatch` (a day's issue), read-only.
 - **Left up on a monitor** (12 Dec 2026): the bar shows the time where you are, and F keeps the screen on (secure pages only) until F again. The map has a 30° grid, a ping where a story had an article in the last hour, and the local time in each place in the news along its foot.
