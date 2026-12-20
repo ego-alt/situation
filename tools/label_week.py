@@ -21,12 +21,14 @@ a weekend, every article in them, and bundles them. The LLM labels two things:
           truth for stage 2 (over the articles that are news). Bundles are
           articles loosely alike, so every event falls inside one; articles
           in no bundle are one-article events
-Bundles are labelled one request at a time, against the local server or the
-API alike. The week is written to the ground truth folder: check its windows'
-reviews (situation train grouping) before trusting it. Needs
-LLM_API_KEY and LLM_MODEL.
+The model (LLM_MODEL, or --model) is asked one request at a time. Each answer
+is kept as it comes, so a run that stops (the mini went to sleep, Ctrl-C) carries
+on from there when it's run again. The week is written to the ground truth
+folder: check its windows' reviews (situation train grouping) before trusting it.
+Needs LLM_API_KEY and LLM_MODEL (through llm-caller).
 """
 import argparse
+import hashlib
 import json
 import pathlib
 import sys
@@ -38,8 +40,7 @@ import llm_caller  # noqa: E402
 
 import groundtruth  # noqa: E402
 
-# LLM_MODEL (env) picks the model; without it, the cloud default for this tool.
-MODEL = llm_caller.model("claude-sonnet-5-5")
+TIMEOUT = 600  # seconds for one answer: a local model works through a long one slowly
 
 RUBRIC = """You label news for a live "monitor the situation" dashboard. Sort the articles into events.
 
@@ -107,7 +108,7 @@ NEWS_TOOL = {
 NEWS_CHUNK = 40          # articles per news request
 
 
-# Asking Claude --------------------------------------------------------------------
+# Asking the model ---------------------------------------------------------------
 
 def prompt(articles: list[dict]) -> str:
     lines = []
@@ -169,25 +170,39 @@ def parse_news(answer: dict, count: int) -> list[bool] | None:
 
 
 def answer_of(message) -> dict | None:
-    for block in message.content:
-        if block.type == "tool_use" and block.name in ("record_stories", "record_news"):
-            return block.input
-    return None
+    return llm_caller.tool_input(message, "record_stories") or llm_caller.tool_input(message, "record_news")
+
+
+def ask(request: dict) -> dict | None:
+    """One request's answer (None if the model gave none); llm_caller.LLMError if it can't be reached."""
+    return answer_of(llm_caller.complete(**request, timeout=TIMEOUT))
+
+
+def model_of(given: str | None, dry_run: bool = False) -> str:
+    """--model, else LLM_MODEL; a run that asks anything needs one."""
+    model = given or llm_caller.settings().model
+    if not model and not dry_run:
+        sys.exit("no model: set LLM_MODEL, or pass --model")
+    return model or "LLM_MODEL"
+
+
+def fingerprint(request: dict) -> str:
+    return hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("export", help="what `situation export week` wrote")
     p.add_argument("--dir", default=None, help="the ground truth folder (default: groundtruth.directory())")
-    p.add_argument("--model", default=MODEL)
+    p.add_argument("--model", default=None, help="the model to ask (default: LLM_MODEL)")
     p.add_argument("--limit", type=int, default=None, help="at most this many bundles (a trial)")
-    p.add_argument("--dry-run", action="store_true", help="count the work and the tokens; ask nothing")
+    p.add_argument("--dry-run", action="store_true", help="count the work; ask nothing")
     args = p.parse_args()
     export = json.loads(pathlib.Path(args.export).read_text())
     week, countries = export["week"], set(export["countries"])
     articles_of = {name: {a["url"]: a for a in w["articles"]} for name, w in export["windows"].items()}
 
-    model = args.model
+    model = model_of(args.model, args.dry_run)
     work = []
     for name, w in export["windows"].items():
         urls = [a["url"] for a in w["articles"]]
@@ -200,22 +215,35 @@ def main():
     jobs = {w["id"]: (w["kind"], w["window"], [articles_of[w["window"]][u] for u in w["urls"]]) for w in work}
     requests = {key: (news_request if kind == "news" else request)(arts, model)
                 for key, (kind, _, arts) in jobs.items()}
-    # Measured: tool use adds a system prompt of its own, about 500 tokens a call.
-    tokens = sum(len(r["system"]) + len(json.dumps(r["tools"])) + len(r["messages"][0]["content"])
-                 for r in requests.values()) / 3.5 + 500 * len(requests)
     total = sum(len(a) for a in articles_of.values())
     kinds = [k for k, _, _ in jobs.values()]
     print(f"{week}: {len(wins)} windows, {total} articles; {kinds.count('news')} news requests and "
-          f"{kinds.count('events')} event bundles; about {tokens / 1e6:.2f}M input tokens and "
-          f"{len(jobs) * 150 / 1e6:.2f}M output, with {model}")
+          f"{kinds.count('events')} event bundles, for {model}")
     if args.dry_run or not jobs:
         return
 
-    client = llm_caller.client()
+    # Each answer is kept as it comes, by its request's fingerprint (so a changed
+    # export, rubric or model asks again): a run that stops part way carries on
+    # from there when it's run again.
+    saved_path = groundtruth.directory(args.dir) / f".{week}.answers.jsonl"
+    saved = {}
+    if saved_path.exists():
+        saved = {row["request"]: row["answer"] for row in map(json.loads, saved_path.read_text().splitlines())}
+    saved_path.parent.mkdir(parents=True, exist_ok=True)
     answers: dict[str, dict | None] = {}
-    for n, (key, req) in enumerate(requests.items(), 1):
-        answers[key] = answer_of(client.messages.create(**req))
-        print(f"\r{n}/{len(requests)}", end="", flush=True)
+    with saved_path.open("a") as out:
+        for n, (key, req) in enumerate(requests.items(), 1):
+            fp = fingerprint(req)
+            if fp not in saved:
+                try:
+                    saved[fp] = ask(req)
+                except llm_caller.LLMError as e:
+                    sys.exit(f"\nstopped at {n}/{len(requests)}: {e}\n"
+                             "the answers so far are kept: run it again to carry on")
+                out.write(json.dumps({"request": fp, "answer": saved[fp]}) + "\n")
+                out.flush()
+            answers[key] = saved[fp]
+            print(f"\r{n}/{len(requests)}", end="", flush=True)
     print()
 
     # Each window's news labels, and its events: the model's, then its articles in
@@ -250,6 +278,7 @@ def main():
         "week": week, "made": datetime.now(UTC).isoformat(), "model": model,
         "rubric": RUBRIC, "news_rubric": NEWS_RUBRIC, "windows": {n: wins[n] for n in keep},
         "news": {n: news[n] for n in keep}, "events": {n: events[n] for n in keep}})
+    saved_path.unlink(missing_ok=True)
     print(f"wrote {path}: check each window's review with `situation train grouping`")
 
 if __name__ == "__main__":

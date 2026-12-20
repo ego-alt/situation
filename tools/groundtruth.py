@@ -42,7 +42,7 @@ def weeks(path: str | None = None) -> list[dict]:
 
 
 def labelled(path: str | None = None) -> list[tuple[dict, bool]]:
-    """Every article of the weeks' windows with its news-or-not label, as Claude gave it."""
+    """Every article of the weeks' windows with its news-or-not label, as its model gave it."""
     return [(a, news[a["url"]]) for week in weeks(path) for name, window in week["windows"].items()
             for news in [week.get("news", {}).get(name, {})] for a in window["items"] if a["url"] in news]
 
