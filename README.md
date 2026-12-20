@@ -113,7 +113,7 @@ Which news articles report one event is labelled by Claude, a week at a time, in
 
 ```sh
 rust/target/release/situation export week /tmp/situation.db /tmp/week.json   # last full week's windows, bundled
-uv run --with anthropic python -I tools/label_week.py /tmp/week.json           # label it (steps in its docstring)
+uv run --with "llm-caller @ git+https://github.com/ego-alt/llm-caller@main" python -I tools/label_week.py /tmp/week.json   # label it (steps in its docstring)
 rust/target/release/situation train grouping                                 # score the grouping on it
 rust/target/release/situation train evaluate /tmp/situation.db              # the ranking and the bar against your labels
 rust/target/release/situation train fit /tmp/situation.db --save             # fit the rank and place models

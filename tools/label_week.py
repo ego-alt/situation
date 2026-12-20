@@ -1,4 +1,4 @@
-"""Label one week of news into events with Claude, for the ground truth (tools/groundtruth.py).
+"""Label one week of news into events with the LLM, for the ground truth (tools/groundtruth.py).
 
     # on the Pi, as root (the database keeps a write-ahead log the Pi's user can't open)
     sudo sqlite3 ~/Projects/situation/instance/situation.db ".backup /tmp/situation.db"
@@ -6,14 +6,14 @@
     scp pi:/tmp/situation.db /tmp/situation.db
     rust/target/release/situation export week /tmp/situation.db /tmp/week.json        # last full week
     rust/target/release/situation export week /tmp/situation.db --week 2026-W44 /tmp/week.json
-    uv run --with anthropic python -I tools/label_week.py /tmp/week.json --dry-run
-    uv run --with anthropic python -I tools/label_week.py /tmp/week.json
+    uv run --with "llm-caller @ git+https://github.com/ego-alt/llm-caller@main" python -I tools/label_week.py /tmp/week.json --dry-run
+    uv run --with "llm-caller @ git+https://github.com/ego-alt/llm-caller@main" python -I tools/label_week.py /tmp/week.json
     rust/target/release/situation train grouping                                      # each window's review
     scp instance/groundtruth/2026-W44.json.gz pi:Projects/situation/instance/groundtruth/   # backed up there
 
 The app cuts two 48-hour windows from a copy of the database (never the live one):
 Monday to Wednesday morning and Friday to Sunday morning (UTC), a weekday and
-a weekend, every article in them, and bundles them. Claude labels two things, in one batch:
+a weekend, every article in them, and bundles them. The LLM labels two things:
 
   news    each article news or not (NEWS_RUBRIC), 40 at a time: the truth
           for stage 1
@@ -21,24 +21,24 @@ a weekend, every article in them, and bundles them. Claude labels two things, in
           truth for stage 2 (over the articles that are news). Bundles are
           articles loosely alike, so every event falls inside one; articles
           in no bundle are one-article events
-Claude labels the bundles through the Message Batches API (half the price,
-usually within the hour; --direct asks one bundle at a time). The week is
-written to the ground truth folder: check its windows' reviews (situation train grouping)
-before trusting it. Needs ANTHROPIC_API_KEY; if the wait is
-interrupted, run it again with --resume.
+Bundles are labelled one request at a time, against the local server or the
+API alike. The week is written to the ground truth folder: check its windows'
+reviews (situation train grouping) before trusting it. Needs
+LLM_API_KEY and LLM_MODEL.
 """
 import argparse
 import json
 import pathlib
 import sys
-import time
 from datetime import UTC, datetime
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import groundtruth  # noqa: E402
+import llm_caller  # noqa: E402
 
-MODEL = "claude-sonnet-5-5"
+# LLM_MODEL (env) picks the model; without it, the cloud default for this tool.
+MODEL = llm_caller.model("claude-sonnet-5-5")
 
 RUBRIC = """You label news for a live "monitor the situation" dashboard. Sort the articles into events.
 
@@ -181,27 +181,20 @@ def main():
     p.add_argument("--model", default=MODEL)
     p.add_argument("--limit", type=int, default=None, help="at most this many bundles (a trial)")
     p.add_argument("--dry-run", action="store_true", help="count the work and the tokens; ask nothing")
-    p.add_argument("--direct", action="store_true", help="one request at a time instead of a batch")
-    p.add_argument("--resume", action="store_true", help="collect a batch this script submitted earlier")
     args = p.parse_args()
     export = json.loads(pathlib.Path(args.export).read_text())
     week, countries = export["week"], set(export["countries"])
-    state_path = groundtruth.directory(args.dir) / f".{week}.state.json"
     articles_of = {name: {a["url"]: a for a in w["articles"]} for name, w in export["windows"].items()}
 
-    if args.resume:
-        state = json.loads(state_path.read_text())
-        work, model = state["work"], state["model"]
-    else:
-        model = args.model
-        work = []
-        for name, w in export["windows"].items():
-            urls = [a["url"] for a in w["articles"]]
-            work += [{"id": f"n-{name}-{k}", "kind": "news", "window": name, "urls": urls[k:k + NEWS_CHUNK]}
-                     for k in range(0, len(urls), NEWS_CHUNK)]
-            work += [{"id": f"e-{name}-{k}", "kind": "events", "window": name, "urls": b}
-                     for k, b in enumerate(w["bundles"])]
-        work = work[:args.limit] if args.limit else work
+    model = args.model
+    work = []
+    for name, w in export["windows"].items():
+        urls = [a["url"] for a in w["articles"]]
+        work += [{"id": f"n-{name}-{k}", "kind": "news", "window": name, "urls": urls[k:k + NEWS_CHUNK]}
+                 for k in range(0, len(urls), NEWS_CHUNK)]
+        work += [{"id": f"e-{name}-{k}", "kind": "events", "window": name, "urls": b}
+                 for k, b in enumerate(w["bundles"])]
+    work = work[:args.limit] if args.limit else work
     wins = {name: w["window"] for name, w in export["windows"].items()}
     jobs = {w["id"]: (w["kind"], w["window"], [articles_of[w["window"]][u] for u in w["urls"]]) for w in work}
     requests = {key: (news_request if kind == "news" else request)(arts, model)
@@ -217,29 +210,14 @@ def main():
     if args.dry_run or not jobs:
         return
 
-    import anthropic
-    client = anthropic.Anthropic()
+    client = llm_caller.client()
     answers: dict[str, dict | None] = {}
-    if args.direct:
-        for n, (key, req) in enumerate(requests.items(), 1):
-            answers[key] = answer_of(client.messages.create(**req))
-            print(f"\r{n}/{len(requests)}", end="", flush=True)
-        print()
-    else:
-        if args.resume:
-            batch_id = state["batch"]
-        else:
-            batch_id = client.messages.batches.create(requests=[
-                {"custom_id": key, "params": req} for key, req in requests.items()]).id
-            state_path.parent.mkdir(parents=True, exist_ok=True)
-            state_path.write_text(json.dumps({"batch": batch_id, "model": model, "work": work}))
-            print(f"submitted batch {batch_id}; waiting (Ctrl-C is safe: run again with --resume)")
-        while client.messages.batches.retrieve(batch_id).processing_status != "ended":
-            time.sleep(60)
-        for result in client.messages.batches.results(batch_id):
-            answers[result.custom_id] = answer_of(result.result.message) if result.result.type == "succeeded" else None
+    for n, (key, req) in enumerate(requests.items(), 1):
+        answers[key] = answer_of(client.messages.create(**req))
+        print(f"\r{n}/{len(requests)}", end="", flush=True)
+    print()
 
-    # Each window's news labels, and its events: Claude's, then its articles in
+    # Each window's news labels, and its events: the model's, then its articles in
     # no bundle, one each. A window with any answer that doesn't add up is left out.
     news: dict[str, dict[str, bool]] = {name: {} for name in wins}
     events: dict[str, list[dict]] = {name: [] for name in wins}
@@ -272,7 +250,6 @@ def main():
         "rubric": RUBRIC, "news_rubric": NEWS_RUBRIC, "windows": {n: wins[n] for n in keep},
         "news": {n: news[n] for n in keep}, "events": {n: events[n] for n in keep}})
     print(f"wrote {path}: check each window's review with `situation train grouping`")
-    state_path.unlink(missing_ok=True)
 
 if __name__ == "__main__":
     main()

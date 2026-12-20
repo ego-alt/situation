@@ -1,8 +1,8 @@
 """Label news-or-not for every article in a database copy that has no label yet,
 for training stage 1's model (tools/fit_news.py). Run on the Mac; needs
-ANTHROPIC_API_KEY.
+LLM_API_KEY and LLM_MODEL.
 
-    uv run --with anthropic python -I tools/label_news.py /tmp/situation.db [--dry-run]
+    uv run --with "llm-caller @ git+https://github.com/ego-alt/llm-caller@main" python -I tools/label_news.py /tmp/situation.db [--dry-run]
 
 Same rubric and requests as tools/label_week.py's news labels, but these are
 for training only: articles in a ground truth week's windows, and the same
@@ -21,6 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 import groundtruth  # noqa: E402
+import llm_caller  # noqa: E402
 from label_week import MODEL, NEWS_CHUNK, NEWS_RUBRIC, answer_of, news_request, parse_news  # noqa: E402
 
 
@@ -60,8 +61,7 @@ def main():
     if args.dry_run or not todo:
         return
 
-    import anthropic
-    client = anthropic.Anthropic()
+    client = llm_caller.client()
 
     def ask(chunk):
         return chunk, parse_news(answer_of(client.messages.create(**news_request(chunk, args.model))) or {}, len(chunk))

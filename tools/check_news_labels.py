@@ -1,8 +1,8 @@
 """A second labeller for stage 1: another model labels every article the first
 did (the ground truth windows and the training articles), and where the two
-disagree is printed. Run on the Mac; needs ANTHROPIC_API_KEY.
+disagree is printed. Run on the Mac; needs LLM_API_KEY and LLM_MODEL.
 
-    uv run --with anthropic python -I tools/check_news_labels.py [--model claude-opus-5-5]
+    uv run --with "llm-caller @ git+https://github.com/ego-alt/llm-caller@main" python -I tools/check_news_labels.py [--model claude-opus-5-5]
 
 The labels go to news-check.json.gz in the ground truth folder and accumulate
 run by run (a rubric change starts over). tools/fit_news.py then scores
@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 import groundtruth  # noqa: E402
 import label_news  # noqa: E402
+import llm_caller  # noqa: E402
 from label_week import NEWS_CHUNK, NEWS_RUBRIC, answer_of, news_request, parse_news  # noqa: E402
 
 
@@ -41,7 +42,7 @@ def load(folder: str | None = None) -> dict[str, bool]:
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("--model", default="claude-opus-5-5")
+    p.add_argument("--model", default=llm_caller.model("claude-opus-5-5"))
     p.add_argument("--dir", default=None)
     args = p.parse_args()
     labels = load(args.dir)
@@ -53,8 +54,7 @@ def main():
           f"{len(todo)} to check in {len(chunks)} requests")
 
     if chunks:
-        import anthropic
-        client = anthropic.Anthropic()
+        client = llm_caller.client()
 
         def ask(chunk):
             answer = answer_of(client.messages.create(**news_request(chunk, args.model)))
