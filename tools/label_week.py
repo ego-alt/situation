@@ -34,8 +34,9 @@ from datetime import UTC, datetime
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import groundtruth  # noqa: E402
 import llm_caller  # noqa: E402
+
+import groundtruth  # noqa: E402
 
 # LLM_MODEL (env) picks the model; without it, the cloud default for this tool.
 MODEL = llm_caller.model("claude-sonnet-5-5")

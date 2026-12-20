@@ -20,8 +20,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
-import groundtruth  # noqa: E402
 import llm_caller  # noqa: E402
+
+import groundtruth  # noqa: E402
 from label_week import MODEL, NEWS_CHUNK, NEWS_RUBRIC, answer_of, news_request, parse_news  # noqa: E402
 
 
