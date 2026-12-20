@@ -151,7 +151,8 @@ def news_prompt(articles: list[dict]) -> str:
     for n, a in enumerate(articles, 1):
         path = urlparse(a["url"]).path if "news.google.com" not in a["url"] else "(wire, via Google News)"
         summary = " ".join((a.get("summary") or "").split()[:30])
-        lines.append(f"[{n}] {a['outlet']} · {path}\n{a['title']}" + (f"\n{summary}" if summary else ""))
+        outlet = a.get("outlet") or a.get("source", "")   # the export's word; the database's and label files
+        lines.append(f"[{n}] {outlet} · {path}\n{a['title']}" + (f"\n{summary}" if summary else ""))
     return "Articles:\n\n" + "\n\n".join(lines)
 
 
