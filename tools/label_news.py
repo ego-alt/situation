@@ -1,6 +1,6 @@
 """Label news-or-not for every article in a database copy that has no label yet,
 for training stage 1's model (tools/fit_news.py). Run on the Mac; needs
-LLM_API_KEY and LLM_MODEL.
+LLM_BASE_URL, LLM_API_KEY and LLM_MODEL (llm-caller).
 
     uv run python -I tools/label_news.py /tmp/situation.db [--dry-run]
 

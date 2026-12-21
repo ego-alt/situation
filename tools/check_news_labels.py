@@ -1,7 +1,7 @@
 """A second labeller for stage 1: another model labels every article the first
 did (the ground truth windows and the training articles), and where the two
-disagree is printed. Run on the Mac; needs LLM_API_KEY, and a model (LLM_MODEL,
-or --model) other than the ones that made the labels it checks.
+disagree is printed. Run on the Mac; needs LLM_BASE_URL and LLM_API_KEY, and a
+model (LLM_MODEL, or --model) other than the ones that made the labels it checks.
 
     uv run python -I tools/check_news_labels.py [--model qwen4-35b-a3b]
 

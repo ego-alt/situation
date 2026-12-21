@@ -25,7 +25,7 @@ The model (LLM_MODEL, or --model) is asked one request at a time. Each answer
 is kept as it comes, so a run that stops (the mini went to sleep, Ctrl-C) carries
 on from there when it's run again. The week is written to the ground truth
 folder: check its windows' reviews (situation train grouping) before trusting it.
-Needs LLM_API_KEY and LLM_MODEL (through llm-caller).
+Needs LLM_BASE_URL, LLM_API_KEY and LLM_MODEL (llm-caller).
 """
 import argparse
 import hashlib
