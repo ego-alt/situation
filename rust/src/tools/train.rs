@@ -25,7 +25,7 @@ use chrono::{Duration, NaiveDateTime};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{Value, json};
 
-use crate::engine::news;
+use crate::engine::{cluster, news, situations};
 use crate::engine::review;
 use crate::engine::model::Item;
 use crate::engine::score::{BACKGROUND, rank_features};
@@ -414,19 +414,15 @@ fn reviewed(groups: Vec<Vec<Item>>, model: &llm::Model) -> Result<Vec<Vec<Item>>
         let now = review::apply(groups.clone(), &answers);
         let due: Vec<&Vec<Item>> = now
             .iter()
-            .filter(|g| g.iter().map(|a| &a.outlet).collect::<std::collections::HashSet<_>>().len() >= metrics::HEADLINE_OUTLETS)
+            .filter(|g| situations::outlets(g.iter()) >= metrics::HEADLINE_OUTLETS)
             .filter(|g| !review::settled(&g.iter().map(|a| a.id).collect::<Vec<_>>(), &answers))
             .collect();
         if due.is_empty() {
             return Ok(now);
         }
         eprintln!("asking about {} stories", due.len());
-        let next = std::thread::scope(|s| {
-            let half = due.len().div_ceil(2);
-            let asking: Vec<_> = due.chunks(half).map(|c| s.spawn(move || c.iter().map(|g| review::ask(model, g)).collect::<Result<Vec<_>, _>>())).collect();
-            asking.into_iter().map(|a| a.join().expect("asking the model")).collect::<Result<Vec<_>, _>>()
-        });
-        answers.extend(next.map_err(|e| anyhow::anyhow!("{e}"))?.into_iter().flatten());
+        let next = due.iter().map(|g| review::ask(model, g)).collect::<Result<Vec<_>, _>>()?;
+        answers.extend(next);
     }
 }
 
@@ -438,8 +434,7 @@ fn grouping_command(review: bool) -> Result<()> {
     let (mut truth, mut outlet, mut parts) = (HashMap::new(), HashMap::new(), HashMap::new());
     for w in &windows {
         let items: Vec<Item> = w.items().into_iter().cloned().collect();
-        let mut groups: Vec<Vec<Item>> =
-            crate::engine::cluster::cluster(&items).into_iter().map(|g| g.into_iter().map(|i| items[i].clone()).collect()).collect();
+        let mut groups = cluster::groups(&items);
         if review {
             groups = reviewed(groups, &llm::model().context("set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL")?)?;
         }

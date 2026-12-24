@@ -10,7 +10,7 @@ use indexmap::IndexMap;
 use rusqlite::{Connection, params};
 
 use crate::engine::situations;
-use crate::engine::cluster::cluster;
+use crate::engine::cluster;
 use crate::engine::review;
 use crate::engine::model::{Item, Time};
 use crate::engine::news::{is_news, news_only};
@@ -117,8 +117,7 @@ pub fn regroup(conn: &Connection, now: Time, itn: Option<&Itn>) -> Result<Vec<St
             &latest
         }
     };
-    let groups: Vec<Vec<Item>> = cluster(&items).into_iter().map(|g| g.into_iter().map(|i| items[i].clone()).collect()).collect();
-    let groups = review::apply(groups, &review::load(&tx, llm::model().as_ref())?);
+    let groups = review::apply(cluster::groups(&items), &review::load(&tx, llm::model().as_ref())?);
     let matched = match_itn(&groups, &itn.items, 0.2);
     let first_seen = itn_first_seen(&tx)?;
     let today = now - shown_span();

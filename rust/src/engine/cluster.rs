@@ -126,6 +126,11 @@ fn shared_enough(a: &Vector, b: &Vector, named: &HashSet<String>) -> bool {
     shared.len() >= SHARED_TERMS || shared.iter().any(|t| named.contains(*t))
 }
 
+/// The articles grouped into events, as `cluster` does.
+pub fn groups(articles: &[Item]) -> Vec<Vec<Item>> {
+    cluster(articles).into_iter().map(|g| g.into_iter().map(|i| articles[i].clone()).collect()).collect()
+}
+
 /// Indexes of `articles` grouped into events, biggest first, each group's most typical first.
 pub fn cluster(articles: &[Item]) -> Vec<Vec<usize>> {
     let vectors = tfidf(&articles.iter().map(|a| document(&a.title, a.summary())).collect::<Vec<_>>());

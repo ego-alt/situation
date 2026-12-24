@@ -4,7 +4,7 @@
 
 use std::sync::Mutex;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use chrono::Duration;
 use rusqlite::Connection;
 
@@ -96,7 +96,7 @@ pub fn review(conn: &Connection, model: &Model) -> Result<()> {
 fn review_once(conn: &Connection, model: &Model) -> Result<bool> {
     let answers = review::load(conn, Some(model))?;
     let (stories, _) = pipeline::on_screen(conn, db::now_utc())?;
-    let (mut asked, mut cut, mut failed) = (0, 0, None);
+    let (mut asked, mut cut, mut outcome) = (0, 0, Ok(()));
     for s in stories.iter().filter(|s| !s.running && s.articles.len() > 1 && !review::settled(&s.articles, &answers)) {
         let articles: Vec<Item> = articles_by_id(conn, &s.articles)?.values().map(Article::as_item).collect();
         match review::ask(model, &articles) {
@@ -106,7 +106,7 @@ fn review_once(conn: &Connection, model: &Model) -> Result<bool> {
                 cut += usize::from(answer.len() > 1);
             }
             Err(e) => {
-                failed = Some(e);
+                outcome = Err(e);
                 break;
             }
         }
@@ -120,10 +120,8 @@ fn review_once(conn: &Connection, model: &Model) -> Result<bool> {
         pipeline::regroup(conn, now, None)?;
         page::publish(conn, now)?;
     }
-    match failed {
-        Some(e) => Err(anyhow::anyhow!("the model didn't answer: {e}")),
-        None => Ok(cut > 0),
-    }
+    outcome.context("the model didn't answer")?;
+    Ok(cut > 0)
 }
 
 /// "fetched", "joined" (one was running: this waited for it) or "recent".
@@ -169,6 +167,7 @@ pub fn start(db_path: std::path::PathBuf) {
                             }
                         }
                         after_news(&conn, db::now_utc(), &mut rng);
+                        trim();
                         if let Some(model) = llm::model()
                             && let Err(e) = review(&conn, &model)
                         {

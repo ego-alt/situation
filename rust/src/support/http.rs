@@ -23,6 +23,9 @@ impl Response {
     pub fn ok(&self) -> bool {
         self.status < 400
     }
+    fn checked(self) -> Result<Response, Failure> {
+        if self.ok() { Ok(self) } else { Err(Failure::Status(self.status)) }
+    }
     /// The body as text: in the charset its type names, else Latin-1 for text/* (as HTTP/1.1 had it).
     pub fn text(&self) -> String {
         let ctype = self.content_type.as_deref().unwrap_or("").to_lowercase();
@@ -99,9 +102,13 @@ fn client(timeout: u64, follow: bool) -> reqwest::blocking::Client {
 
 static CLIENTS: LazyLock<std::sync::Mutex<HashMap<(u64, bool), reqwest::blocking::Client>>> = LazyLock::new(Default::default);
 
+fn pooled(timeout: u64, follow: bool) -> reqwest::blocking::Client {
+    CLIENTS.lock().unwrap().entry((timeout, follow)).or_insert_with(|| client(timeout, follow)).clone()
+}
+
 fn send(method: &str, url: &Url, timeout: u64) -> Result<Response, Failure> {
     let follow = method == "GET";
-    let c = CLIENTS.lock().unwrap().entry((timeout, follow)).or_insert_with(|| client(timeout, follow)).clone();
+    let c = pooled(timeout, follow);
     let req = if method == "HEAD" { c.head(url.clone()) } else { c.get(url.clone()) };
     received(req.send().map_err(classify)?)
 }
@@ -115,16 +122,11 @@ fn received(resp: reqwest::blocking::Response) -> Result<Response, Failure> {
 
 /// A JSON body posted, with these headers; an error status is a Failure.
 pub fn post(url: &str, headers: &[(&str, &str)], body: &Value, timeout: u64) -> Result<Response, Failure> {
-    let c = CLIENTS.lock().unwrap().entry((timeout, false)).or_insert_with(|| client(timeout, false)).clone();
-    let mut req = c.post(url_with(url, &[])?).header(reqwest::header::CONTENT_TYPE, "application/json").body(body.to_string());
+    let mut req = pooled(timeout, false).post(url_with(url, &[])?).header(reqwest::header::CONTENT_TYPE, "application/json").body(body.to_string());
     for (name, value) in headers {
         req = req.header(*name, *value);
     }
-    let resp = received(req.send().map_err(classify)?)?;
-    if resp.status >= 400 {
-        return Err(Failure::Status(resp.status));
-    }
-    Ok(resp)
+    received(req.send().map_err(classify)?)?.checked()
 }
 
 fn classify(e: reqwest::Error) -> Failure {
@@ -133,11 +135,7 @@ fn classify(e: reqwest::Error) -> Failure {
 
 /// What a source answers; an error status is a Failure.
 pub fn get_with(url: &str, params: &[(&str, String)], timeout: u64) -> Result<Response, Failure> {
-    let resp = send("GET", &url_with(url, params)?, timeout)?;
-    if resp.status >= 400 {
-        return Err(Failure::Status(resp.status));
-    }
-    Ok(resp)
+    send("GET", &url_with(url, params)?, timeout)?.checked()
 }
 
 pub fn get(url: &str, params: &[(&str, String)]) -> Result<Response, Failure> {

@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 use crate::engine::model::{Item, Time};
 use crate::engine::text::{cosine, document, tfidf};
 use crate::support::common;
-use crate::support::db::t;
+use crate::support::db::{self, t};
 use crate::support::failure::Failure;
 use crate::support::llm::Model;
 
@@ -69,23 +69,15 @@ fn prompt(articles: &[&Item]) -> String {
 /// The answer as article ids, if it has every article exactly once and any two together:
 /// the rules found them alike, so all of them apart is the model giving up.
 fn read(input: &Value, articles: &[&Item]) -> Option<Answer> {
-    let mut seen = HashSet::new();
-    let mut events = vec![];
-    for event in input["events"].as_array()? {
-        let mut ids = vec![];
-        for n in event["articles"].as_array()? {
-            let at = usize::try_from(n.as_u64()?).ok()?.checked_sub(1)?;
-            ids.push(articles.get(at)?.id);
-            if !seen.insert(at) {
-                return None;
-            }
-        }
-        if !ids.is_empty() {
-            events.push(ids);
-        }
-    }
+    let id = |n: &Value| Some(articles.get(usize::try_from(n.as_u64()?).ok()?.checked_sub(1)?)?.id);
+    let events = input["events"].as_array()?.iter();
+    let mut events: Answer = events.map(|e| e["articles"].as_array()?.iter().map(id).collect()).collect::<Option<_>>()?;
+    events.retain(|e| !e.is_empty());
+    let (mut got, mut all) = (events.concat(), articles.iter().map(|a| a.id).collect::<Vec<_>>());
+    got.sort_unstable();
+    all.sort_unstable();
     let apart = articles.len() > 2 && events.len() == articles.len();
-    (seen.len() == articles.len() && !apart).then_some(events)
+    (got == all && !apart).then_some(events)
 }
 
 /// Ask the model to sort a story's articles into events: asked again if the answer doesn't add
@@ -108,9 +100,6 @@ pub fn settled(ids: &[i64], answers: &[Answer]) -> bool {
 
 /// The groups cut as the answers (oldest first) say, biggest first.
 pub fn apply(groups: Vec<Vec<Item>>, answers: &[Answer]) -> Vec<Vec<Item>> {
-    if answers.is_empty() {
-        return groups;
-    }
     let mut out: Vec<Vec<Item>> = groups.into_iter().flat_map(|g| cut(g, answers, 0)).collect();
     out.sort_by_key(|g| Reverse(g.len()));
     out
@@ -177,7 +166,7 @@ pub fn load(conn: &Connection, model: Option<&Model>) -> Result<Vec<Answer>> {
 }
 
 pub fn save(conn: &Connection, model: &Model, answer: &Answer, now: Time) -> Result<()> {
-    conn.execute("INSERT INTO reviews (asker, events, at) VALUES (?, ?, ?)", params![asker(model), serde_json::to_string(answer)?, t(now)])?;
+    conn.execute("INSERT INTO reviews (asker, events, at) VALUES (?, ?, ?)", params![asker(model), db::json_text(&json!(answer)), t(now)])?;
     Ok(())
 }
 

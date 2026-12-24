@@ -15,7 +15,7 @@ use rusqlite::{Connection, params};
 use serde_json::{Map, Value, json};
 
 use crate::engine::pipeline;
-use crate::engine::cluster::cluster;
+use crate::engine::cluster::groups;
 use crate::engine::model::{Item, Time};
 use crate::engine::news::news_only;
 use crate::engine::score::{Assessment, assess, match_itn};
@@ -139,7 +139,7 @@ struct Judged {
 /// Without the history of when an "In the news" item first appeared, every match is fresh.
 pub fn assessed(snap: &Snapshot) -> Vec<(Vec<Item>, Assessment)> {
     let items = news_only(&snap.items);
-    let groups: Vec<Vec<Item>> = cluster(&items).into_iter().map(|g| g.into_iter().map(|i| items[i].clone()).collect()).collect();
+    let groups = groups(&items);
     let matched = match_itn(&groups, &snap.itn, 0.2);
     let since = snap.taken - pipeline::shown_span();
     let active = items.iter().filter(|i| i.published >= since).map(|i| i.outlet().to_string()).collect::<HashSet<_>>().len();

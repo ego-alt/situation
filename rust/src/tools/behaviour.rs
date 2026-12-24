@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use chrono::{Duration, TimeZone, Utc};
 
-use crate::engine::cluster::cluster;
+use crate::engine::cluster::{cluster, groups};
 use crate::engine::model::{Item, Time};
 use crate::engine::news::{formats, is_news};
 use crate::engine::score::{Assessment, BACKGROUND, HEADLINE, MAJOR, assess, clean_title, is_headline, match_itn, pick_headline};
@@ -25,10 +25,6 @@ fn snapshot(day: &str) -> (Vec<Item>, Vec<String>) {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../parity/snapshots/snapshot-{day}.json"));
     let s = read_snapshot(&serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()).unwrap();
     (s.items, s.itn)
-}
-
-fn groups(items: &[Item]) -> Vec<Vec<Item>> {
-    cluster(items).into_iter().map(|g| g.into_iter().map(|i| items[i].clone()).collect()).collect()
 }
 
 fn find<'a>(groups: &'a [Vec<Item>], words: &[&str]) -> &'a Vec<Item> {
