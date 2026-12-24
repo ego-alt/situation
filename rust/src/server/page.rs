@@ -218,8 +218,14 @@ fn story_spots(s: &Story, arts: &[&Article]) -> Vec<Value> {
     ranked.iter().map(|(sp, n)| spot(sp, &[("n", json!(n))])).collect()
 }
 
-/// A title that moves the story on: shares some of the headline's words, not most.
-fn develops(title: &str, headline: &str) -> bool {
+/// A title that moves the story on: shares some of the headline's words, not most, and if it
+/// names countries, none more plainly than the story's (the grouping lets in reports of other events).
+pub(crate) fn develops(title: &str, headline: &str, iso: Option<&str>) -> bool {
+    let named = geo::places(title);
+    let here = iso.and_then(|iso| named.get(iso)).copied().unwrap_or(0.0);
+    if iso.is_some() && named.values().any(|&n| n > here) {
+        return false;
+    }
     let a: std::collections::HashSet<String> = tokens(title).into_keys().collect();
     let b: std::collections::HashSet<String> = tokens(headline).into_keys().collect();
     if a.is_empty() || b.is_empty() {
@@ -238,7 +244,7 @@ fn latest_of(s: &Story, sources: &[Value], now: Time) -> Value {
             return Value::Null;
         }
         let title = src["title"].as_str().unwrap_or("");
-        if is_headline(title) && develops(title, &s.headline) {
+        if is_headline(title) && develops(title, &s.headline, s.iso.as_deref()) {
             return json!({"title": title, "outlet": src["outlet"], "at": src["published"], "url": src["url"]});
         }
     }

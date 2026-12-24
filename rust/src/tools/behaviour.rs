@@ -13,6 +13,7 @@ use crate::engine::score::{Assessment, BACKGROUND, HEADLINE, MAJOR, assess, clea
 use crate::geo::{locate, places, spots};
 use crate::ml::learn;
 use crate::reader::labels::read_snapshot;
+use crate::server::page::develops;
 use crate::sources::outlets::by_key;
 
 fn now() -> Time {
@@ -296,6 +297,22 @@ fn headlines_skip_live_blogs_emoji_labels_and_topic_pages() {
 }
 
 // ---------- places ----------
+
+#[test]
+fn the_latest_report_is_about_the_story() {
+    let ukraine = "Russian attacks kill at least 19 in Ukraine, hours before Christmas ceasefire";
+    for (title, headline, iso, shown) in [
+        ("Dozens of miners trapped in Bolivia after flash floods linked to El Niño", "Dozens killed in second deadly mudslide in Peru in a week", "PE", false),
+        ("Remembering Clint Eastwood, Trump says he and Eisenkot have ‘no immediate plan’ for Iran", "Clint Eastwood, Hollywood star and director, dies at 96", "US", false),
+        ("China says foreign forces 'exploiting' hospitalised Jimmy Lai", "Lai Ka-ying to share space experience with HK youth", "HK", false),
+        ("Russia pummels Kyiv ahead of ceasefire", ukraine, "UA", true),
+        ("US, China trade truce lends Christmas lift to stocks", "Trump administration says the US and China have agreed to extend their trade truce for 6 months", "US", true),
+        ("A chemical plant explosion rips through northern China, leaving 5 missing", "Secondary explosions risk after at least 2 killed in chemical plant blast in Shanxi, China", "CN", true),
+        ("Rescuers search the mudslide as rain returns", "Dozens killed in second deadly mudslide in Peru in a week", "PE", true),
+    ] {
+        assert_eq!(develops(title, headline, Some(iso)), shown, "{title}: {:?}", places(title));
+    }
+}
 
 #[test]
 fn countries_named_and_how() {
