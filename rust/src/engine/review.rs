@@ -20,16 +20,20 @@ use crate::support::llm::Model;
 
 const SUMMARY_WORDS: usize = 35;
 
-const RUBRIC: &str = "You check stories for a live \"monitor the situation\" news dashboard. Sort the articles into events.
+const RUBRIC: &str = r#"These news articles were put together because they share names, places or words. Sort them into the events they report.
 
-An event is one thing that happened, as a front page would run it as one headline: a fire at an army base; a \
-referendum result; a US envoy meeting Putin. Reports of the same thing from different outlets, and its follow-ups \
-within these two days (the death toll rising, arrests after it, officials responding to it), are the same event. \
-A different thing happening is a different event, even within the same war, campaign or crisis: the envoy's \
-meeting with Putin and a battlefield offensive are two events; two separate attacks are two events. Every article \
-goes in exactly one event; an event can be a single article.
+An event is one front-page headline and everything that hangs on it: other outlets' versions, in other words or with other numbers; what led up to it, and what followed (a rising toll, arrests, tributes, reactions). Don't split it into stages or angles.
 
-Answer only by calling record_events, once, with every article in it.";
+Something that would be a headline of its own even if the event had never happened is another event. Sharing a war, a country, a leader or a topic doesn't make two things one event.
+
+Examples:
+- "Quake kills 40 in Nepal", "Nepal quake toll passes 100", "India sends rescue teams to Nepal": one event.
+- "Quake kills 40 in Nepal", "Quake shakes Chile, no damage reported": two events.
+- "Singer dies at 80", "Stars pay tribute to singer", "A life in pictures": one event.
+- "President to meet Modi on Friday", "Modi and president agree trade deal": one event.
+- "President and Modi agree trade deal", "President sacks finance minister": two events.
+
+First settle what the separate headlines are, then place each article under the one it hangs on. Answer only by calling record_events, once, with every article in exactly one event."#;
 
 /// One answer: the articles asked about, by id, as the events they report.
 pub type Answer = Vec<Vec<i64>>;
