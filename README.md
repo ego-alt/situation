@@ -19,7 +19,7 @@ An open-source intelligence wall for the home stack: the world map with the coun
 - **A high bar.** Sixteen newsrooms on four continents, the AP and Reuters wires among them, are read every 15 minutes and grouped by event. A story is shown only when several independent newsrooms carry it, or Wikipedia's editors put it "In the news", which catches what these outlets under-cover. A normal day shows five to ten stories out of several hundred, and never more than ten.
 - **Two tiers.** FLASH: the lead story on several front pages at once, or new on Wikipedia's "In the news" (for its first day) and carried by four or more outlets. PRIORITY: carried by four or more outlets (three if one leads with it); Hong Kong, Taiwan, China and the UK get a lower bar.
 - **Today's news first.** A story fades from when it broke (full strength for 8 hours, then halving every 12) unless several outlets are still writing about it, so yesterday's big story yields to tonight's. Sport and entertainment stay below the bar.
-- **Running stories.** An election night, a disaster's aftermath, a summit: many events that are each small but part of one thing. Situation spots them from the news itself (the words their coverage suddenly uses, across many outlets and events, kept to one country) and shows each once, with its biggest developments under it, and FLASH while several are breaking at once. On 4 November 2026 the US midterms were one item, 14 outlets and 59 events, with the Senate calls under it, instead of a scatter of race results.
+- **Running stories.** An election night, a disaster's aftermath, a summit: many events that are each small but part of one thing. Situation spots them from the news itself (the words their coverage suddenly uses, across many outlets and events, kept to one country) and shows each once, with its biggest developments under it, and FLASH while several are breaking at once. An election is one item with its calls under it, instead of a scatter of race results.
 - **Signals.** What disaster monitors see, often before the news: GDACS's orange and red alerts for earthquakes, cyclones, eruptions and floods, and USGS earthquakes of magnitude 6.5 or more (or with damage expected, or a tsunami). Each is a thin coral ring on the map and a line in its own short section, shown while it happens and for two days after; when the news covers it, the story says how long before the first report it was seen.
 - **Active situations.** Wikipedia's "Ongoing" list (wars, offensives, outbreaks), each with its latest development that more than one outlet carries.
 - **Swipe away what you don't care about.** Swipe a headline right to left (or press Delete on it) and it leaves your list and the map, with Undo in its place for a few seconds. Each is kept on the server with the story as it was shown (`dismissed`), as what you weren't interested in.
@@ -69,7 +69,7 @@ An issue waits for the journals to answer; a calendar that doesn't is only misse
 
 ## Run it
 
-The app is one Rust binary (`rust/`, [`docs/rust-port.md`](docs/rust-port.md)):
+The app is one Rust binary (`rust/`):
 
 ```sh
 cd rust && cargo build --release && cd ..
@@ -78,9 +78,9 @@ rust/target/release/situation serve --port 8000     # http://127.0.0.1:8000
 rust/target/release/situation check                 # what's loaded: the embedding model, the learned models
 ```
 
-The server also fetches every 15 minutes on its own (`FETCH_LOOP=0` turns that off), and logs a line for each round (feeds answering, items, stories, seconds) and each issue it publishes. Tests and lint: `cargo test --release` and `cargo clippy --release --all-targets -- -D warnings` in `rust/`; the parity tests hold the whole pipeline to its recorded outputs on real snapshots from 18–20 October 2026 (`parity/`), and the behaviour tests (`rust/src/tools/behaviour.rs`) say what it does on them.
+The server also fetches every 15 minutes on its own (`FETCH_LOOP=0` turns that off), and logs a line for each round (feeds answering, items, stories, seconds) and each issue it publishes. Tests and lint: `cargo test --release` and `cargo clippy --release --all-targets -- -D warnings` in `rust/`; the parity tests hold the whole pipeline to its recorded outputs on three real snapshots (`parity/`; after a deliberate change, `situation parity <snapshot> --out <file>` writes them again), and the behaviour tests (`rust/src/tools/behaviour.rs`) say what it does on them.
 
-The engine is Rust only. The Python in `tools/` is what Rust has no business doing: asking the stack's model (through [llm-caller](https://github.com/ego-alt/llm-caller)) to label weeks of news (`label_week.py`, `label_news.py`, `check_news_labels.py`), fitting the news model with scikit-learn (`fit_news.py`), and building the data files (map, gazetteer, poems, passages, holidays). It reads what the app exports (`situation export news|week`) and needs no engine of its own; checking and fitting the other models is `situation train`. Tests and lint: `uv run pytest` and `uvx ruff check .`
+The Python in `tools/` does what Rust shouldn't: asking the stack's model (through [llm-caller](https://github.com/ego-alt/llm-caller)) to label weeks of news (`label_week.py`, `label_news.py`, `check_news_labels.py`), fitting the news model with scikit-learn (`fit_news.py`), and building the data files (map, gazetteer, poems, passages, holidays). It reads what the app exports (`situation export news|week`) and needs no engine of its own; checking and fitting the other models is `situation train`. Tests and lint: `uv run pytest` and `uvx ruff check .`
 
 ### The code
 
@@ -109,7 +109,7 @@ Tuning (thresholds, weights, how often) is at the top of the module it tunes.
 
 `/label` (linked at the foot of the page) asks what only you can answer: which of two stories matters more, and whether you'd want a story on your page at all. Swiping a headline away on News counts too: each swipe keeps the snapshot it was made on, and `situation train` reads it as every story you kept on that page beating the one you swiped.
 
-Which news articles report one event is labelled by the stack's model, a week at a time, into the ground truth for grouping (one file per week in `instance/groundtruth/`, `tools/groundtruth.py`):
+Which news articles report one event is labelled by the stack's model, a week at a time, into the ground truth for grouping (one file per week in `instance/groundtruth/`):
 
 ```sh
 rust/target/release/situation export week /tmp/situation.db /tmp/week.json   # last full week's windows, bundled
@@ -119,9 +119,7 @@ rust/target/release/situation train evaluate /tmp/situation.db              # th
 rust/target/release/situation train fit /tmp/situation.db --save             # fit the rank and place models
 ```
 
-Grouping is scored per article (B-cubed, `rust/src/tools/metrics.rs`), over all articles and over headline-size events, with bootstrap intervals. Stage 1's news model: `situation export news /tmp/news.json.gz`, then `uv run python -I tools/fit_news.py /tmp/news.json.gz [--save]`. What's been tried and what's next: [`docs/design.md`](docs/design.md).
-
-On the home stack it's added from the dashboard's Deploy tab, which reads `homestack.toml`.
+Grouping is scored per article (B-cubed, `rust/src/tools/metrics.rs`), over all articles and over headline-size events, with bootstrap intervals. Stage 1's news model: `situation export news /tmp/news.json.gz`, then `uv run python -I tools/fit_news.py /tmp/news.json.gz [--save]`. Where each stage stands and what's next: [`docs/design.md`](docs/design.md).
 
 ### Settings
 
@@ -135,6 +133,12 @@ On the home stack it's added from the dashboard's Deploy tab, which reads `homes
 | `EMBED_MODEL_DIR` | Where the embedding model is (the image has it in `models/`) |
 
 Outlets, their weights and regions are in `rust/src/sources/outlets.rs`; every other service is in `rust/src/sources/endpoints.rs`.
+
+## Home stack
+
+Served at `/situation/` behind the [dashboard](../dashboard)'s nginx. How the stack runs it is in `homestack.toml`, and commits to `main` that pass CI deploy to the Pi on their own.
+
+**Memory** is what it's built around, as the Pi has 1.9 GB for everything: the server holds about 55 MB after a round, and `situation memory` shows where it goes. The embedding file is mapped rather than read, large downloads are judged as they arrive, and a round's peak is handed back to the system.
 
 ## Data
 

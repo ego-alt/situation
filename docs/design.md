@@ -8,7 +8,7 @@ A home-stack app that tells you when something big is happening in the world, an
 
 - News apps send too many notifications, so they all get swiped away, the important ones included.
 - Opening a news app every day never became a habit.
-- Twitter surfaces some of it, but only when the algorithm happens to. The French riots (October 2026) went unnoticed until a friend mentioned them.
+- Twitter surfaces some of it, but only when the algorithm happens to. Big stories went unnoticed until a friend mentioned them.
 
 So the job isn't "more news". It's a **filter with a high bar**, delivered somewhere you'll see it without building a new habit.
 
@@ -28,7 +28,7 @@ So the job isn't "more news". It's a **filter with a high bar**, delivered somew
 | Wires (Google News search) | Reuters World, AP | The two agencies most newsrooms build on; their own feeds are gone, so they're read through a Google News site search, titles only. |
 | World desks (RSS) | BBC World, Guardian World, NYT World, Al Jazeera, France 24, DW, NPR World, Le Monde (English), Euronews, Bloomberg Politics (videos skipped) | Independent newsrooms on different continents; agreement between them is the main signal. |
 | Your region (RSS) | SCMP, RTHK, Taipei Times, CNA Asia | Hong Kong, Taiwan and the region get a lower bar. |
-| Curated (Wikipedia) | "In the news" and its "Ongoing" list; the Current events portal | Human editors with a high, global bar. ITN adds a few items a day, hours after the event. On 18 Oct 2026 its top item was the Limoges city hall burning in the French protests. |
+| Curated (Wikipedia) | "In the news" and its "Ongoing" list; the Current events portal | Human editors with a high, global bar. ITN adds a few items a day, hours after the event. |
 
 Twitter/X is out: its API is expensive and its ranking is the problem being solved. Feeds are configured in `rust/src/sources/outlets.rs`; each has a weight and a region.
 
@@ -58,12 +58,12 @@ Every article goes through four decisions, in order. Each has its own ground tru
 
 | Stage | Question | Objective or taste | Ground truth | Metric | Method today |
 |---|---|---|---|---|---|
-| **1. News** | Is this a report of something happening? | objective | the model | precision and recall of what's dropped (dropping real news costs more than letting cruft through) | headline rule + `/opinion/` URLs (`score.is_news`) |
-| **2. Event** | Do these articles report one thing that happened? | objective | the model, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`evaluation/metrics.py`) | hand rules (`cluster.by_rules`) |
-| **3. Situation** | Are these events part of one running story? | mixed: wars are objective, how wide is taste | the model with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`situations.py`), and Wikipedia's "Ongoing" list matched by country |
-| **4. Tier** | Flash, priority or below, and in what order? | taste | you, on `/label` (rankings, "would you show it?") | ranking and bar agreement; is the top 10 right | hand-set score and thresholds (`score.assess`) |
+| **1. News** | Is this a report of something happening? | objective | the model | precision and recall of what's dropped (dropping real news costs more than letting cruft through) | a learned model on the feed's own evidence (`engine/news.rs`), with hand rules behind it |
+| **2. Event** | Do these articles report one thing that happened? | objective | the model, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`tools/metrics.rs`) | hand rules (`engine/cluster.rs`) |
+| **3. Situation** | Are these events part of one running story? | mixed: wars are objective, how wide is taste | the model with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`engine/situations.rs`), and Wikipedia's "Ongoing" list matched by country |
+| **4. Tier** | Flash, priority or below, and in what order? | taste | you, on `/label` (rankings, "would you show it?") | ranking and bar agreement; is the top 10 right | hand-set score and thresholds (`engine/score.rs`) |
 
-On the side: **where** each event happens (`geo.locate`, or a place model trained on the labelled places).
+On the side: **where** each event happens (`geo/`, or a place model trained on the labelled places).
 
 Errors flow downstream: a non-news piece that gets through can join an event, a wrong merge inflates an event's outlet count, and that inflates its tier. So each stage is measured on its own, and the page is checked as a whole (is the top 10 right?).
 
@@ -100,73 +100,41 @@ Three files in `instance/groundtruth/`, each with one job. A piece (the same hea
 
 The shipped model trains on the first two together (disputed labels left out), so its honest score is on a week labelled after it was trained. Hand corrections live in the file they correct, under `corrections` (url, from, to, why), so a relabel can see them.
 
-## Phase 1: learning to group (October 2026)
+## Where each stage stands
 
-**Aim.** Make grouping improve from labelled data instead of hand-tuned rules.
+- **News.** The learned model scores 90% precision and 81% recall on corrected labels, against 96% and 52% for the hand rules alone. Two labelling models agree on about 95% of articles, so there's little left to gain.
+- **Event.** The hand rules score 83% on headline-size events and 88% on all articles. An off-the-shelf method only ties them, so they stay.
+- **Situation.** Checked by hand, day by day. There are no labels for it yet.
+- **Tier.** Hand-set. The rank model waits for enough rankings on `/label`.
 
-**Outcome**
-- The non-news filter is in: hand rules, then a learned model (stage 1 below).
-- Stage 2 has a weekly ground truth and an evaluation pipeline.
-- The hand rules measure decently: 83% on headline-size events, 88% on all articles. The off-the-shelf grouping ties them, so they stay.
-- Also from this phase: regions drawn as areas on the map, country cards, and local times.
+## What we've learned
 
-**Parked** on the `learned-grouping` branch: two-stage learned grouping (events, then situations). It was vectorised to about 2 seconds a window.
-
-**What we learned**
-1. **We labelled situations before deciding the unit was the event,** so every comparison in that stretch measured the wrong thing.
-2. **Holes in scoring flatter merging:** scoring only within labels made over-merging free (86% fell to 71% once fixed).
-3. **Train on what you score:** pairs from inside one label alone made the models over-merge (precision went from 63% to 88% once fixed).
-4. **Partition rules are a hypothesis.** Under the situation rules, five stories held a quarter of the articles, and sport and markets got pulled into wars.
-5. **Off the shelf came close to learned,** at half the time.
-6. **The feed can tell features from news, the page adds nothing.** About 29% of articles aren't news. The rules (headline and url) catch half at 96% precision; a learned model on the feed alone (rules, format signals, the embedding, outlet and url tokens: 548 features) catches 81% at 89%. The article page's schema.org type and section scored the same as without it, and half the outlets refuse the fetch.
-7. **Small, correlated data can't separate methods,** so gaps of a few points sit within noise.
+1. **Decide the unit before labelling.** Labels of situations can't measure how well events are grouped.
+2. **Score everything.** Scoring only the labelled articles made over-merging look free: 86% fell to 71% once fixed.
+3. **Train on what you score.** Pairs taken from inside one label taught models to merge too much.
+4. **The feed can tell news from features; the article's page adds nothing**, and half the outlets refuse the fetch. About 29% of articles aren't news.
+5. **Simple models hold up.** For news, logistic regression ties or beats random forests and boosted trees on the same evidence.
+6. **Small, correlated data can't separate methods.** A few points' difference is noise.
 
 ## Roadmap
 
-Ordered by what matters most now. The learning stages come first; then the product, most of which was planned from the start and isn't built yet.
+**Tier**
+- Set the Headline bar and the ten-story cap from the daily counts in `day_tallies`.
+- Rank more stories on `/label`, then train the rank model. Keep it only if it beats the hand score on labels it hasn't seen.
 
-**Stage 4, tier** (what you see; taste)
-- [ ] Set the Headline bar and the ten-story cap from the real daily counts in `day_tallies`, rather than two days' snapshots.
-- [ ] Rank and answer "would you show it?" on `/label` (40 rankings so far).
-- [ ] Train the rank model when the rankings are enough; keep it only if it beats the hand score on held-out labels.
+**News**
+- One final test on a week the model has never seen.
+- Compare the page with the rules and with the model, on the same days.
 
-**Stage 1, news** (measure before fixing)
-- [x] Learned model on feed evidence (then `tools/evaluate_news.py`, now `tools/fit_news.py`): 88.7% precision, 81.1% recall, against 96.5 / 51.6 for the rules. Opus and Sonnet agree on 94% of labels, so the ceiling is near 89 / 89.
-- [x] Ship (26 Oct): trained on all 5,395 labels, saved as `instance/models/news.json`, and `news_only` drops what it scores at or above the threshold that gave 90% precision (cross-validated: 90.3% precision, 78.4% recall, against 96.5 / 51.6 for the rules).
-- [x] Second labeller (26 Oct): Opus agrees with Sonnet on 95.1% (4,605 checked; the rest would need Opus, so a new check means another model, with Opus's file moved aside). Disputed labels are left out of training.
-- [x] Label review (26 Oct): the 125 labels the model confidently disputed, read against the rubric: 31 were wrong (newsletters and galleries labelled news, statements and released reports labelled not news). 100 random agreements had 1 error. Scored on corrected labels: 90.1% precision, 81.2% recall (78.7% on the old labels: most of the gain is measuring it right). Model types compared on the same features: logistic regression ties or beats random forest, gradient-boosted trees and XGBoost, so it stays.
-- [ ] Final test on a week the model has never seen (W44), once.
-- [ ] Check what it changes on screen: the same windows grouped with the rules and with the model, headline-size stories compared.
-- [ ] Later: fine-tune the embedding on the labels (on the Mac), then distil it back to a static model so the Pi still only looks up and averages.
+**Event**
+- Label a week regularly, and have a second model check a sample of each.
+- Report results by event size, region and topic, and fix what the rules get wrong consistently.
 
-**Stage 2, event** (good enough for now)
-- [ ] Run `tools/label_week.py` weekly (or monthly for the last four weeks). Read each window's review.
-- [ ] Label QA: a second model re-labels a sample of each week's bundles; check or drop the ones they disagree on.
-- [ ] Report results by stratum (event size, region, topic), so we see where a method fails and whether the set covers enough of each.
-- [ ] Study the hand rules' mistakes on headline-size events, and fix what's systematic.
+**Situation**
+- Label running stories, a week at a time, and measure them.
+- Join Wikipedia's "Ongoing" list and running stories into one list.
 
-**Stage 3, situation**
-- [x] Running stories from the news itself (4 Nov 2026, tuned on the US midterms): bursting words, joined by co-occurrence, events by words and meaning, one country each. Checked by hand on every day from 26 Oct to 4 Nov: it found the Brazilian and Israeli elections, the Spanish train crash's aftermath and the midterms, and nothing on the quiet days. No labelled ground truth yet.
-- [x] Precision pass (6 Nov 2026), replayed every 12 hours from 20 Oct to 6 Nov: no running story where one event holds over 70% of the articles (a sentencing beside other court cases, the train crash), none made only of place words, and none without a phrase three of its events share ("White House", "US president", a day's Ukraine talks, campaign and riots chained into one). 44 detections became 16, all real; France's riots after 21 Oct and Italy's small protests were lost.
-- [ ] Label running stories (the model, a week at a time) and measure membership, rather than eyeballing ten days.
-- [ ] Join Wikipedia's "Ongoing" list and running stories into one list of situations.
-
-(once events hold up)
-- [ ] Situations as a layer over events (shown together, not merged), anchored on Wikipedia's "Ongoing" list.
-
-**The product** (not built yet)
-- **The model's headlines** (optional, the stack's model through llm-caller): for each Headline-or-higher story, a neutral headline of 12 words or fewer, a "why it matters" line, and a 1-to-5 significance rating that can move a story one tier at most. Without a key, the most-shared outlet title stays.
-- **The dashboard tile shows the top headline**, so it's visible wherever you already look.
-- **Assistants can read it** (11 Dec 2026): the home stack's MCP server has `situation_news` (the stories, ongoing situations, alerts) and `situation_dispatch` (a day's issue), read-only.
-- **Left up on a monitor** (12 Dec 2026): the bar shows the time where you are, and F keeps the screen on (secure pages only) until F again. The map has a 30° grid, a ping where a story had an article in the last hour, and the local time in each place in the news along its foot.
-- **Live layers** (12 Dec 2026, `rust/src/ingest/live/`): air-raid sirens (Israel via Tzeva Adom, Ukraine via ubilling's mirror of the official alert map), countries whose internet has dropped 10% or more (IODA, by routing or probing, not the noisy telescope), yesterday's GPS jamming (gpsjam.org, H3 cells with 10+ aircraft and over 10% reporting bad positions; moderate ones only close up) and military aircraft in the air (adsb.lol). Read on their own loop (30 s to 3 h), kept in memory, served at `/api/live` and `/api/live/jamming`; a panel on the map turns each on and off (S, O, J, A). Drawn in the map's own colours (12 Dec): sirens in the signals' red, outages as a dashed outline, jamming as hatching, aircraft as chevrons, with the legend's swatches in the panel; a phone shows none of them and doesn't read them. The map goes round east and west: past the date line a copy of the world shows, and a click on it goes to the place on the world. The official Israeli feed refuses requests from outside Israel; IODA's certificate chains to a root Debian bookworm lacks, carried in `rust/certs/`.
-- **Later:** a weekly recap, per-region bars you can tune, and timelines for each ongoing situation.
-
-**Decisions for you**
-- **Regions.** The default boosts are Hong Kong, Taiwan, China and the UK. Add or remove any.
-- **Outlets.** Add an outlet you trust or drop one you don't.
-
-**Later, for learning**
-- A small historical "challenge set" for rare cases (results, ceasefires, leaders falling), if live weeks don't cover them.
-- Revisit learned grouping (the branch) when labels span weeks.
-- Speed only if needed (about 2 seconds a window on the Mac).
+**The product**
+- A neutral headline and a "why it matters" line for each story, from the stack's model. Without the model, the most-shared outlet title stays.
+- The top headline on the dashboard's tile.
+- A weekly recap, and a timeline for each ongoing situation.
