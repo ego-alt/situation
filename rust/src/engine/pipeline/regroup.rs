@@ -11,12 +11,13 @@ use rusqlite::{Connection, params};
 
 use crate::engine::situations;
 use crate::engine::cluster::cluster;
+use crate::engine::review;
 use crate::engine::model::{Item, Time};
 use crate::engine::news::{is_news, news_only};
 use crate::engine::score::{BACKGROUND, HEADLINE, MAJOR, assess, match_itn, need, rank_features, weights};
 use crate::engine::situations::Topic;
 use crate::geo::locate;
-use crate::support::{common, db};
+use crate::support::{common, db, llm};
 use crate::support::db::t;
 
 use super::shown_span;
@@ -117,6 +118,7 @@ pub fn regroup(conn: &Connection, now: Time, itn: Option<&Itn>) -> Result<Vec<St
         }
     };
     let groups: Vec<Vec<Item>> = cluster(&items).into_iter().map(|g| g.into_iter().map(|i| items[i].clone()).collect()).collect();
+    let groups = review::apply(groups, &review::load(&tx, llm::model().as_ref())?);
     let matched = match_itn(&groups, &itn.items, 0.2);
     let first_seen = itn_first_seen(&tx)?;
     let today = now - shown_span();

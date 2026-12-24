@@ -6,3 +6,8 @@ accent = "#ffb020"
 port = 8000
 health = "/healthz"
 data = "/app/instance"
+
+[env]
+LLM_BASE_URL = "${LLM_BASE_URL:-}"
+LLM_API_KEY = "${LLM_API_KEY:-}"
+LLM_MODEL = "${LLM_MODEL:-}"

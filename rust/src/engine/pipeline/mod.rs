@@ -108,6 +108,7 @@ pub fn prune(conn: &Connection, now: Time) -> Result<()> {
     let cutoff = t(now - keep());
     let tx = conn.unchecked_transaction()?;
     tx.execute("DELETE FROM articles WHERE fetched < ?", [&cutoff])?;
+    tx.execute("DELETE FROM reviews WHERE at < ?", [t(now - window())])?;
     tx.execute("DELETE FROM itn_snapshots WHERE fetched < ?", [&cutoff])?;
     tx.execute("DELETE FROM stories WHERE closed = 1 AND newest < ?", [&cutoff])?;
     tx.execute(

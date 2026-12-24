@@ -92,14 +92,14 @@ sources/       everything read from outside, in one place: outlets.rs (the news)
                (Dispatch's papers), endpoints.rs (every other service), all one shape (Endpoint)
 ingest/        reading them: the feeds and Wikipedia (fetch.rs, feed.rs), disasters (signals.rs),
                the live layers (live/: sirens, outages, jamming, aircraft, on their own loop)
-engine/        the news pipeline: is it news (news.rs), one event (cluster.rs), one running story
-               (situations.rs), how much it matters (score.rs), and the round (pipeline/)
+engine/        the news pipeline: is it news (news.rs), one event (cluster.rs, checked by the
+               language model in review.rs), one running story (situations.rs), how much it matters (score.rs), and the round (pipeline/)
 geo/           where: countries, places inside them, time zones and facts, the map's projection
 ml/            the embedding (embed.rs, wordpiece.rs) and the models learned from your labels (learn.rs)
 reader/        what you do that's learned from: swiping away (dismissed.rs), /label (labels.rs)
 dispatch/      the daily issue: papers.rs, sections/ (print, poem, bird, dates), forecast/
 server/        the routes (web/: news, issue, label, files), the page's data, the fetch loop
-support/       plumbing: http, db, failures, paths, the command line, randomness, small helpers
+support/       plumbing: http, the language model (llm.rs), db, failures, paths, the command line, randomness, small helpers
 tools/         run on the Mac, never by the server: train, export, parity, ground truth, metrics
 ```
 
@@ -114,7 +114,7 @@ Which news articles report one event is labelled by the stack's model, a week at
 ```sh
 rust/target/release/situation export week /tmp/situation.db /tmp/week.json   # last full week's windows, bundled
 uv run python -I tools/label_week.py /tmp/week.json   # label it (steps in its docstring)
-rust/target/release/situation train grouping                                 # score the grouping on it
+rust/target/release/situation train grouping                                 # score the grouping on it (--review: with the language model's check)
 rust/target/release/situation train evaluate /tmp/situation.db              # the ranking and the bar against your labels
 rust/target/release/situation train fit /tmp/situation.db --save             # fit the rank and place models
 ```
@@ -131,6 +131,7 @@ On the home stack it's added from the dashboard's Deploy tab, which reads `homes
 | `FETCH_LOOP` | Set to `0` to fetch only by command |
 | `LEARNED` | Set to `0` to ignore trained models and use the hand rules |
 | `EMBED` | Set to `0` to turn off meaning likeness (the embedding model) |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The language model that checks the stories on the page are each one event; without all three, the rules alone group them |
 | `EMBED_MODEL_DIR` | Where the embedding model is (the image has it in `models/`) |
 
 Outlets, their weights and regions are in `rust/src/sources/outlets.rs`; every other service is in `rust/src/sources/endpoints.rs`.

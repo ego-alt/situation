@@ -1,4 +1,5 @@
-//! The loop the server runs: every FETCH_EVERY_MINUTES the news, then Dispatch if it's due, then the forecast if it's due; and the Sync button,
+//! The loop the server runs: every FETCH_EVERY_MINUTES the news, then Dispatch if it's due, then the forecast if it's due,
+//! then the language model's look at what's on the page (engine/review.rs); and the Sync button,
 //! which joins a fetch already running and spares the news sites one moments after the last.
 
 use std::sync::Mutex;
@@ -9,12 +10,15 @@ use rusqlite::Connection;
 
 use crate::dispatch;
 use crate::dispatch::forecast;
-use crate::engine::pipeline;
-use crate::engine::model::Time;
+use crate::engine::model::{Item, Time};
+use crate::engine::ongoing::articles_by_id;
+use crate::engine::pipeline::{self, Article};
+use crate::engine::review;
 use crate::ingest::{fetch, signals};
 use crate::reader::labels;
 use crate::server::page;
 use crate::support::db;
+use crate::support::llm::{self, Model};
 use crate::support::random::Random;
 
 /// One fetch at a time: the loop and the Sync button share it.
@@ -73,6 +77,55 @@ pub fn after_news(conn: &Connection, now: Time, rng: &mut Random) {
     }
 }
 
+/// How many times over a round's stories are asked about: the parts of a cut one, and those
+/// that come onto the page in its place.
+const REVIEWS: usize = 4;
+
+/// Have the model look at the stories on the page it hasn't yet, and make the page up again
+/// when it cuts any.
+pub fn review(conn: &Connection, model: &Model) -> Result<()> {
+    for _ in 0..REVIEWS {
+        if !review_once(conn, model)? {
+            break;
+        }
+    }
+    Ok(())
+}
+
+/// Whether any story was cut. Nothing is held while the model is asked, so Sync goes on.
+fn review_once(conn: &Connection, model: &Model) -> Result<bool> {
+    let answers = review::load(conn, Some(model))?;
+    let (stories, _) = pipeline::on_screen(conn, db::now_utc())?;
+    let (mut asked, mut cut, mut failed) = (0, 0, None);
+    for s in stories.iter().filter(|s| !s.running && s.articles.len() > 1 && !review::settled(&s.articles, &answers)) {
+        let articles: Vec<Item> = articles_by_id(conn, &s.articles)?.values().map(Article::as_item).collect();
+        match review::ask(model, &articles) {
+            Ok(answer) => {
+                review::save(conn, model, &answer, db::now_utc())?;
+                asked += 1;
+                cut += usize::from(answer.len() > 1);
+            }
+            Err(e) => {
+                failed = Some(e);
+                break;
+            }
+        }
+    }
+    if asked > 0 {
+        eprintln!("review: {asked} stories asked about, {cut} cut");
+    }
+    if cut > 0 {
+        let _held = FETCHING.lock().unwrap_or_else(|p| p.into_inner());
+        let now = db::now_utc();
+        pipeline::regroup(conn, now, None)?;
+        page::publish(conn, now)?;
+    }
+    match failed {
+        Some(e) => Err(anyhow::anyhow!("the model didn't answer: {e}")),
+        None => Ok(cut > 0),
+    }
+}
+
 /// "fetched", "joined" (one was running: this waited for it) or "recent".
 pub fn sync_now(conn: &Connection) -> Result<&'static str> {
     let _held = match FETCHING.try_lock() {
@@ -116,6 +169,11 @@ pub fn start(db_path: std::path::PathBuf) {
                             }
                         }
                         after_news(&conn, db::now_utc(), &mut rng);
+                        if let Some(model) = llm::model()
+                            && let Err(e) = review(&conn, &model)
+                        {
+                            eprintln!("review: {e:#}");
+                        }
                         trim();
                     }
                     Err(e) => eprintln!("can't open the database: {e:#}"),

@@ -9,9 +9,10 @@
 //!       on held-out data against the hand rules, and with --save write instance/models
 //!   situation train dropped <db> [--hours 24]
 //!       what the news model leaves out, surest first, to skim for mistakes
-//!   situation train grouping
+//!   situation train grouping [--review]
 //!       the grouping against the ground truth (instance/groundtruth): B-cubed over all
-//!       articles and over headline-size events, with 95% intervals, and each window's review
+//!       articles and over headline-size events, with 95% intervals, and each window's review;
+//!       with --review, after the language model has checked the headline-size stories
 //!
 //! The snapshots the answers were asked about must be in instance/snapshots (rsync them
 //! from the Pi). The news model is fitted by tools/fit_news.py, from `situation export news`.
@@ -25,12 +26,13 @@ use rusqlite::{Connection, OpenFlags};
 use serde_json::{Value, json};
 
 use crate::engine::news;
+use crate::engine::review;
 use crate::engine::model::Item;
 use crate::engine::score::{BACKGROUND, rank_features};
 use crate::ml::learn;
 use crate::ml::learn::{PLACE_FEATURES, place_candidates};
 use crate::reader::labels::{assessed, load_snapshot};
-use crate::support::db;
+use crate::support::{db, llm};
 use crate::support::cli::arg;
 use crate::tools::{groundtruth, metrics};
 use crate::tools::groundtruth::Window;
@@ -39,9 +41,9 @@ const HOLDOUT_DAYS: i64 = 2;
 const RANK_PARTS: [&str; 4] = ["breadth", "lead", "itn", "home"];
 
 pub fn run(args: &[String]) -> Result<()> {
-    const USAGE: &str = "situation train <evaluate|fit|dropped> <db>, or situation train grouping";
+    const USAGE: &str = "situation train <evaluate|fit|dropped> <db>, or situation train grouping [--review]";
     if args.get(2).map(String::as_str) == Some("grouping") {
-        return grouping_command();
+        return grouping_command(args.iter().any(|a| a == "--review"));
     }
     let db_path = args.get(3).context(USAGE)?;
     let conn = Connection::open_with_flags(db_path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
@@ -405,7 +407,30 @@ fn dropped_command(conn: &Connection, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-fn grouping_command() -> Result<()> {
+/// The groups after the model has looked at every headline-size one, as the page's are.
+fn reviewed(groups: Vec<Vec<Item>>, model: &llm::Model) -> Result<Vec<Vec<Item>>> {
+    let mut answers = vec![];
+    loop {
+        let now = review::apply(groups.clone(), &answers);
+        let due: Vec<&Vec<Item>> = now
+            .iter()
+            .filter(|g| g.iter().map(|a| &a.outlet).collect::<std::collections::HashSet<_>>().len() >= metrics::HEADLINE_OUTLETS)
+            .filter(|g| !review::settled(&g.iter().map(|a| a.id).collect::<Vec<_>>(), &answers))
+            .collect();
+        if due.is_empty() {
+            return Ok(now);
+        }
+        eprintln!("asking about {} stories", due.len());
+        let next = std::thread::scope(|s| {
+            let half = due.len().div_ceil(2);
+            let asking: Vec<_> = due.chunks(half).map(|c| s.spawn(move || c.iter().map(|g| review::ask(model, g)).collect::<Result<Vec<_>, _>>())).collect();
+            asking.into_iter().map(|a| a.join().expect("asking the model")).collect::<Result<Vec<_>, _>>()
+        });
+        answers.extend(next.map_err(|e| anyhow::anyhow!("{e}"))?.into_iter().flatten());
+    }
+}
+
+fn grouping_command(review: bool) -> Result<()> {
     let windows = groundtruth::windows(&groundtruth::directory(), groundtruth::KEEP_WEEKS)?;
     if windows.is_empty() {
         bail!("no ground truth in {}: run tools/label_week.py", groundtruth::directory().display());
@@ -413,12 +438,13 @@ fn grouping_command() -> Result<()> {
     let (mut truth, mut outlet, mut parts) = (HashMap::new(), HashMap::new(), HashMap::new());
     for w in &windows {
         let items: Vec<Item> = w.items().into_iter().cloned().collect();
-        let found: HashMap<String, String> = crate::engine::cluster::cluster(&items)
-            .into_iter()
-            .enumerate()
-            .flat_map(|(k, g)| g.into_iter().map(move |i| (i, k)))
-            .map(|(i, k)| (items[i].url.clone(), format!("{}/{k}", w.name)))
-            .collect();
+        let mut groups: Vec<Vec<Item>> =
+            crate::engine::cluster::cluster(&items).into_iter().map(|g| g.into_iter().map(|i| items[i].clone()).collect()).collect();
+        if review {
+            groups = reviewed(groups, &llm::model().context("set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL")?)?;
+        }
+        let found: HashMap<String, String> =
+            groups.iter().enumerate().flat_map(|(k, g)| g.iter().map(move |a| (a.url.clone(), format!("{}/{k}", w.name)))).collect();
         parts.extend(metrics::bcubed(&w.truth, &found));
         truth.extend(w.truth.clone());
         outlet.extend(items.iter().map(|a| (a.url.clone(), a.outlet.clone())));

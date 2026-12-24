@@ -103,11 +103,28 @@ fn send(method: &str, url: &Url, timeout: u64) -> Result<Response, Failure> {
     let follow = method == "GET";
     let c = CLIENTS.lock().unwrap().entry((timeout, follow)).or_insert_with(|| client(timeout, follow)).clone();
     let req = if method == "HEAD" { c.head(url.clone()) } else { c.get(url.clone()) };
-    let resp = req.send().map_err(classify)?;
+    received(req.send().map_err(classify)?)
+}
+
+fn received(resp: reqwest::blocking::Response) -> Result<Response, Failure> {
     let status = resp.status().as_u16();
     let content_type = resp.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map(str::to_string);
     let body = resp.bytes().map_err(classify)?.to_vec();
     Ok(Response { status, content_type, body })
+}
+
+/// A JSON body posted, with these headers; an error status is a Failure.
+pub fn post(url: &str, headers: &[(&str, &str)], body: &Value, timeout: u64) -> Result<Response, Failure> {
+    let c = CLIENTS.lock().unwrap().entry((timeout, false)).or_insert_with(|| client(timeout, false)).clone();
+    let mut req = c.post(url_with(url, &[])?).header(reqwest::header::CONTENT_TYPE, "application/json").body(body.to_string());
+    for (name, value) in headers {
+        req = req.header(*name, *value);
+    }
+    let resp = received(req.send().map_err(classify)?)?;
+    if resp.status >= 400 {
+        return Err(Failure::Status(resp.status));
+    }
+    Ok(resp)
 }
 
 fn classify(e: reqwest::Error) -> Failure {

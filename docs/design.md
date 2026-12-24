@@ -19,7 +19,7 @@ So the job isn't "more news". It's a **filter with a high bar**, delivered somew
 3. **Importance comes from evidence, not an algorithm tuned for clicks.** The signals are public and explainable: how many independent newsrooms lead with a story, and whether Wikipedia's editors put it "In the news".
 4. **No notifications.** Nothing is pushed: the page is there when you want to look.
 5. **Storylines over items.** Ongoing situations (a war, an outbreak, unrest) are tracked as one thing that develops, not re-announced every day.
-6. **Works without AI.** Grouping, scoring and tiering run on the Pi with no language model. A language model (the stack's, on the Mac mini) labels data offline, to measure and train against (below); the live app needs none.
+6. **Works without AI.** Grouping, scoring and tiering run on the Pi with no language model. A language model (the stack's, on the Mac mini) labels data offline, to measure and train against (below). When it's reachable it also checks that each story on the page is one event (`rust/src/engine/review.rs`), after the page is out; the live app needs none.
 
 ## Sources
 
