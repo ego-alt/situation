@@ -186,18 +186,21 @@
 
 /* ---- phone: a list, each picture over its text ---- */
 @media (max-width: 860px) {
-    .press { padding: 0 var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom)); }
+    .press { padding: 0 var(--space-4) calc(var(--tap) + var(--space-8) + env(safe-area-inset-bottom)); }
     .masthead { padding-top: var(--space-4); }
-    .folio, .woodcut { margin-top: var(--space-3); }
+    .woodcut { margin-top: var(--space-3); }
     .woodcut { margin-inline: calc(-1 * var(--space-4)); }   /* a banner across the whole screen (woodcut.js) */
     .plate { gap: var(--space-3); }
     .seal { width: 44px; height: 44px; }
-    /* The issue line on one line: set closer, between narrow steps that keep a finger-sized target (.tap). */
-    .folio { grid-template-columns: var(--space-6) minmax(0, 1fr) var(--space-6); gap: var(--space-1); letter-spacing: var(--tracking-label); }
+    /* The issue line and its steps stay at the foot of the screen, in the thumb's reach. */
+    .folio {
+        position: fixed; inset: auto 0 0; z-index: 5; margin: 0; padding: 0 var(--space-4) env(safe-area-inset-bottom);
+        grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap); gap: var(--space-1); letter-spacing: var(--tracking-label);
+        border-top: 1px solid var(--color-border-soft); border-bottom: 0; background: linear-gradient(var(--color-bg-chrome-top), var(--color-bg-chrome-bottom));
+    }
     .folio-line { flex-wrap: nowrap; white-space: nowrap; }
     .folio-line span + span::before { margin: 0 var(--space-1); }
     .folio-step { min-width: var(--tap); padding: 0; }
-    .folio .folio-step { min-width: 0; }
     .folio .folio-step-label, .folio-year { display: none; }
     .row { display: block; padding: 0; border: 0; }
     .row > * { padding: 0; border-left: 0; }

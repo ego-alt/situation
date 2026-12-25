@@ -42,7 +42,7 @@ The second tab is a daily issue to read, out each morning at 8 in Hong Kong: a p
 
 - **A woodcut at its head.** Under the nameplate and its vermilion 邸報 seal, the mouth of the Pearl River engraved in the page's light lines: hatched land and woodcut peaks, the sea lined along the shore, and faintly over the sea the sky above Hong Kong at 9pm the day the issue came out, its bright stars (織女 and 牛郎 named), the river of stars and the moon at its phase. It's drawn in the page from the date and the map's own coastline (`static/js/woodcut.js`), the same every time an issue is opened.
 - **One issue a day, kept as it came out.** An issue is made up when it comes out, from what its sources say then, and is fixed from then on; a day the server missed has no issue. Step through issues with ‹ and › or the arrow keys; each has its own address (`/dispatch/2026-11-12`).
-- **Read there.** The print, the bird and a passage open in place to their whole text; their pictures are dimmed from 7pm to 7am.
+- **Read there.** The print, the bird and a passage open in place to their whole text; their pictures are dimmed from 7pm to 7am. On a phone the issue's number and the steps between issues stay at the foot of the screen.
 - **A rolling week.** Dispatch is a periodical, not an archive: today's issue and the six before it are kept, and the oldest goes as each new one comes out.
 
 The line under the nameplate names a source that didn't answer. `situation dispatch` makes up today's issue now (the server does as it comes out).
