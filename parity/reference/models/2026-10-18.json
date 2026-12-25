@@ -16638,7 +16638,12 @@
     "id": 2,
     "iso": "VA",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-18T15:02:19+00:00",
+     "outlet": "Euronews",
+     "title": "Pope Leo XIV after his hospital stay: \"I feel closer to those who suffer illness\"",
+     "url": "https://www.euronews.com/2026/10/18/pope-leo-xiv-after-his-hospital-stay-i-feel-closer-to-those-who-suffer-illness"
+    },
     "newest": "2026-10-19T02:49:27+00:00",
     "outlets": 6,
     "place": "Vatican",
@@ -16774,7 +16779,12 @@
     "id": 7,
     "iso": "AL",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-18T19:47:00+00:00",
+     "outlet": "DW",
+     "title": "Albania's Prime Minister Edi Rama ignores calls to resign amid violent clashes",
+     "url": "https://www.dw.com/en/albania-s-prime-minister-edi-rama-ignores-calls-to-resign-amid-violent-clashes/a-79693789?maca=en-rss-en-all-1573-rdf"
+    },
     "newest": "2026-10-18T23:04:07+00:00",
     "outlets": 6,
     "place": "Albania",
@@ -16845,7 +16855,12 @@
     "id": 8,
     "iso": "YE",
     "itn": "The Houthis launch a series of attacks on Saudi Arabian airports , killing at least 20 people and injuring more than 370 others.",
-    "latest": null,
+    "latest": {
+     "at": "2026-10-18T16:34:00+00:00",
+     "outlet": "DW",
+     "title": "Saudi Arabia sends skyscraper employees home amid Houthi threats",
+     "url": "https://www.dw.com/en/saudi-arabia-sends-skyscraper-employees-home-amid-houthi-threats/a-79693225?maca=en-rss-en-all-1573-rdf"
+    },
     "newest": "2026-10-18T18:44:30+00:00",
     "outlets": 5,
     "place": "Yemen",
@@ -16898,7 +16913,12 @@
     "id": 6,
     "iso": "IL",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-18T12:16:14+00:00",
+     "outlet": "BBC",
+     "title": "European diplomats attacked by Israeli settlers in West Bank",
+     "url": "https://www.bbc.co.uk/news/articles/c962ydpmjm3zo?at_medium=RSS&at_campaign=rss"
+    },
     "newest": "2026-10-19T02:43:20+00:00",
     "outlets": 4,
     "place": "Israel",
@@ -16995,7 +17015,12 @@
     "id": 9,
     "iso": "IL",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-18T17:04:13+00:00",
+     "outlet": "SCMP",
+     "title": "Trump endorses ally Netanyahu in Israeli election, praising ‘great warrior prime minister’",
+     "url": "https://www.scmp.com/news/world/middle-east/article/3371326/trump-endorses-ally-netanyahu-israeli-election-praising-great-warrior-prime-minister?utm_source=rss_feed"
+    },
     "newest": "2026-10-18T19:06:00+00:00",
     "outlets": 4,
     "place": "Israel",

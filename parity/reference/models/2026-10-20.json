@@ -38970,7 +38970,12 @@
     "id": 1,
     "iso": "FR",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T19:06:20+00:00",
+     "outlet": "France 24",
+     "title": "Paris weekend riots raise concerns for tourism industry",
+     "url": "https://www.france24.com/en/paris-weekend-riots-raise-concerns-for-tourism-industry"
+    },
     "newest": "2026-10-19T21:14:53+00:00",
     "outlets": 14,
     "place": "France",
@@ -39127,7 +39132,12 @@
     "id": 4,
     "iso": "BR",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T17:24:28+00:00",
+     "outlet": "Al Jazeera",
+     "title": "Brazilian court orders Meta to prove Lula and Bolsonaro get equal treatment",
+     "url": "https://www.aljazeera.com/news/2026/10/19/brazilian-court-orders-meta-to-prove-lula-and-bolsonaro-get-equal-treatment?traffic_source=rss"
+    },
     "newest": "2026-10-20T00:00:00+00:00",
     "outlets": 11,
     "place": "Brazil",
@@ -39353,7 +39363,12 @@
     "id": 3,
     "iso": "CA",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T17:12:49+00:00",
+     "outlet": "AP",
+     "title": "Canada deploys 50 investigators to probe military base fire that killed 4 soldiers",
+     "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQUWJlUVpCMWo1RGpLdzU4LW44dlJfVFRIbVhXWERBeWdGVlR2ZWNTVzI3X0hNM0lwLW9keWhYLS1RQ1BrSEprXzluVENhbXFjRU9oT0wxWGctYy1BQmcwUWEzaE1qdVdCWVM4Mm5iODRrVzJ3ZmtmREZYNVlJOWJlQ1cyamdNVzRPMnpNTW1TdGlIX3hPdjJ3b09pM2taRm1JYl9EdXZZdw?oc=5"
+    },
     "newest": "2026-10-19T17:12:49+00:00",
     "outlets": 11,
     "place": "Canada",
@@ -39670,7 +39685,12 @@
     "id": 5,
     "iso": "IL",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T14:00:16+00:00",
+     "outlet": "Le Monde",
+     "title": "Israel arrests 10 after West Bank settler attacks on American photographer and French mayor",
+     "url": "https://www.lemonde.fr/en/international/article/2026/10/19/israel-arrests-10-after-west-bank-settler-attacks-on-westerners_6758800_4.html"
+    },
     "newest": "2026-10-19T18:05:14+00:00",
     "outlets": 9,
     "place": "Israel",
@@ -39852,7 +39872,12 @@
     "id": 8,
     "iso": "VA",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T04:42:13+00:00",
+     "outlet": "Al Jazeera",
+     "title": "Pope greeted by crowds in first major appearance since lung cancer surgery",
+     "url": "https://www.aljazeera.com/news/2026/10/19/pope-greeted-by-crowds-in-first-major-appearance-since-lung-cancer-surgery?traffic_source=rss"
+    },
     "newest": "2026-10-19T20:40:35+00:00",
     "outlets": 8,
     "place": "Vatican",
@@ -39926,7 +39951,12 @@
     "id": 13,
     "iso": "KE",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T19:29:00+00:00",
+     "outlet": "AP",
+     "title": "Leader of Kenyan doomsday cult that left more than 400 followers dead convicted of 191 murders",
+     "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPak9NUElxak01SC1xVzFnSlNLdTkxaEFsajl0NWE2QVE0b3BXT0VCdS1xTjE1Nzhfa0t1YzZMcTd6V1FfcDRLNlNyY0wwcVRMcjRaN3dvbVM2aTNwZDZZanduYm5XOUlHT0ZiOHRrN25ZMm05eUV0cTNTOHV4YVpJdnFadzVqU3M0NkVLa2VSNXNXTjg?oc=5"
+    },
     "newest": "2026-10-19T19:29:00+00:00",
     "outlets": 8,
     "place": "Kenya",
@@ -40083,7 +40113,12 @@
     "id": 10,
     "iso": "UA",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T18:26:43+00:00",
+     "outlet": "Bloomberg",
+     "title": "Ukraine Suspects US Blocking Intelligence on Russian Attacks",
+     "url": "https://www.bloomberg.com/news/articles/2026-10-19/ukraine-suspects-us-blocking-intelligence-about-russian-attacks"
+    },
     "newest": "2026-10-20T00:45:00+00:00",
     "outlets": 7,
     "place": "Ukraine",
@@ -40161,7 +40196,12 @@
     "id": 11,
     "iso": "IL",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T05:35:39+00:00",
+     "outlet": "NPR",
+     "title": "Trump endorses embattled Israeli Prime Minister Benjamin Netanyahu for reelection",
+     "url": "https://www.npr.org/2026/10/19/g-s1-148731/trump-endorses-netanyahu"
+    },
     "newest": "2026-10-20T00:08:01+00:00",
     "outlets": 7,
     "place": "Israel",
@@ -40228,7 +40268,12 @@
     "id": 12,
     "iso": "UA",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T18:45:57+00:00",
+     "outlet": "France 24",
+     "title": "Zelensky says Starshield speed limits slowing down frontline response",
+     "url": "https://www.france24.com/en/zelensky-says-starshield-speed-limits-slowing-down-frontline-response"
+    },
     "newest": "2026-10-19T18:45:57+00:00",
     "outlets": 6,
     "place": "Ukraine",
@@ -40299,7 +40344,12 @@
     "id": 17,
     "iso": "KE",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T01:07:52+00:00",
+     "outlet": "Al Jazeera",
+     "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
+     "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
+    },
     "newest": "2026-10-19T12:52:22+00:00",
     "outlets": 6,
     "place": "Kenya",
@@ -40359,7 +40409,12 @@
     "id": 20,
     "iso": "CN",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T09:27:04+00:00",
+     "outlet": "The Guardian",
+     "title": "China’s economy grows faster than forecast after AI boom boosts exports",
+     "url": "https://www.theguardian.com/world/2026/oct/19/china-economy-grows-faster-than-forecast-after-ai-boom-boosted-exports"
+    },
     "newest": "2026-10-19T10:19:00+00:00",
     "outlets": 6,
     "place": "China",
@@ -40419,7 +40474,12 @@
     "id": 18,
     "iso": "BG",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T02:41:50+00:00",
+     "outlet": "BBC",
+     "title": "Threat forces Israel to Austria flight into emergency landing",
+     "url": "https://www.bbc.co.uk/news/articles/c680zdmn100lo?at_medium=RSS&at_campaign=rss"
+    },
     "newest": "2026-10-19T07:40:43+00:00",
     "outlets": 6,
     "place": "Bulgaria",
@@ -40510,7 +40570,12 @@
     "id": 15,
     "iso": "RU",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T20:20:55+00:00",
+     "outlet": "SCMP",
+     "title": "Trump says he’s open to Xi, Putin meeting in China for nuclear talks",
+     "url": "https://www.scmp.com/news/us/article/3371428/trump-says-hes-open-xi-putin-meeting-china-nuclear-talks?utm_source=rss_feed"
+    },
     "newest": "2026-10-20T00:48:00+00:00",
     "outlets": 5,
     "place": "Russia",
@@ -40563,7 +40628,12 @@
     "id": 25,
     "iso": "PH",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-20T00:00:00+00:00",
+     "outlet": "Taipei Times",
+     "title": "Manila summons Chinese envoy over ‘threat’ remarks",
+     "url": "https://www.taipeitimes.com/News/world/archives/2026/10/20/2003866304"
+    },
     "newest": "2026-10-20T00:00:00+00:00",
     "outlets": 5,
     "place": "Philippines",
@@ -40627,7 +40697,12 @@
     "id": 16,
     "iso": "US",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T17:49:39+00:00",
+     "outlet": "SCMP",
+     "title": "Rubio pitches US business in Central Asia, says China ties need not suffer",
+     "url": "https://www.scmp.com/news/us/article/3371420/rubio-pitches-us-business-central-asia-says-china-ties-need-not-suffer?utm_source=rss_feed"
+    },
     "newest": "2026-10-19T19:53:16+00:00",
     "outlets": 5,
     "place": "United States of America",
@@ -40691,7 +40766,12 @@
     "id": 26,
     "iso": "US",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T15:50:08+00:00",
+     "outlet": "The Guardian",
+     "title": "Supreme court rejects effort to revive plea deal for Khalid Sheikh Mohammed in 9/11 attacks",
+     "url": "https://www.theguardian.com/us-news/2026/oct/19/khalid-sheikh-mohammed-september-11-plea-deal"
+    },
     "newest": "2026-10-19T17:24:22+00:00",
     "outlets": 5,
     "place": "United States of America",
@@ -40744,7 +40824,12 @@
     "id": 32,
     "iso": "UG",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T09:46:00+00:00",
+     "outlet": "AP",
+     "title": "A Rwandan dissident has been found beheaded in neighboring Uganda",
+     "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPX0JBOXViV29LUVVfWmlnRldQRWROWU1WOElxOFdSY3dHQTM2MnZFemFaRjBET3pMTjhDVkxJZmxvMHQzckZqMFV1cG5PV3FDajk5UDF1YVRmYmVqQ0p1ckVYb3U5RTJ3TkdhNlFRNUl1bTBRZFR3dkYwekZmekROOER0TFRTSGIxek5QMTRzbWZlVE0tLV94X2dhWkRiVnBQWXVuTTEwV3EtaXZKQzh3?oc=5"
+    },
     "newest": "2026-10-20T00:06:00+00:00",
     "outlets": 4,
     "place": "Uganda",
@@ -40801,7 +40886,12 @@
     "id": 27,
     "iso": "US",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T22:11:00+00:00",
+     "outlet": "AP",
+     "title": "Supreme Court to hear case on race in middle school admissions",
+     "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQbUJac19kZzNmdkJTRDJOWU5yWHV5REFial83S0JSUWxzS3h2YWNXMXJfYlc4WVo0LTQtcm00TkI3bWlRVDZqdHRvNWFMXzF2VTQ1Zmx1ZkNianNTeVpnSkZodGZXRWxvdnpXMkswQ3NPRkFyaWRmQU5lT0FUZ2wzaldmWUR3eVZJTUVOenh0amVBazVIM2RxRkpWUGpvZ0hzeTBxOE44QXh1OWVhSEZoM01n?oc=5"
+    },
     "newest": "2026-10-19T23:56:32+00:00",
     "outlets": 4,
     "place": "United States of America",
@@ -40858,7 +40948,12 @@
     "id": 35,
     "iso": "US",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T18:48:00+00:00",
+     "outlet": "AP",
+     "title": "Trump signs an order aimed at boosting women's health research, a plan backed by the first lady",
+     "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQUVdDNWx4SmNJbTludC14RXJESlpjWDNQTXF0OUtUanVXbjZGSWF2SUlNRWpURFJRN1FBaW11VEp1YkFpbFJWdjk3ZUlZalJ1cVhjNVRiMTMzLXU0bFFnN0dPbVZFSzdqMnVBU2NKUldJM0R6R1FJQmNsdnZMSTFZcFJRUEFRdi1idktnMGQzeWJOTXJlc0kzTUxiM2c4bk00M0VJWGx3?oc=5"
+    },
     "newest": "2026-10-19T20:29:46+00:00",
     "outlets": 4,
     "place": "United States of America",
@@ -40955,7 +41050,12 @@
     "id": 38,
     "iso": "US",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T18:52:06+00:00",
+     "outlet": "The Guardian",
+     "title": "DoJ charges 28 green card holders in California over alleged voter fraud",
+     "url": "https://www.theguardian.com/us-news/2026/oct/19/california-illegal-voting-charges-doj"
+    },
     "newest": "2026-10-19T20:02:00+00:00",
     "outlets": 4,
     "place": "United States of America",
@@ -41012,7 +41112,12 @@
     "id": 23,
     "iso": "AL",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T17:51:27+00:00",
+     "outlet": "Euronews",
+     "title": "Albanian PM Rama accuses anti-government protesters of crossing 'red line' amid violent demonstrations",
+     "url": "https://www.euronews.com/2026/10/19/albanian-pm-rama-accuses-anti-government-protesters-of-crossing-red-line-amid-violent-demo"
+    },
     "newest": "2026-10-19T17:51:27+00:00",
     "outlets": 4,
     "place": "Albania",
@@ -41069,7 +41174,12 @@
     "id": 24,
     "iso": "GR",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T13:46:00+00:00",
+     "outlet": "AP",
+     "title": "Capsizings cause the deaths of 12 migrants off Greek islands",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNdGJBWF9SNmxibEFob0pzcnQtTzljbzlkQmVxQWJQa3RhR0RBdlk5V2pVT1RaWkJUanZqZHBpbXFEZmdFUlhGUlMwbWppNHJVMnFMLVJCVWJUeHdlZUkwbW82d0ZXbFg2MzF4N1ctRzVXR2RMZk1ZUUhCRG5PNTBfVzJRdkhhRXUyNEJ2Vy1lcmQzWE10NUNRM09wZmY0QUE?oc=5"
+    },
     "newest": "2026-10-19T13:46:00+00:00",
     "outlets": 4,
     "place": "Greece",
@@ -41115,7 +41225,12 @@
     "id": 21,
     "iso": "UA",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T06:00:06+00:00",
+     "outlet": "France 24",
+     "title": "Russia pounds Kyiv as Rubio urges Ukraine's Zelensky to 'focus' on ending the war",
+     "url": "https://www.france24.com/en/europe/20261019-live-russian-strikes-pound-kyiv-as-rubio-denies-us-paused-intel-sharing-with-ukraine"
+    },
     "newest": "2026-10-19T11:46:02+00:00",
     "outlets": 4,
     "place": "Ukraine",
@@ -41172,7 +41287,12 @@
     "id": 22,
     "iso": "IT",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T11:23:36+00:00",
+     "outlet": "BBC",
+     "title": "Italian PM Meloni to hold emergency meeting after weekend of violent clashes",
+     "url": "https://www.bbc.co.uk/news/articles/c6j9kwxxmxydo?at_medium=RSS&at_campaign=rss"
+    },
     "newest": "2026-10-19T11:23:36+00:00",
     "outlets": 4,
     "place": "Italy",

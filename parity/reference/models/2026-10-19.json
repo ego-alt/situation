@@ -17817,7 +17817,12 @@
     "id": 7,
     "iso": "BR",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T03:07:54+00:00",
+     "outlet": "Le Monde",
+     "title": "Lula and Bolsonaro trade insults during debate: 'Liar,' 'thug'",
+     "url": "https://www.lemonde.fr/en/international/article/2026/10/19/lula-and-bolsonaro-trade-insults-during-debate-liar-thug_6758744_4.html"
+    },
     "newest": "2026-10-19T09:21:10+00:00",
     "outlets": 7,
     "place": "Brazil",
@@ -17884,7 +17889,12 @@
     "id": 9,
     "iso": "BG",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T02:41:50+00:00",
+     "outlet": "BBC",
+     "title": "Threat forces Israel to Austria flight into emergency landing",
+     "url": "https://www.bbc.co.uk/news/articles/c680zdmn100lo?at_medium=RSS&at_campaign=rss"
+    },
     "newest": "2026-10-19T07:40:43+00:00",
     "outlets": 6,
     "place": "Bulgaria",
@@ -17965,7 +17975,12 @@
     "id": 8,
     "iso": "IL",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T03:44:41+00:00",
+     "outlet": "Euronews",
+     "title": "Trump endorses Netanyahu nine days before Israeli election, breaking months of silence",
+     "url": "https://www.euronews.com/2026/10/19/trump-endorses-netanyahu-days-before-israeli-election-breaking-months-of-silence"
+    },
     "newest": "2026-10-19T05:35:39+00:00",
     "outlets": 6,
     "place": "Israel",
@@ -18025,7 +18040,12 @@
     "id": 6,
     "iso": "VA",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T02:49:27+00:00",
+     "outlet": "New York Times",
+     "title": "Pope Leo Addresses the Faithful a Day After Leaving the Hospital",
+     "url": "https://www.nytimes.com/2026/10/18/world/europe/pope-leo-mass-lung-cancer.html"
+    },
     "newest": "2026-10-19T04:42:13+00:00",
     "outlets": 6,
     "place": "Vatican",
@@ -18205,7 +18225,12 @@
     "id": 12,
     "iso": "KE",
     "itn": null,
-    "latest": null,
+    "latest": {
+     "at": "2026-10-19T01:07:52+00:00",
+     "outlet": "Al Jazeera",
+     "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
+     "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
+    },
     "newest": "2026-10-19T01:07:52+00:00",
     "outlets": 4,
     "place": "Kenya",

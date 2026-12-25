@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use chrono::{DateTime, Duration, NaiveDateTime};
+use chrono::{Duration, NaiveDateTime};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Map, Value, json};
 
@@ -25,9 +25,6 @@ use crate::support::db::t;
 const SERIOUS: &str = "stories.tier NOT IN ('background', 'none', 'routine', 'local')";
 const DEVELOPMENTS: usize = 5;
 const SPOTS: usize = 8;
-fn latest_span() -> Duration {
-    Duration::hours(6)
-}
 
 /// A moment as the page sends it: ISO 8601 with "+00:00", microseconds when it has them.
 pub fn iso(at: Option<Time>) -> Value {
@@ -62,7 +59,7 @@ pub fn build(conn: &Connection, now: Time) -> Result<Value> {
     let articles = pipeline::articles_by_id(conn, &ids)?;
     let mut stories = vec![];
     for s in &shown {
-        stories.push(story(conn, s, &articles, now)?);
+        stories.push(story(conn, s, &articles)?);
     }
     let ongoing: Vec<Value> = ongoing::wars(conn, &itn.ongoing, now)?
         .iter()
@@ -130,7 +127,7 @@ pub fn country(conn: &Connection, iso_code: &str, now: Time) -> Result<Option<Va
     Ok(Some(Value::Object(card)))
 }
 
-fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Time) -> Result<Value> {
+fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>) -> Result<Value> {
     let mut arts: Vec<&Article> = s.articles.iter().filter_map(|id| articles.get(id)).collect();
     let min = NaiveDateTime::MIN.and_utc();
     arts.sort_by_key(|a| std::cmp::Reverse(a.published.or(a.fetched).unwrap_or(min)));
@@ -164,7 +161,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
             None => geo::timezone(s.iso.as_deref(), None),
         }
     };
-    let latest = latest_of(s, &sources, now);
+    let latest = latest_of(s, &sources);
     let mut out = json!({
         "id": s.id, "headline": s.headline, "tier": s.tier.name(), "outlets": s.outlets,
         "itn": s.itn, "iso": s.iso, "place": s.place, "x": x, "y": y,
@@ -221,29 +218,29 @@ pub(crate) fn develops(title: &str, headline: &str, iso: Option<&str>) -> bool {
     if iso.is_some() && named.values().any(|&n| n > here) {
         return false;
     }
-    let a: std::collections::HashSet<String> = tokens(title).into_keys().collect();
-    let b: std::collections::HashSet<String> = tokens(headline).into_keys().collect();
-    if a.is_empty() || b.is_empty() {
-        return false;
-    }
-    let share = a.intersection(&b).count() as f64 / a.len().min(b.len()) as f64;
+    let share = shared(title, headline);
     0.0 < share && share < 0.5
 }
 
-fn latest_of(s: &Story, sources: &[Value], now: Time) -> Value {
-    for src in sources {
-        let Some(at) = src["published"].as_str().and_then(|p| DateTime::parse_from_rfc3339(p).ok()) else {
-            return Value::Null;
-        };
-        if at < now - latest_span() {
-            return Value::Null;
-        }
-        let title = src["title"].as_str().unwrap_or("");
-        if is_headline(title) && develops(title, &s.headline, s.iso.as_deref()) {
-            return json!({"title": title, "outlet": src["outlet"], "at": src["published"], "url": src["url"]});
-        }
-    }
-    Value::Null
+/// How much of the shorter title's words the other has, 0 to 1.
+fn shared(title: &str, headline: &str) -> f64 {
+    let (a, b) = (tokens(title), tokens(headline));
+    let both = a.keys().filter(|w| b.contains_key(*w)).count();
+    both as f64 / a.len().min(b.len()).max(1) as f64
+}
+
+/// The line under a story's headline: another newsroom's, the newest that moves the story on,
+/// or else the one that repeats the least.
+fn latest_of(s: &Story, sources: &[Value]) -> Value {
+    let title = |src: &Value| src["title"].as_str().unwrap_or("").to_string();
+    let others: Vec<&Value> =
+        sources.iter().filter(|src| title(src) != s.headline && (s.tier == Tier::Local || is_headline(&title(src)))).collect();
+    let repeats = |src: &Value| Some(shared(&title(src), &s.headline)).filter(|n| *n > 0.0).unwrap_or(1.0);
+    others
+        .iter()
+        .find(|src| develops(&title(src), &s.headline, s.iso.as_deref()))
+        .or_else(|| others.iter().min_by(|a, b| repeats(a).total_cmp(&repeats(b))))
+        .map_or(Value::Null, |src| json!({"title": src["title"], "outlet": src["outlet"], "at": src["published"], "url": src["url"]}))
 }
 
 fn signals_json(conn: &Connection, now: Time, shown: &[Story], articles: &HashMap<i64, Article>) -> Result<Vec<Value>> {
