@@ -221,6 +221,7 @@
        section before; a section's list (the dates, the questions asked before) is one block. */
     .rest { margin-top: var(--space-4); }
     .press .section-head { padding: var(--space-2) 0 0; border-bottom: 0; }
+    :is(#print, #print[hidden] + #poem) .section-head { border-top: 0; }   /* the first is under the woodcut's own frame */
     .rest .story { padding: var(--space-2) 0; border-bottom: 0; }
     .rest .section-head + * > .story:first-child, .rest .section-head + .story { padding-top: var(--space-3); }
 }
