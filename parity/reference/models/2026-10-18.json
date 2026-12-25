@@ -14120,8 +14120,8 @@
    "is_news": true,
    "mentions": [
     [
-     "CG",
-     "name"
+     "CD",
+     "alias"
     ]
    ],
    "spots": [],
@@ -16294,11 +16294,12 @@
  ],
  "now": "2026-10-19T02:00:00Z",
  "page": {
-  "cleared": 9,
   "counts": {
-   "headline": 6,
-   "major": 3,
-   "watched": 148
+   "flash": 0,
+   "local": 0,
+   "priority": 9,
+   "routine": 0,
+   "watched": 147
   },
   "fetched": null,
   "itn": [
@@ -16362,8 +16363,8 @@
     "singles": 3,
     "story_ids": [
      5,
-     19,
-     20
+     20,
+     21
     ],
     "topic": "Russo-Ukrainian war",
     "track": [
@@ -16440,337 +16441,11 @@
   ],
   "signals": [],
   "sources": {
-   "ok": 17,
+   "ok": 20,
    "silent": [],
-   "total": 17
+   "total": 20
   },
   "stories": [
-   {
-    "first_seen": "2026-10-19T02:00:00+00:00",
-    "headline": "Carney Says Fire at Canadian Forces Base Wainwright in Alberta Killed 4 and Injured Dozens",
-    "id": 3,
-    "iso": "CA",
-    "itn": null,
-    "latest": {
-     "at": "2026-10-18T23:53:13+00:00",
-     "outlet": "The Guardian",
-     "title": "Four people killed in ‘violent, fast-moving’ fire at Canadian military base",
-     "url": "https://www.theguardian.com/world/2026/oct/18/serious-incident-alberta-military-base-deaths-injuries-canada-carney-cfb-wainwright"
-    },
-    "leads": 2,
-    "newest": "2026-10-19T02:45:49+00:00",
-    "outlets": 8,
-    "place": "Canada",
-    "score": 6.75,
-    "sources": [
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-19T02:45:49+00:00",
-      "title": "Carney Says Fire at Canadian Forces Base Wainwright in Alberta Killed 4 and Injured Dozens",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/18/world/canada/canadian-army-base-fire-kills-4.html"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-18T23:53:13+00:00",
-      "title": "Four people killed in ‘violent, fast-moving’ fire at Canadian military base",
-      "updated": null,
-      "url": "https://www.theguardian.com/world/2026/oct/18/serious-incident-alberta-military-base-deaths-injuries-canada-carney-cfb-wainwright"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-18T23:43:00+00:00",
-      "title": "Canada: Fire at Alberta military Base kills four, leaves 19 in critical condition",
-      "updated": null,
-      "url": "https://www.dw.com/en/canada-fire-at-alberta-military-base-kills-four-leaves-19-in-critical-condition/a-79690515?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "BBC",
-      "published": "2026-10-18T23:06:09+00:00",
-      "title": "Major fire at Canada military base leaves four dead, dozens injured",
-      "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/cxj0ly1m3q81o?at_medium=RSS&at_campaign=rss"
-     },
-     {
-      "outlet": "France 24",
-      "published": "2026-10-18T22:16:51+00:00",
-      "title": "Canadian military base fire kills at least four, injures dozens",
-      "updated": null,
-      "url": "https://www.france24.com/en/americas/20261018-canada-military-base-fire-four-dead-39-hospitalised"
-     },
-     {
-      "outlet": "Le Monde",
-      "published": "2026-10-18T10:40:27+00:00",
-      "title": "Fire at military base called 'one of the worst tragedies' for the Canadian Armed Forces",
-      "updated": null,
-      "url": "https://www.lemonde.fr/en/international/article/2026/10/18/serious-incident-at-canada-base-causes-deaths-sparks-fire_6758726_4.html"
-     },
-     {
-      "outlet": "NPR",
-      "published": "2026-10-18T07:56:08+00:00",
-      "title": "Carney says 4 service members killed and dozens injured in fire at Alberta military base",
-      "updated": null,
-      "url": "https://www.npr.org/2026/10/18/nx-s1-6007276/fire-alberta-deadly-canada-military-base"
-     },
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-18T07:01:50+00:00",
-      "title": "Canada reports 'fatalities and injuries' following incident at military base",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/18/canada-reports-fatalities-and-injuries-following-incident-at-military-base"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "CA",
-      "kind": "region",
-      "lat": 55.282,
-      "lon": -115.0,
-      "n": 7,
-      "name": "Alberta",
-      "x": 180.56,
-      "y": 99.1
-     }
-    ],
-    "tier": "major",
-    "x": 216.91,
-    "y": 79.82,
-    "zone": "America/Edmonton"
-   },
-   {
-    "first_seen": "2026-10-19T02:00:00+00:00",
-    "headline": "Zelensky holds US talks as Trump accuses him of not wanting peace",
-    "id": 5,
-    "iso": "UA",
-    "itn": null,
-    "latest": {
-     "at": "2026-10-19T00:26:00+00:00",
-     "outlet": "DW",
-     "title": "Trump defends Russia sanctions waivers, accuses Zelenskyy of 'prolonging war'",
-     "url": "https://www.dw.com/en/trump-defends-russia-sanctions-waivers-accuses-zelenskyy-of-prolonging-war/a-79694674?maca=en-rss-en-all-1573-rdf"
-    },
-    "leads": 0,
-    "newest": "2026-10-19T00:26:00+00:00",
-    "outlets": 6,
-    "place": "Ukraine",
-    "score": 4.74,
-    "sources": [
-     {
-      "outlet": "DW",
-      "published": "2026-10-19T00:26:00+00:00",
-      "title": "Trump defends Russia sanctions waivers, accuses Zelenskyy of 'prolonging war'",
-      "updated": null,
-      "url": "https://www.dw.com/en/trump-defends-russia-sanctions-waivers-accuses-zelenskyy-of-prolonging-war/a-79694674?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "Le Monde",
-      "published": "2026-10-18T23:24:31+00:00",
-      "title": "Zelensky speaks to US envoys as Trump accuses him of not wanting to end the war",
-      "updated": null,
-      "url": "https://www.lemonde.fr/en/international/article/2026/10/19/zelensky-speaks-to-us-envoys-as-trump-accuses-him-of-not-wanting-to-end-the-war_6758742_4.html"
-     },
-     {
-      "outlet": "France 24",
-      "published": "2026-10-18T21:59:34+00:00",
-      "title": "Zelensky holds US talks as Trump accuses him of not wanting peace",
-      "updated": null,
-      "url": "https://www.france24.com/en/europe/20261018-ukraine-zelensky-war-trump-peace-russia-sanctions"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-18T19:31:04+00:00",
-      "title": "Zelensky speaks to US envoys amid Trump spat after warning US not to side with Russia",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/russia-central-asia/article/3371329/zelensky-speaks-us-envoys-amid-trump-spat-after-warning-us-not-side-russia?utm_source=rss_feed"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-18T14:30:49+00:00",
-      "title": "Zelensky Says Trump Risks ‘Historic Mistake’ If He Backs Russia",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/18/world/europe/ukraine-starshield-russia-war.html"
-     },
-     {
-      "outlet": "NPR",
-      "published": "2026-10-17T14:25:10+00:00",
-      "title": "Zelenskyy urges support for new US sanctions on Russia after Trump puts them on hold",
-      "updated": null,
-      "url": "https://www.npr.org/2026/10/17/nx-s1-6006745/us-sanctions-russia"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "UA",
-      "kind": "city",
-      "lat": 50.455,
-      "lon": 30.524,
-      "n": 1,
-      "name": "Kyiv",
-      "x": 584.79,
-      "y": 117.09
-     }
-    ],
-    "tier": "headline",
-    "x": 589.28,
-    "y": 119.75,
-    "zone": "Europe/Kyiv"
-   },
-   {
-    "first_seen": "2026-10-19T02:00:00+00:00",
-    "headline": "GCC condemns Houthi attacks on Saudi Arabia as Yemen fighting intensifies",
-    "id": 8,
-    "iso": "YE",
-    "itn": "The Houthis launch a series of attacks on Saudi Arabian airports , killing at least 20 people and injuring more than 370 others.",
-    "latest": null,
-    "leads": 0,
-    "newest": "2026-10-18T18:44:30+00:00",
-    "outlets": 5,
-    "place": "Yemen",
-    "score": 4.64,
-    "sources": [
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-18T18:44:30+00:00",
-      "title": "GCC condemns Houthi attacks on Saudi Arabia as Yemen fighting intensifies",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/18/gcc-condemns-houthi-attacks-on-saudi-arabia-as-yemen-fighting-intensifies?traffic_source=rss"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-18T16:34:00+00:00",
-      "title": "Saudi Arabia sends skyscraper employees home amid Houthi threats",
-      "updated": null,
-      "url": "https://www.dw.com/en/saudi-arabia-sends-skyscraper-employees-home-amid-houthi-threats/a-79693225?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-18T15:00:03+00:00",
-      "title": "Egypt’s Defense Chiefs Pledge to Support Saudi Arabia After Houthi Attacks",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/18/world/middleeast/egypt-saudi-defense-houthis.html"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-18T11:22:38+00:00",
-      "title": "Saudi closes Riyadh skyscraper as chopper pilots killed near Yemen",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/middle-east/article/3371307/saudi-closes-riyadh-skyscraper-chopper-pilots-killed-near-yemen?utm_source=rss_feed"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-17T11:57:15+00:00",
-      "title": "UAE agrees with Saudi Arabia to re-enter Yemen conflict amid Houthi gains",
-      "updated": null,
-      "url": "https://www.theguardian.com/world/2026/oct/17/uae-yemen-conflict-agreement-saudi-arabia-houthi-gains"
-     }
-    ],
-    "spots": [],
-    "tier": "major",
-    "x": 627.43,
-    "y": 227.34,
-    "zone": "Asia/Riyadh"
-   },
-   {
-    "first_seen": "2026-10-19T02:00:00+00:00",
-    "headline": "Ebola: Kenya cases rise to 8, spreads to 8th Congo province",
-    "id": 10,
-    "iso": "KE",
-    "itn": null,
-    "latest": {
-     "at": "2026-10-19T01:07:52+00:00",
-     "outlet": "Al Jazeera",
-     "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
-     "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
-    },
-    "leads": 0,
-    "newest": "2026-10-19T01:07:52+00:00",
-    "outlets": 4,
-    "place": "Kenya",
-    "score": 3.8,
-    "sources": [
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T01:07:52+00:00",
-      "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-18T22:04:00+00:00",
-      "title": "Ebola: Kenya cases rise to 8, spreads to 8th Congo province",
-      "updated": null,
-      "url": "https://www.dw.com/en/ebola-kenya-cases-rise-to-8-spreads-to-8th-congo-province/a-79694614?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-18T18:36:18+00:00",
-      "title": "DR Congo’s fast-moving Ebola outbreak spreads to eighth province",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/africa/article/3371328/dr-congos-fast-moving-ebola-outbreak-spreads-eighth-province?utm_source=rss_feed"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-18T17:58:54+00:00",
-      "title": "Kenya Confirms Four New Ebola Cases",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/17/world/africa/kenya-ebola.html"
-     }
-    ],
-    "spots": [],
-    "tier": "headline",
-    "x": 605.3,
-    "y": 269.05,
-    "zone": "Africa/Nairobi"
-   },
-   {
-    "first_seen": "2026-10-19T02:00:00+00:00",
-    "headline": "Trump endorses embattled Israeli PM Netanyahu ahead of October 27 election",
-    "id": 9,
-    "iso": "IL",
-    "itn": null,
-    "latest": null,
-    "leads": 0,
-    "newest": "2026-10-18T19:06:00+00:00",
-    "outlets": 4,
-    "place": "Israel",
-    "score": 3.51,
-    "sources": [
-     {
-      "outlet": "DW",
-      "published": "2026-10-18T19:06:00+00:00",
-      "title": "Israel: Trump endorses Netanyahu ahead of elections",
-      "updated": null,
-      "url": "https://www.dw.com/en/israel-trump-endorses-netanyahu-ahead-of-elections/a-79693698?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-18T17:04:13+00:00",
-      "title": "Trump endorses ally Netanyahu in Israeli election, praising ‘great warrior prime minister’",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/middle-east/article/3371326/trump-endorses-ally-netanyahu-israeli-election-praising-great-warrior-prime-minister?utm_source=rss_feed"
-     },
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-18T16:36:26+00:00",
-      "title": "Trump endorses Netanyahu in Israeli legislative elections",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/18/trump-endorses-netanyahu-in-israeli-legislative-elections?traffic_source=rss"
-     },
-     {
-      "outlet": "France 24",
-      "published": "2026-10-18T16:25:00+00:00",
-      "title": "Trump endorses embattled Israeli PM Netanyahu ahead of October 27 election",
-      "updated": null,
-      "url": "https://www.france24.com/en/middle-east/20261018-trump-endorses-embattled-israeli-pm-netanyahu-ahead-of-october-27-election"
-     }
-    ],
-    "spots": [],
-    "tier": "headline",
-    "x": 596.8,
-    "y": 182.07,
-    "zone": "Asia/Jerusalem"
-   },
    {
     "first_seen": "2026-10-19T02:00:00+00:00",
     "headline": "Macron condemns ‘unbridled’ violence as France faces fresh street clashes",
@@ -16783,11 +16458,9 @@
      "title": "Macron calls for 'calm and order' after riots across France",
      "url": "https://www.bbc.co.uk/news/articles/cw240zl08dm5o?at_medium=RSS&at_campaign=rss"
     },
-    "leads": 2,
     "newest": "2026-10-18T20:33:21+00:00",
     "outlets": 10,
     "place": "France",
-    "score": 2.7,
     "sources": [
      {
       "outlet": "BBC",
@@ -16882,10 +16555,236 @@
       "y": 133.63
      }
     ],
-    "tier": "major",
+    "tier": "priority",
     "x": 507.09,
     "y": 130.6,
     "zone": "Europe/Paris"
+   },
+   {
+    "first_seen": "2026-10-19T02:00:00+00:00",
+    "headline": "Carney Says Fire at Canadian Forces Base Wainwright in Alberta Killed 4 and Injured Dozens",
+    "id": 3,
+    "iso": "CA",
+    "itn": null,
+    "latest": {
+     "at": "2026-10-18T23:53:13+00:00",
+     "outlet": "The Guardian",
+     "title": "Four people killed in ‘violent, fast-moving’ fire at Canadian military base",
+     "url": "https://www.theguardian.com/world/2026/oct/18/serious-incident-alberta-military-base-deaths-injuries-canada-carney-cfb-wainwright"
+    },
+    "newest": "2026-10-19T02:45:49+00:00",
+    "outlets": 8,
+    "place": "Canada",
+    "sources": [
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-19T02:45:49+00:00",
+      "title": "Carney Says Fire at Canadian Forces Base Wainwright in Alberta Killed 4 and Injured Dozens",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/18/world/canada/canadian-army-base-fire-kills-4.html"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-18T23:53:13+00:00",
+      "title": "Four people killed in ‘violent, fast-moving’ fire at Canadian military base",
+      "updated": null,
+      "url": "https://www.theguardian.com/world/2026/oct/18/serious-incident-alberta-military-base-deaths-injuries-canada-carney-cfb-wainwright"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-18T23:43:00+00:00",
+      "title": "Canada: Fire at Alberta military Base kills four, leaves 19 in critical condition",
+      "updated": null,
+      "url": "https://www.dw.com/en/canada-fire-at-alberta-military-base-kills-four-leaves-19-in-critical-condition/a-79690515?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "BBC",
+      "published": "2026-10-18T23:06:09+00:00",
+      "title": "Major fire at Canada military base leaves four dead, dozens injured",
+      "updated": null,
+      "url": "https://www.bbc.co.uk/news/articles/cxj0ly1m3q81o?at_medium=RSS&at_campaign=rss"
+     },
+     {
+      "outlet": "France 24",
+      "published": "2026-10-18T22:16:51+00:00",
+      "title": "Canadian military base fire kills at least four, injures dozens",
+      "updated": null,
+      "url": "https://www.france24.com/en/americas/20261018-canada-military-base-fire-four-dead-39-hospitalised"
+     },
+     {
+      "outlet": "Le Monde",
+      "published": "2026-10-18T10:40:27+00:00",
+      "title": "Fire at military base called 'one of the worst tragedies' for the Canadian Armed Forces",
+      "updated": null,
+      "url": "https://www.lemonde.fr/en/international/article/2026/10/18/serious-incident-at-canada-base-causes-deaths-sparks-fire_6758726_4.html"
+     },
+     {
+      "outlet": "NPR",
+      "published": "2026-10-18T07:56:08+00:00",
+      "title": "Carney says 4 service members killed and dozens injured in fire at Alberta military base",
+      "updated": null,
+      "url": "https://www.npr.org/2026/10/18/nx-s1-6007276/fire-alberta-deadly-canada-military-base"
+     },
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-18T07:01:50+00:00",
+      "title": "Canada reports 'fatalities and injuries' following incident at military base",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/18/canada-reports-fatalities-and-injuries-following-incident-at-military-base"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "CA",
+      "kind": "region",
+      "lat": 55.282,
+      "lon": -115.0,
+      "n": 7,
+      "name": "Alberta",
+      "x": 180.56,
+      "y": 99.1
+     }
+    ],
+    "tier": "priority",
+    "x": 216.91,
+    "y": 79.82,
+    "zone": "America/Edmonton"
+   },
+   {
+    "first_seen": "2026-10-19T02:00:00+00:00",
+    "headline": "Pope Leo Leaves Hospital, Days After Lung Cancer Surgery",
+    "id": 2,
+    "iso": "VA",
+    "itn": null,
+    "latest": null,
+    "newest": "2026-10-19T02:49:27+00:00",
+    "outlets": 6,
+    "place": "Vatican",
+    "sources": [
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-19T02:49:27+00:00",
+      "title": "Pope Leo Addresses the Faithful a Day After Leaving the Hospital",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/18/world/europe/pope-leo-mass-lung-cancer.html"
+     },
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-18T15:02:19+00:00",
+      "title": "Pope Leo XIV after his hospital stay: \"I feel closer to those who suffer illness\"",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/18/pope-leo-xiv-after-his-hospital-stay-i-feel-closer-to-those-who-suffer-illness"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-18T14:14:00+00:00",
+      "title": "Pope appears in public for first time since surgery",
+      "updated": null,
+      "url": "https://www.dw.com/en/pope-appears-in-public-for-first-time-since-surgery/a-79692583?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "NPR",
+      "published": "2026-10-18T12:55:01+00:00",
+      "title": "Pope Leo says he will gradually resume duties after cancer surgery",
+      "updated": null,
+      "url": "https://www.npr.org/2026/10/18/g-s1-148654/pope-leo-says-he-will-gradually-resume-duties-after-cancer-surgery"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-18T12:03:20+00:00",
+      "title": "Pope Leo pledges return to duties following lung cancer surgery",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/europe/article/3371311/pope-leo-pledges-return-duties-following-lung-cancer-surgery?utm_source=rss_feed"
+     },
+     {
+      "outlet": "BBC",
+      "published": "2026-10-17T13:51:36+00:00",
+      "title": "Pope discharged from hospital days after lung cancer surgery",
+      "updated": null,
+      "url": "https://www.bbc.co.uk/news/articles/c5x2vkddrkrko?at_medium=RSS&at_campaign=rss"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 534.58,
+    "y": 147.12,
+    "zone": "Europe/Rome"
+   },
+   {
+    "first_seen": "2026-10-19T02:00:00+00:00",
+    "headline": "Zelensky holds US talks as Trump accuses him of not wanting peace",
+    "id": 5,
+    "iso": "UA",
+    "itn": null,
+    "latest": {
+     "at": "2026-10-19T00:26:00+00:00",
+     "outlet": "DW",
+     "title": "Trump defends Russia sanctions waivers, accuses Zelenskyy of 'prolonging war'",
+     "url": "https://www.dw.com/en/trump-defends-russia-sanctions-waivers-accuses-zelenskyy-of-prolonging-war/a-79694674?maca=en-rss-en-all-1573-rdf"
+    },
+    "newest": "2026-10-19T00:26:00+00:00",
+    "outlets": 6,
+    "place": "Ukraine",
+    "sources": [
+     {
+      "outlet": "DW",
+      "published": "2026-10-19T00:26:00+00:00",
+      "title": "Trump defends Russia sanctions waivers, accuses Zelenskyy of 'prolonging war'",
+      "updated": null,
+      "url": "https://www.dw.com/en/trump-defends-russia-sanctions-waivers-accuses-zelenskyy-of-prolonging-war/a-79694674?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "Le Monde",
+      "published": "2026-10-18T23:24:31+00:00",
+      "title": "Zelensky speaks to US envoys as Trump accuses him of not wanting to end the war",
+      "updated": null,
+      "url": "https://www.lemonde.fr/en/international/article/2026/10/19/zelensky-speaks-to-us-envoys-as-trump-accuses-him-of-not-wanting-to-end-the-war_6758742_4.html"
+     },
+     {
+      "outlet": "France 24",
+      "published": "2026-10-18T21:59:34+00:00",
+      "title": "Zelensky holds US talks as Trump accuses him of not wanting peace",
+      "updated": null,
+      "url": "https://www.france24.com/en/europe/20261018-ukraine-zelensky-war-trump-peace-russia-sanctions"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-18T19:31:04+00:00",
+      "title": "Zelensky speaks to US envoys amid Trump spat after warning US not to side with Russia",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/russia-central-asia/article/3371329/zelensky-speaks-us-envoys-amid-trump-spat-after-warning-us-not-side-russia?utm_source=rss_feed"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-18T14:30:49+00:00",
+      "title": "Zelensky Says Trump Risks ‘Historic Mistake’ If He Backs Russia",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/18/world/europe/ukraine-starshield-russia-war.html"
+     },
+     {
+      "outlet": "NPR",
+      "published": "2026-10-17T14:25:10+00:00",
+      "title": "Zelenskyy urges support for new US sanctions on Russia after Trump puts them on hold",
+      "updated": null,
+      "url": "https://www.npr.org/2026/10/17/nx-s1-6006745/us-sanctions-russia"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "UA",
+      "kind": "city",
+      "lat": 50.455,
+      "lon": 30.524,
+      "n": 1,
+      "name": "Kyiv",
+      "x": 584.79,
+      "y": 117.09
+     }
+    ],
+    "tier": "priority",
+    "x": 589.28,
+    "y": 119.75,
+    "zone": "Europe/Kyiv"
    },
    {
     "first_seen": "2026-10-19T02:00:00+00:00",
@@ -16894,11 +16793,9 @@
     "iso": "AL",
     "itn": null,
     "latest": null,
-    "leads": 0,
     "newest": "2026-10-18T23:04:07+00:00",
     "outlets": 6,
     "place": "Albania",
-    "score": 1.71,
     "sources": [
      {
       "outlet": "SCMP",
@@ -16955,72 +16852,63 @@
       "y": 149.04
      }
     ],
-    "tier": "headline",
+    "tier": "priority",
     "x": 555.87,
     "y": 151.27,
     "zone": "Europe/Tirane"
    },
    {
     "first_seen": "2026-10-19T02:00:00+00:00",
-    "headline": "Pope Leo Leaves Hospital, Days After Lung Cancer Surgery",
-    "id": 2,
-    "iso": "VA",
-    "itn": null,
+    "headline": "GCC condemns Houthi attacks on Saudi Arabia as Yemen fighting intensifies",
+    "id": 8,
+    "iso": "YE",
+    "itn": "The Houthis launch a series of attacks on Saudi Arabian airports , killing at least 20 people and injuring more than 370 others.",
     "latest": null,
-    "leads": 0,
-    "newest": "2026-10-19T02:49:27+00:00",
-    "outlets": 6,
-    "place": "Vatican",
-    "score": 1.45,
+    "newest": "2026-10-18T18:44:30+00:00",
+    "outlets": 5,
+    "place": "Yemen",
     "sources": [
      {
-      "outlet": "New York Times",
-      "published": "2026-10-19T02:49:27+00:00",
-      "title": "Pope Leo Addresses the Faithful a Day After Leaving the Hospital",
+      "outlet": "Al Jazeera",
+      "published": "2026-10-18T18:44:30+00:00",
+      "title": "GCC condemns Houthi attacks on Saudi Arabia as Yemen fighting intensifies",
       "updated": null,
-      "url": "https://www.nytimes.com/2026/10/18/world/europe/pope-leo-mass-lung-cancer.html"
-     },
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-18T15:02:19+00:00",
-      "title": "Pope Leo XIV after his hospital stay: \"I feel closer to those who suffer illness\"",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/18/pope-leo-xiv-after-his-hospital-stay-i-feel-closer-to-those-who-suffer-illness"
+      "url": "https://www.aljazeera.com/news/2026/10/18/gcc-condemns-houthi-attacks-on-saudi-arabia-as-yemen-fighting-intensifies?traffic_source=rss"
      },
      {
       "outlet": "DW",
-      "published": "2026-10-18T14:14:00+00:00",
-      "title": "Pope appears in public for first time since surgery",
+      "published": "2026-10-18T16:34:00+00:00",
+      "title": "Saudi Arabia sends skyscraper employees home amid Houthi threats",
       "updated": null,
-      "url": "https://www.dw.com/en/pope-appears-in-public-for-first-time-since-surgery/a-79692583?maca=en-rss-en-all-1573-rdf"
+      "url": "https://www.dw.com/en/saudi-arabia-sends-skyscraper-employees-home-amid-houthi-threats/a-79693225?maca=en-rss-en-all-1573-rdf"
      },
      {
-      "outlet": "NPR",
-      "published": "2026-10-18T12:55:01+00:00",
-      "title": "Pope Leo says he will gradually resume duties after cancer surgery",
+      "outlet": "New York Times",
+      "published": "2026-10-18T15:00:03+00:00",
+      "title": "Egypt’s Defense Chiefs Pledge to Support Saudi Arabia After Houthi Attacks",
       "updated": null,
-      "url": "https://www.npr.org/2026/10/18/g-s1-148654/pope-leo-says-he-will-gradually-resume-duties-after-cancer-surgery"
+      "url": "https://www.nytimes.com/2026/10/18/world/middleeast/egypt-saudi-defense-houthis.html"
      },
      {
       "outlet": "SCMP",
-      "published": "2026-10-18T12:03:20+00:00",
-      "title": "Pope Leo pledges return to duties following lung cancer surgery",
+      "published": "2026-10-18T11:22:38+00:00",
+      "title": "Saudi closes Riyadh skyscraper as chopper pilots killed near Yemen",
       "updated": null,
-      "url": "https://www.scmp.com/news/world/europe/article/3371311/pope-leo-pledges-return-duties-following-lung-cancer-surgery?utm_source=rss_feed"
+      "url": "https://www.scmp.com/news/world/middle-east/article/3371307/saudi-closes-riyadh-skyscraper-chopper-pilots-killed-near-yemen?utm_source=rss_feed"
      },
      {
-      "outlet": "BBC",
-      "published": "2026-10-17T13:51:36+00:00",
-      "title": "Pope discharged from hospital days after lung cancer surgery",
+      "outlet": "The Guardian",
+      "published": "2026-10-17T11:57:15+00:00",
+      "title": "UAE agrees with Saudi Arabia to re-enter Yemen conflict amid Houthi gains",
       "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/c5x2vkddrkrko?at_medium=RSS&at_campaign=rss"
+      "url": "https://www.theguardian.com/world/2026/oct/17/uae-yemen-conflict-agreement-saudi-arabia-houthi-gains"
      }
     ],
     "spots": [],
-    "tier": "headline",
-    "x": 534.58,
-    "y": 147.12,
-    "zone": "Europe/Rome"
+    "tier": "priority",
+    "x": 627.43,
+    "y": 227.34,
+    "zone": "Asia/Riyadh"
    },
    {
     "first_seen": "2026-10-19T02:00:00+00:00",
@@ -17029,11 +16917,9 @@
     "iso": "IL",
     "itn": null,
     "latest": null,
-    "leads": 0,
     "newest": "2026-10-19T02:43:20+00:00",
     "outlets": 4,
     "place": "Israel",
-    "score": 1.06,
     "sources": [
      {
       "outlet": "New York Times",
@@ -17065,7 +16951,104 @@
      }
     ],
     "spots": [],
-    "tier": "headline",
+    "tier": "priority",
+    "x": 596.8,
+    "y": 182.07,
+    "zone": "Asia/Jerusalem"
+   },
+   {
+    "first_seen": "2026-10-19T02:00:00+00:00",
+    "headline": "Ebola: Kenya cases rise to 8, spreads to 8th Congo province",
+    "id": 10,
+    "iso": "KE",
+    "itn": null,
+    "latest": {
+     "at": "2026-10-19T01:07:52+00:00",
+     "outlet": "Al Jazeera",
+     "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
+     "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
+    },
+    "newest": "2026-10-19T01:07:52+00:00",
+    "outlets": 4,
+    "place": "Kenya",
+    "sources": [
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T01:07:52+00:00",
+      "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-18T22:04:00+00:00",
+      "title": "Ebola: Kenya cases rise to 8, spreads to 8th Congo province",
+      "updated": null,
+      "url": "https://www.dw.com/en/ebola-kenya-cases-rise-to-8-spreads-to-8th-congo-province/a-79694614?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-18T18:36:18+00:00",
+      "title": "DR Congo’s fast-moving Ebola outbreak spreads to eighth province",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/africa/article/3371328/dr-congos-fast-moving-ebola-outbreak-spreads-eighth-province?utm_source=rss_feed"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-18T17:58:54+00:00",
+      "title": "Kenya Confirms Four New Ebola Cases",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/17/world/africa/kenya-ebola.html"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 605.3,
+    "y": 269.05,
+    "zone": "Africa/Nairobi"
+   },
+   {
+    "first_seen": "2026-10-19T02:00:00+00:00",
+    "headline": "Trump endorses embattled Israeli PM Netanyahu ahead of October 27 election",
+    "id": 9,
+    "iso": "IL",
+    "itn": null,
+    "latest": null,
+    "newest": "2026-10-18T19:06:00+00:00",
+    "outlets": 4,
+    "place": "Israel",
+    "sources": [
+     {
+      "outlet": "DW",
+      "published": "2026-10-18T19:06:00+00:00",
+      "title": "Israel: Trump endorses Netanyahu ahead of elections",
+      "updated": null,
+      "url": "https://www.dw.com/en/israel-trump-endorses-netanyahu-ahead-of-elections/a-79693698?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-18T17:04:13+00:00",
+      "title": "Trump endorses ally Netanyahu in Israeli election, praising ‘great warrior prime minister’",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/middle-east/article/3371326/trump-endorses-ally-netanyahu-israeli-election-praising-great-warrior-prime-minister?utm_source=rss_feed"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-18T16:36:26+00:00",
+      "title": "Trump endorses Netanyahu in Israeli legislative elections",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/18/trump-endorses-netanyahu-in-israeli-legislative-elections?traffic_source=rss"
+     },
+     {
+      "outlet": "France 24",
+      "published": "2026-10-18T16:25:00+00:00",
+      "title": "Trump endorses embattled Israeli PM Netanyahu ahead of October 27 election",
+      "updated": null,
+      "url": "https://www.france24.com/en/middle-east/20261018-trump-endorses-embattled-israeli-pm-netanyahu-ahead-of-october-27-election"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
     "x": 596.8,
     "y": 182.07,
     "zone": "Asia/Jerusalem"
@@ -17076,7 +17059,7 @@
   "fetched": 504,
   "new": 504,
   "shown": 9,
-  "stories": 148
+  "stories": 147
  },
  "snapshot": "snapshot-2026-10-18.json",
  "stories": [
@@ -17086,15 +17069,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
-   "outlets": 2,
+   "outlets": 3,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.6,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://news.rthk.hk/rthk/en/component/k2/1874278-20261017.htm",
     "https://news.rthk.hk/rthk/en/component/k2/1874289-20261017.htm",
@@ -17113,15 +17094,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.4,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://news.rthk.hk/rthk/en/component/k2/1874283-20261017.htm"
    ],
@@ -17134,15 +17113,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.4,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://news.rthk.hk/rthk/en/component/k2/1874302-20261017.htm"
    ],
@@ -17155,15 +17132,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 0.15,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://news.rthk.hk/rthk/en/component/k2/1874303-20261017.htm"
    ],
@@ -17176,15 +17151,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 2,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.55,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://news.rthk.hk/rthk/en/component/k2/1874311-20261017.htm",
     "https://www.scmp.com/news/hong-kong/law-and-crime/article/3371245/police-receive-over-100-reports-about-credit-card-charges-iphone-duo-pre-orders?utm_source=rss_feed"
@@ -17198,15 +17171,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.68,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://news.rthk.hk/rthk/en/component/k2/1874352-20261018.htm"
    ],
@@ -17219,15 +17190,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.88,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://news.rthk.hk/rthk/en/component/k2/1874364-20261018.htm"
    ],
@@ -17240,15 +17209,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 0.36,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://news.rthk.hk/rthk/en/component/k2/1874379-20261018.htm"
    ],
@@ -17261,15 +17228,13 @@
    "iso": "JP",
    "itn": null,
    "lat": 36.142538,
-   "leads": 0,
    "lon": 138.44217,
    "outlets": 1,
    "place": "Japan",
    "run": null,
    "running": false,
-   "score": 0.4,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://news.rthk.hk/rthk/en/component/k2/1874387-20261018.htm"
    ],
@@ -17282,15 +17247,13 @@
    "iso": "BG",
    "itn": null,
    "lat": 42.508785,
-   "leads": 0,
    "lon": 25.15709,
    "outlets": 3,
    "place": "Bulgaria",
    "run": null,
    "running": false,
-   "score": 2.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.aljazeera.com/news/2026/10/18/flight-from-israel-makes-emergency-landing-in-bulgaria-after-bomb-threat?traffic_source=rss",
     "https://www.lemonde.fr/en/international/article/2026/10/19/bomb-threat-forces-airliner-from-tel-aviv-to-divert-to-bulgaria_6758741_4.html",
@@ -17305,15 +17268,13 @@
    "iso": "YE",
    "itn": "The Houthis launch a series of attacks on Saudi Arabian airports , killing at least 20 people and injuring more than 370 others.",
    "lat": 15.328226,
-   "leads": 0,
    "lon": 45.874383,
    "outlets": 5,
    "place": "Yemen",
    "run": null,
    "running": false,
-   "score": 4.64,
    "shown": true,
-   "tier": "major",
+   "tier": "priority",
    "urls": [
     "https://www.aljazeera.com/news/2026/10/18/gcc-condemns-houthi-attacks-on-saudi-arabia-as-yemen-fighting-intensifies?traffic_source=rss",
     "https://www.dw.com/en/saudi-arabia-sends-skyscraper-employees-home-amid-houthi-threats/a-79693225?maca=en-rss-en-all-1573-rdf",
@@ -17330,15 +17291,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 2,
    "lon": 2.552275,
    "outlets": 10,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 2.7,
    "shown": true,
-   "tier": "major",
+   "tier": "priority",
    "urls": [
     "https://www.aljazeera.com/news/2026/10/18/macron-denounces-frances-nationwide-rioting-looting?traffic_source=rss",
     "https://www.bbc.co.uk/news/articles/cw240zl08dm5o?at_medium=RSS&at_campaign=rss",
@@ -17366,15 +17325,13 @@
    "iso": "UA",
    "itn": null,
    "lat": 49.724739,
-   "leads": 0,
    "lon": 32.140865,
    "outlets": 1,
    "place": "Ukraine",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.aljazeera.com/news/2026/10/18/russias-war-on-ukraine-must-be-brought-to-an-end-zelenskyy-says?traffic_source=rss"
    ],
@@ -17387,15 +17344,13 @@
    "iso": "TW",
    "itn": null,
    "lat": 23.652408,
-   "leads": 0,
    "lon": 120.868204,
    "outlets": 1,
    "place": "Taiwan",
    "run": null,
    "running": false,
-   "score": 1.83,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.aljazeera.com/news/2026/10/18/taiwan-drives-away-16-chinese-ships-accused-of-maritime-harassment?traffic_source=rss"
    ],
@@ -17408,15 +17363,13 @@
    "iso": "IL",
    "itn": null,
    "lat": 30.911148,
-   "leads": 0,
    "lon": 34.847915,
    "outlets": 4,
    "place": "Israel",
    "run": null,
    "running": false,
-   "score": 3.51,
    "shown": true,
-   "tier": "headline",
+   "tier": "priority",
    "urls": [
     "https://www.aljazeera.com/news/2026/10/18/trump-endorses-netanyahu-in-israeli-legislative-elections?traffic_source=rss",
     "https://www.dw.com/en/israel-trump-endorses-netanyahu-ahead-of-elections/a-79693698?maca=en-rss-en-all-1573-rdf",
@@ -17432,15 +17385,13 @@
    "iso": "VE",
    "itn": null,
    "lat": 7.182476,
-   "leads": 0,
    "lon": -64.599381,
    "outlets": 2,
    "place": "Venezuela",
    "run": null,
    "running": false,
-   "score": 2.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.aljazeera.com/news/2026/10/18/venezuela-opposition-renews-support-for-maria-corina-machado-as-leader?traffic_source=rss",
     "https://www.nytimes.com/2026/10/15/world/americas/venezuela-machado-trump-oil-deal.html"
@@ -17454,15 +17405,13 @@
    "iso": "KE",
    "itn": null,
    "lat": 0.549043,
-   "leads": 0,
    "lon": 37.907632,
    "outlets": 4,
    "place": "Kenya",
    "run": null,
    "running": false,
-   "score": 3.8,
    "shown": true,
-   "tier": "headline",
+   "tier": "priority",
    "urls": [
     "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss",
     "https://www.dw.com/en/ebola-kenya-cases-rise-to-8-spreads-to-8th-congo-province/a-79694614?maca=en-rss-en-all-1573-rdf",
@@ -17478,15 +17427,13 @@
    "iso": "IR",
    "itn": null,
    "lat": 32.166225,
-   "leads": 0,
    "lon": 54.931495,
    "outlets": 1,
    "place": "Iran",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.aljazeera.com/news/liveblog/2026/10/18/iran-war-live-tehran-says-netanyahu-seeks-more-war-yemen-fighting-flares?traffic_source=rss"
    ],
@@ -17499,15 +17446,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 0.99,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.aljazeera.com/sports/2026/10/18/madueke-scores-only-goal-as-below-par-arsenal-beat-nottingham-forest?traffic_source=rss"
    ],
@@ -17520,15 +17465,13 @@
    "iso": "RU",
    "itn": null,
    "lat": 58.249357,
-   "leads": 0,
    "lon": 44.686469,
    "outlets": 2,
    "place": "Russia",
    "run": null,
    "running": false,
-   "score": 1.76,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/c3eweygrjzd7o?at_medium=RSS&at_campaign=rss",
     "https://www.france24.com/en/europe/20261018-ukraine-sets-saint-petersburg-refinery-ablaze-in-large-scale-drone-attack"
@@ -17542,15 +17485,13 @@
    "iso": "VA",
    "itn": null,
    "lat": 41.9,
-   "leads": 0,
    "lon": 12.45,
    "outlets": 6,
    "place": "Vatican",
    "run": null,
    "running": false,
-   "score": 1.45,
    "shown": true,
-   "tier": "headline",
+   "tier": "priority",
    "urls": [
     "https://www.bbc.co.uk/news/articles/c5x2vkddrkrko?at_medium=RSS&at_campaign=rss",
     "https://www.dw.com/en/pope-appears-in-public-for-first-time-since-surgery/a-79692583?maca=en-rss-en-all-1573-rdf",
@@ -17571,15 +17512,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/c61m4zkx47vlo?at_medium=RSS&at_campaign=rss"
    ],
@@ -17592,15 +17531,13 @@
    "iso": "IN",
    "itn": null,
    "lat": 22.686852,
-   "leads": 0,
    "lon": 79.358105,
    "outlets": 1,
    "place": "India",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/c6jdmy872r7vo?at_medium=RSS&at_campaign=rss"
    ],
@@ -17613,15 +17550,13 @@
    "iso": "IN",
    "itn": null,
    "lat": 22.686852,
-   "leads": 0,
    "lon": 79.358105,
    "outlets": 2,
    "place": "India",
    "run": null,
    "running": false,
-   "score": 1.18,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/c820vwq7qg2ko?at_medium=RSS&at_campaign=rss",
     "https://www.nytimes.com/2026/10/17/world/asia/india-deadly-stampede-kolkata.html"
@@ -17635,15 +17570,13 @@
    "iso": "IL",
    "itn": null,
    "lat": 30.911148,
-   "leads": 0,
    "lon": 34.847915,
    "outlets": 4,
    "place": "Israel",
    "run": null,
    "running": false,
-   "score": 1.06,
    "shown": true,
-   "tier": "headline",
+   "tier": "priority",
    "urls": [
     "https://www.bbc.co.uk/news/articles/c962ydpmjm3zo?at_medium=RSS&at_campaign=rss",
     "https://www.euronews.com/2026/10/17/european-diplomats-attacked-by-israeli-settlers-amid-rising-violence-in-occupied-west-bank",
@@ -17661,15 +17594,13 @@
    "iso": "RU",
    "itn": null,
    "lat": 58.249357,
-   "leads": 0,
    "lon": 44.686469,
    "outlets": 1,
    "place": "Russia",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/c9p8gz7zx4peo?at_medium=RSS&at_campaign=rss"
    ],
@@ -17682,15 +17613,13 @@
    "iso": "AU",
    "itn": null,
    "lat": -24.129522,
-   "leads": 0,
    "lon": 134.04972,
    "outlets": 1,
    "place": "Australia",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/cmpdgj8z8v2do?at_medium=RSS&at_campaign=rss"
    ],
@@ -17703,15 +17632,13 @@
    "iso": "BR",
    "itn": null,
    "lat": -12.098687,
-   "leads": 0,
    "lon": -49.55945,
    "outlets": 1,
    "place": "Brazil",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/cqe8rzg6zl00o?at_medium=RSS&at_campaign=rss"
    ],
@@ -17724,15 +17651,13 @@
    "iso": "CN",
    "itn": null,
    "lat": 32.498178,
-   "leads": 0,
    "lon": 106.337289,
    "outlets": 1,
    "place": "China",
    "run": null,
    "running": false,
-   "score": 0.5,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/cqe9lx54g7x9o?at_medium=RSS&at_campaign=rss"
    ],
@@ -17745,15 +17670,13 @@
    "iso": "AL",
    "itn": null,
    "lat": 40.654855,
-   "leads": 0,
    "lon": 20.11384,
    "outlets": 6,
    "place": "Albania",
    "run": null,
    "running": false,
-   "score": 1.71,
    "shown": true,
-   "tier": "headline",
+   "tier": "priority",
    "urls": [
     "https://www.bbc.co.uk/news/articles/crwydey50xeno?at_medium=RSS&at_campaign=rss",
     "https://www.dw.com/en/albania-s-prime-minister-edi-rama-ignores-calls-to-resign-amid-violent-clashes/a-79693789?maca=en-rss-en-all-1573-rdf",
@@ -17771,15 +17694,13 @@
    "iso": "US",
    "itn": null,
    "lat": 39.538479,
-   "leads": 0,
    "lon": -97.482602,
    "outlets": 1,
    "place": "United States of America",
    "run": null,
    "running": false,
-   "score": 0.78,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/cv70pxe5j90eo?at_medium=RSS&at_campaign=rss"
    ],
@@ -17792,15 +17713,13 @@
    "iso": "US",
    "itn": null,
    "lat": 39.538479,
-   "leads": 0,
    "lon": -97.482602,
    "outlets": 1,
    "place": "United States of America",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/cv98zw1k8kp3o?at_medium=RSS&at_campaign=rss"
    ],
@@ -17813,15 +17732,13 @@
    "iso": "UA",
    "itn": null,
    "lat": 49.724739,
-   "leads": 0,
    "lon": 32.140865,
    "outlets": 1,
    "place": "Ukraine",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/cwdd8z6gyy96o?at_medium=RSS&at_campaign=rss"
    ],
@@ -17834,15 +17751,13 @@
    "iso": "US",
    "itn": null,
    "lat": 39.538479,
-   "leads": 0,
    "lon": -97.482602,
    "outlets": 2,
    "place": "United States of America",
    "run": null,
    "running": false,
-   "score": 2.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.bbc.co.uk/news/articles/cwzrd6123jyyo?at_medium=RSS&at_campaign=rss",
     "https://www.theguardian.com/lifeandstyle/2026/oct/19/we-are-beyond-heartbroken-cindy-crawford-rande-and-kaia-gerber-share-tributes-to-presley"
@@ -17856,15 +17771,13 @@
    "iso": "CA",
    "itn": null,
    "lat": 60.324287,
-   "leads": 2,
    "lon": -101.9107,
    "outlets": 8,
    "place": "Canada",
    "run": null,
    "running": false,
-   "score": 6.75,
    "shown": true,
-   "tier": "major",
+   "tier": "priority",
    "urls": [
     "https://www.bbc.co.uk/news/articles/cxj0ly1m3q81o?at_medium=RSS&at_campaign=rss",
     "https://www.dw.com/en/canada-fire-at-alberta-military-base-kills-four-leaves-19-in-critical-condition/a-79690515?maca=en-rss-en-all-1573-rdf",
@@ -17885,15 +17798,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/business/asian-stocks-skid-wall-street-and-bonds-aided-oil-slip-6470601"
    ],
@@ -17906,15 +17817,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/business/boj-chief-says-underlying-inflation-quite-close-price-goal-6470586"
    ],
@@ -17927,15 +17836,13 @@
    "iso": "CN",
    "itn": null,
    "lat": 32.498178,
-   "leads": 0,
    "lon": 106.337289,
    "outlets": 1,
    "place": "China",
    "run": null,
    "running": false,
-   "score": 1.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/business/china-gdp-growth-data-september-2026-6470736"
    ],
@@ -17948,15 +17855,13 @@
    "iso": "JP",
    "itn": null,
    "lat": 36.142538,
-   "leads": 0,
    "lon": 138.44217,
    "outlets": 1,
    "place": "Japan",
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/business/japans-daiichi-life-unit-tables-offer-take-over-australias-challenger-6470476"
    ],
@@ -17969,15 +17874,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/business/subaru-targets-software-defined-vehicle-launch-late-2020s-plans-cut-development-times-40-6470721"
    ],
@@ -17990,15 +17893,13 @@
    "iso": "SG",
    "itn": null,
    "lat": 1.35,
-   "leads": 0,
    "lon": 103.82,
    "outlets": 1,
    "place": "Singapore",
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/entertainment/bts-city-arirang-singapore-activities-6470681"
    ],
@@ -18011,15 +17912,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/singapore/cna-explains-fire-legitimate-pregnant-maternity-leave-6454801"
    ],
@@ -18032,15 +17931,13 @@
    "iso": "SG",
    "itn": null,
    "lat": 1.35,
-   "leads": 0,
    "lon": 103.82,
    "outlets": 1,
    "place": "Singapore",
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/singapore/haze-oct-19-psi-6469736"
    ],
@@ -18053,15 +17950,13 @@
    "iso": "ES",
    "itn": null,
    "lat": 40.090953,
-   "leads": 0,
    "lon": -3.464718,
    "outlets": 1,
    "place": "Spain",
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/sport/mbappe-double-helps-real-madrid-sweep-aside-sevilla-ahead-el-clasico-6470441"
    ],
@@ -18074,15 +17969,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/women/diastasis-recti-postpartum-tummy-bulge-exercise-6432746"
    ],
@@ -18095,15 +17988,13 @@
    "iso": "BR",
    "itn": null,
    "lat": -12.098687,
-   "leads": 0,
    "lon": -49.55945,
    "outlets": 1,
    "place": "Brazil",
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/world/lula-bolsonaro-brazil-election-debate-6470691"
    ],
@@ -18116,15 +18007,13 @@
    "iso": "US",
    "itn": null,
    "lat": 39.538479,
-   "leads": 0,
    "lon": -97.482602,
    "outlets": 1,
    "place": "United States of America",
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.channelnewsasia.com/world/trump-says-washington-golf-course-renovation-start-in-november-despite-judges-order-6469916"
    ],
@@ -18137,15 +18026,13 @@
    "iso": "DE",
    "itn": null,
    "lat": 50.961733,
-   "leads": 0,
    "lon": 9.678348,
    "outlets": 1,
    "place": "Germany",
    "run": null,
    "running": false,
-   "score": 0.57,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.dw.com/en/germany-news-police-probe-security-incident-at-leipzig-halle-airport/live-79686913?maca=en-rss-en-all-1573-rdf"
    ],
@@ -18158,15 +18045,13 @@
    "iso": "US",
    "itn": null,
    "lat": 39.538479,
-   "leads": 0,
    "lon": -97.482602,
    "outlets": 2,
    "place": "United States of America",
    "run": null,
    "running": false,
-   "score": 2.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.dw.com/en/ilhan-omar-the-us-democrat-targeted-by-donald-trump/a-79688445?maca=en-rss-en-all-1573-rdf",
     "https://www.theguardian.com/us-news/2026/oct/18/tom-homan-trump-ilhan-omar-citizenship-deportation"
@@ -18180,15 +18065,13 @@
    "iso": "IN",
    "itn": null,
    "lat": 22.686852,
-   "leads": 0,
    "lon": 79.358105,
    "outlets": 2,
    "place": "India",
    "run": null,
    "running": false,
-   "score": 1.03,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.dw.com/en/india-cjp-leader-abhijeet-dipke-released-after-detention/a-79690933?maca=en-rss-en-all-1573-rdf",
     "https://www.nytimes.com/2026/10/17/world/asia/india-abhijeet-dipke-cockroach-janta-party.html"
@@ -18202,15 +18085,13 @@
    "iso": "IN",
    "itn": null,
    "lat": 22.686852,
-   "leads": 0,
    "lon": 79.358105,
    "outlets": 1,
    "place": "India",
    "run": null,
    "running": false,
-   "score": 0.47,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.dw.com/en/india-news-kolkata-stampede-dampens-durga-puja-festivities/live-79685143?maca=en-rss-en-all-1573-rdf"
    ],
@@ -18223,15 +18104,13 @@
    "iso": "IT",
    "itn": null,
    "lat": 44.732482,
-   "leads": 0,
    "lon": 11.076907,
    "outlets": 1,
    "place": "Italy",
    "run": null,
    "running": false,
-   "score": 0.89,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.dw.com/en/meloni-backs-police-after-cost-of-living-protests-turn-violent-in-italian-cities/a-79692755?maca=en-rss-en-all-1573-rdf"
    ],
@@ -18244,15 +18123,13 @@
    "iso": "CZ",
    "itn": null,
    "lat": 49.882364,
-   "leads": 0,
    "lon": 15.377555,
    "outlets": 1,
    "place": "Czechia",
    "run": null,
    "running": false,
-   "score": 0.53,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.dw.com/en/populist-czech-pm-babis-goes-empty-handed-in-senate-elections/a-79690934?maca=en-rss-en-all-1573-rdf"
    ],
@@ -18265,15 +18142,13 @@
    "iso": "UA",
    "itn": null,
    "lat": 49.724739,
-   "leads": 0,
    "lon": 32.140865,
    "outlets": 1,
    "place": "Ukraine",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.dw.com/en/russia-wants-blackout-in-ukraine-as-winter-comes-zelenskyy/a-79686703?maca=en-rss-en-all-1573-rdf"
    ],
@@ -18286,15 +18161,13 @@
    "iso": "UA",
    "itn": null,
    "lat": 49.724739,
-   "leads": 0,
    "lon": 32.140865,
    "outlets": 6,
    "place": "Ukraine",
    "run": null,
    "running": false,
-   "score": 4.74,
    "shown": true,
-   "tier": "headline",
+   "tier": "priority",
    "urls": [
     "https://www.dw.com/en/trump-defends-russia-sanctions-waivers-accuses-zelenskyy-of-prolonging-war/a-79694674?maca=en-rss-en-all-1573-rdf",
     "https://www.france24.com/en/europe/20261018-ukraine-zelensky-war-trump-peace-russia-sanctions",
@@ -18312,15 +18185,13 @@
    "iso": "LT",
    "itn": null,
    "lat": 55.103703,
-   "leads": 0,
    "lon": 24.089932,
    "outlets": 2,
    "place": "Lithuania",
    "run": null,
    "running": false,
-   "score": 1.55,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.dw.com/en/ukraine-apologizes-after-a-suspected-drone-crashes-in-lithuania-damaging-a-moving-car/a-79692905?maca=en-rss-en-all-1573-rdf",
     "https://www.scmp.com/news/world/europe/article/3371323/lithuanians-take-shelter-nato-jets-scramble-suspected-drone-explodes?utm_source=rss_feed"
@@ -18334,15 +18205,13 @@
    "iso": "VN",
    "itn": null,
    "lat": 21.715416,
-   "leads": 0,
    "lon": 105.387292,
    "outlets": 1,
    "place": "Vietnam",
    "run": null,
    "running": false,
-   "score": 0.61,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.dw.com/en/vietnam-signs-free-trade-deal-with-four-european-countries/a-79691812?maca=en-rss-en-all-1573-rdf"
    ],
@@ -18355,15 +18224,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/17/euronews-crew-assaulted-by-masked-individuals-while-covering-the-major-demonstrations-in-p"
    ],
@@ -18376,15 +18243,13 @@
    "iso": "HU",
    "itn": null,
    "lat": 47.086841,
-   "leads": 0,
    "lon": 19.447867,
    "outlets": 1,
    "place": "Hungary",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/17/hungarian-pm-peter-magyar-says-zelenskyy-unlikely-to-visit-budapest-later-this-month"
    ],
@@ -18397,15 +18262,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 0.28,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/17/no-room-for-violence-says-macron-after-rioters-and-looters-hijack-peaceful-demonstrations-"
    ],
@@ -18418,15 +18281,13 @@
    "iso": "KP",
    "itn": null,
    "lat": 39.885252,
-   "leads": 0,
    "lon": 126.444516,
    "outlets": 1,
    "place": "North Korea",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/17/north-korea-says-it-tested-new-ai-powered-torpedo-system"
    ],
@@ -18439,15 +18300,13 @@
    "iso": "PT",
    "itn": null,
    "lat": 39.606675,
-   "leads": 0,
    "lon": -8.271754,
    "outlets": 1,
    "place": "Portugal",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/17/portugal-sees-protests-over-cost-of-living-and-housing-crisis-as-demonstrations-sweep-euro"
    ],
@@ -18460,15 +18319,13 @@
    "iso": "BE",
    "itn": null,
    "lat": 50.785392,
-   "leads": 0,
    "lon": 4.800448,
    "outlets": 1,
    "place": "Belgium",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/17/protesters-clash-with-police-in-belgium-as-demonstrations-turn-violent-across-europe"
    ],
@@ -18481,15 +18338,13 @@
    "iso": "RO",
    "itn": null,
    "lat": 45.733237,
-   "leads": 0,
    "lon": 24.972624,
    "outlets": 1,
    "place": "Romania",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/17/romanian-f-16s-shoot-down-two-drones-over-black-sea-authorities-say"
    ],
@@ -18502,15 +18357,13 @@
    "iso": "IR",
    "itn": null,
    "lat": 32.166225,
-   "leads": 0,
    "lon": 54.931495,
    "outlets": 1,
    "place": "Iran",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/17/super-tanker-ablaze-after-striking-mine-in-strait-of-hormuz-irgc-says"
    ],
@@ -18523,15 +18376,13 @@
    "iso": "RU",
    "itn": null,
    "lat": 58.249357,
-   "leads": 0,
    "lon": 44.686469,
    "outlets": 1,
    "place": "Russia",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/17/trump-signs-executive-order-waiving-new-russia-sanctions-package"
    ],
@@ -18544,15 +18395,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/17/we-are-here-to-help-them-says-yellow-vests-representative-on-joining-students-for-nationwi"
    ],
@@ -18565,15 +18414,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 0.73,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/businesses-and-shopkeepers-pick-up-the-pieces-after-protests-in-france-spiral-into-looting"
    ],
@@ -18586,15 +18433,13 @@
    "iso": "IT",
    "itn": null,
    "lat": 44.732482,
-   "leads": 0,
    "lon": 11.076907,
    "outlets": 1,
    "place": "Italy",
    "run": null,
    "running": false,
-   "score": 0.79,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/cost-of-living-protests-50-detained-in-milan-clashes-in-turin-and-bologna"
    ],
@@ -18607,15 +18452,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 2,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 1.57,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/france-reels-after-cost-of-living-protests-see-widespread-violence",
     "https://www.france24.com/en/france/20261018-like-we-had-a-war-france-left-reeling-after-nationwide-violent-protests"
@@ -18629,15 +18472,13 @@
    "iso": "PT",
    "itn": null,
    "lat": 39.606675,
-   "leads": 0,
    "lon": -8.271754,
    "outlets": 1,
    "place": "Portugal",
    "run": null,
    "running": false,
-   "score": 0.58,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/lisbon-named-europes-best-city-and-cruise-destination-for-2026"
    ],
@@ -18650,15 +18491,13 @@
    "iso": "HR",
    "itn": null,
    "lat": 45.805799,
-   "leads": 0,
    "lon": 16.37241,
    "outlets": 1,
    "place": "Croatia",
    "run": null,
    "running": false,
-   "score": 0.5,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/look-no-hands-euronews-rode-driverless-in-europes-first-robotaxi-in-zagreb"
    ],
@@ -18671,15 +18510,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 0.91,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/magyar-links-french-riots-to-migration-says-shocking-scenes-justify-hard-line"
    ],
@@ -18692,15 +18529,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 0.92,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/marine-le-pen-warns-of-threat-to-democracy-and-blasts-exhausted-macronist-power"
    ],
@@ -18713,15 +18548,13 @@
    "iso": "LT",
    "itn": null,
    "lat": 55.103703,
-   "leads": 0,
    "lon": 24.089932,
    "outlets": 1,
    "place": "Lithuania",
    "run": null,
    "running": false,
-   "score": 0.57,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/possible-drone-explosion-in-northern-lithuania-near-latvian-border"
    ],
@@ -18734,15 +18567,13 @@
    "iso": "US",
    "itn": null,
    "lat": 39.538479,
-   "leads": 0,
    "lon": -97.482602,
    "outlets": 2,
    "place": "United States of America",
    "run": null,
    "running": false,
-   "score": 1.49,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/rubio-arrives-in-samarkand-as-washington-seeks-closer-ties-with-central-asia",
     "https://www.scmp.com/news/china/diplomacy/article/3371285/china-moves-cement-ties-uzbekistan-amid-tussle-us-central-asian-influence?utm_source=rss_feed"
@@ -18756,15 +18587,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 0.9,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/southern-valencia-coast-on-alert-as-storm-adam-may-dump-300-mm-of-rain-in-12-hours"
    ],
@@ -18777,15 +18606,13 @@
    "iso": "ES",
    "itn": null,
    "lat": 40.090953,
-   "leads": 0,
    "lon": -3.464718,
    "outlets": 1,
    "place": "Spain",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/spain-changes-ceuta-patrol-rules-over-ships-innocent-passage"
    ],
@@ -18798,15 +18625,13 @@
    "iso": "UA",
    "itn": null,
    "lat": 49.724739,
-   "leads": 0,
    "lon": 32.140865,
    "outlets": 1,
    "place": "Ukraine",
    "run": null,
    "running": false,
-   "score": 0.67,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.euronews.com/2026/10/18/ukrainian-forces-strike-st-petersburg-and-leningrad-region"
    ],
@@ -18819,15 +18644,13 @@
    "iso": "ID",
    "itn": null,
    "lat": -0.954404,
-   "leads": 0,
    "lon": 101.892949,
    "outlets": 1,
    "place": "Indonesia",
    "run": null,
    "running": false,
-   "score": 0.68,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.france24.com/en/environment/20261018-dozens-of-critically-endangered-orangutans-saved-from-rampant-wildfires-in-indonesia"
    ],
@@ -18840,15 +18663,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.france24.com/en/france/20261019-louvre-100-million-crown-jewels-one-year-heist"
    ],
@@ -18861,15 +18682,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.lemonde.fr/en/economy/article/2026/10/17/french-supermarket-fridge-cyberattack-a-warning-for-the-industry-that-highlights-cybersecurity-flaws_6758705_19.html"
    ],
@@ -18882,15 +18701,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 1,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 0.97,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.lemonde.fr/en/france/article/2026/10/18/october-17-french-protests-crowds-marched-through-the-streets-before-violence-looting-and-chaos-broke-out_6758725_7.html"
    ],
@@ -18903,15 +18720,13 @@
    "iso": "PS",
    "itn": null,
    "lat": 32.047431,
-   "leads": 0,
    "lon": 35.291341,
    "outlets": 1,
    "place": "Palestine",
    "run": null,
    "running": false,
-   "score": 0.86,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.lemonde.fr/en/international/article/2026/10/18/former-unrwa-head-philippe-lazzarini-the-destruction-of-gaza-has-been-acknowledged-by-the-international-community-it-s-a-disgrace_6758733_4.html"
    ],
@@ -18924,15 +18739,13 @@
    "iso": "IT",
    "itn": null,
    "lat": 44.732482,
-   "leads": 0,
    "lon": 11.076907,
    "outlets": 1,
    "place": "Italy",
    "run": null,
    "running": false,
-   "score": 0.97,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.lemonde.fr/en/international/article/2026/10/18/second-day-of-street-clashes-in-milan_6758735_4.html"
    ],
@@ -18945,15 +18758,13 @@
    "iso": "PS",
    "itn": null,
    "lat": 32.047431,
-   "leads": 0,
    "lon": 35.291341,
    "outlets": 1,
    "place": "Palestine",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.npr.org/2026/10/18/nx-s1-6001709/life-is-absolutely-brutal-in-gaza-says-world-food-programme-head"
    ],
@@ -18966,15 +18777,13 @@
    "iso": "PK",
    "itn": null,
    "lat": 29.328389,
-   "leads": 0,
    "lon": 68.545632,
    "outlets": 1,
    "place": "Pakistan",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.npr.org/2026/10/18/nx-s1-6004833/political-rivals-implicated-under-pakistans-anti-terror-law"
    ],
@@ -18987,15 +18796,13 @@
    "iso": "MX",
    "itn": null,
    "lat": 23.919988,
-   "leads": 0,
    "lon": -102.289448,
    "outlets": 1,
    "place": "Mexico",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/16/world/americas/baja-california-mexico-rescue-coast-guard.html"
    ],
@@ -19008,15 +18815,13 @@
    "iso": "KR",
    "itn": null,
    "lat": 36.384924,
-   "leads": 0,
    "lon": 128.129504,
    "outlets": 1,
    "place": "South Korea",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/16/world/asia/south-korea-busan-shark.html"
    ],
@@ -19029,15 +18834,13 @@
    "iso": "CG",
    "itn": null,
    "lat": 0.142331,
-   "leads": 0,
    "lon": 15.9005,
    "outlets": 1,
    "place": "Congo",
    "run": null,
    "running": false,
-   "score": 0.29,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/17/us/politics/trump-allies-grenell-mildon-congo.html"
    ],
@@ -19050,15 +18853,13 @@
    "iso": "MX",
    "itn": null,
    "lat": 23.919988,
-   "leads": 0,
    "lon": -102.289448,
    "outlets": 2,
    "place": "Mexico",
    "run": null,
    "running": false,
-   "score": 0.56,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/17/world/americas/mexican-judge-sentences-3-men-to-159-years-each-in-surfer-killings.html",
     "https://www.theguardian.com/australia-news/2026/oct/17/mexican-judge-sentences-three-men-to-158-years-in-prison-for-murders-of-australian-and-us-surfers-ntwnfb"
@@ -19072,15 +18873,13 @@
    "iso": "JP",
    "itn": null,
    "lat": 36.142538,
-   "leads": 0,
    "lon": 138.44217,
    "outlets": 1,
    "place": "Japan",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/17/world/asia/japan-dancing-salaryman.html"
    ],
@@ -19093,15 +18892,13 @@
    "iso": "CA",
    "itn": null,
    "lat": 60.324287,
-   "leads": 0,
    "lon": -101.9107,
    "outlets": 1,
    "place": "Canada",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/17/world/canada/alberta-referendum-separation-smith.html"
    ],
@@ -19114,15 +18911,13 @@
    "iso": "VA",
    "itn": null,
    "lat": 41.9,
-   "leads": 0,
    "lon": 12.45,
    "outlets": 1,
    "place": "Vatican",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/17/world/europe/pope-leo-vatican-transparency-cancer.html"
    ],
@@ -19135,15 +18930,13 @@
    "iso": "EG",
    "itn": null,
    "lat": 26.186173,
-   "leads": 0,
    "lon": 29.445837,
    "outlets": 1,
    "place": "Egypt",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/17/world/middleeast/egypt-president-el-sisi-term-limits-2030.html"
    ],
@@ -19156,15 +18949,13 @@
    "iso": "YE",
    "itn": null,
    "lat": 15.328226,
-   "leads": 0,
    "lon": 45.874383,
    "outlets": 1,
    "place": "Yemen",
    "run": null,
    "running": false,
-   "score": 0.25,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/17/world/middleeast/houthi-saudi-clashes-in-yemen.html"
    ],
@@ -19177,15 +18968,13 @@
    "iso": "HT",
    "itn": null,
    "lat": 19.263784,
-   "leads": 0,
    "lon": -72.224051,
    "outlets": 1,
    "place": "Haiti",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/18/world/americas/salvadoran-soldiers-missing-haiti.html"
    ],
@@ -19198,15 +18987,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 1,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 1.5,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/18/world/europe/france-protests-shock-arson.html"
    ],
@@ -19219,15 +19006,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 1,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 1.37,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.nytimes.com/2026/10/18/world/france-limoges-fire-arson-protests.html"
    ],
@@ -19240,15 +19025,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 1.14,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/business/article/3371302/hong-kongs-primary-residential-market-sees-wave-launches-successful-sales?utm_source=rss_feed"
    ],
@@ -19261,15 +19044,13 @@
    "iso": "CN",
    "itn": null,
    "lat": 32.498178,
-   "leads": 0,
    "lon": 106.337289,
    "outlets": 1,
    "place": "China",
    "run": null,
    "running": false,
-   "score": 1.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/economy/china-economy/article/3371109/robin-xing-how-chinas-two-speed-economy-can-solve-contrasting-problems?utm_source=rss_feed"
    ],
@@ -19282,15 +19063,13 @@
    "iso": "ID",
    "itn": null,
    "lat": -0.954404,
-   "leads": 0,
    "lon": 101.892949,
    "outlets": 1,
    "place": "Indonesia",
    "run": null,
    "running": false,
-   "score": 0.42,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/asia/southeast-asia/article/3371289/mad-rush-oxygen-tanks-air-purifiers-haze-choked-southeast-asia?utm_source=rss_feed"
    ],
@@ -19303,15 +19082,13 @@
    "iso": "JP",
    "itn": null,
    "lat": 36.142538,
-   "leads": 0,
    "lon": 138.44217,
    "outlets": 1,
    "place": "Japan",
    "run": null,
    "running": false,
-   "score": 0.45,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/china/diplomacy/article/3371294/china-slams-japans-takaichi-over-yasukuni-ritual-offering-warns-remilitarisation?utm_source=rss_feed"
    ],
@@ -19324,15 +19101,13 @@
    "iso": "CN",
    "itn": null,
    "lat": 32.498178,
-   "leads": 0,
    "lon": 106.337289,
    "outlets": 1,
    "place": "China",
    "run": null,
    "running": false,
-   "score": 1.39,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/china/diplomacy/article/3371317/katie-zacharia-and-mao-ning-study-contrasts-us-and-china-media-strategies?utm_source=rss_feed"
    ],
@@ -19345,15 +19120,13 @@
    "iso": "US",
    "itn": null,
    "lat": 39.538479,
-   "leads": 0,
    "lon": -97.482602,
    "outlets": 1,
    "place": "United States of America",
    "run": null,
    "running": false,
-   "score": 0.64,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/china/military/article/3371286/china-urged-copy-pentagons-hi-tech-warfare-project-without-us-conflicts-interest?utm_source=rss_feed"
    ],
@@ -19366,15 +19139,13 @@
    "iso": "CN",
    "itn": null,
    "lat": 32.498178,
-   "leads": 0,
    "lon": 106.337289,
    "outlets": 1,
    "place": "China",
    "run": null,
    "running": false,
-   "score": 1.13,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/china/science/article/3370936/qian-jiang-former-johns-hopkins-eye-institute-expert-joins-hospital-china?utm_source=rss_feed"
    ],
@@ -19387,15 +19158,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.4,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/health-environment/article/3371189/shisha-smoking-will-cause-1-million-new-lung-cancer-cases-globally-2050-who-study?utm_source=rss_feed"
    ],
@@ -19408,15 +19177,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 1.16,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/health-environment/article/3371303/20-restaurants-prosecuted-allowing-dogs-without-permits-scheme-launched?utm_source=rss_feed"
    ],
@@ -19429,15 +19196,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.4,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3371228/hong-kong-touts-distinct-features-set-it-apart-london-global-gold-hub-push?utm_source=rss_feed"
    ],
@@ -19450,15 +19215,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.92,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3371288/hong-kong-optimistic-economic-growth-despite-global-slowdown-paul-chan-says?utm_source=rss_feed"
    ],
@@ -19471,15 +19234,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.95,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3371290/more-drug-semiconductor-firms-eyeing-hong-kong-expansion-oases-head-says?utm_source=rss_feed"
    ],
@@ -19492,15 +19253,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 1.27,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3371309/second-hand-smartphone-traders-eye-hong-kong-springboard-global-exports?utm_source=rss_feed"
    ],
@@ -19513,15 +19272,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.4,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/law-and-crime/article/3371242/abby-chois-partner-tells-murder-trial-she-hid-ex-laws-financial-reliance-her?utm_source=rss_feed"
    ],
@@ -19534,15 +19291,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.4,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/law-and-crime/article/3371250/man-arrested-alleged-hk450000-theft-wifes-chanel-and-hermes-bags-rolex?utm_source=rss_feed"
    ],
@@ -19555,15 +19310,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/law-and-crime/article/3371292/hong-kong-link-private-mall-cameras-police-surveillance-network-chris-tang?utm_source=rss_feed"
    ],
@@ -19576,15 +19329,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 1.27,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/law-and-crime/article/3371310/5-dogs-found-dead-near-san-tin-fish-ponds-suspected-poisoning-case?utm_source=rss_feed"
    ],
@@ -19597,15 +19348,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 1.41,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/law-and-crime/article/3371316/elderly-hong-kong-couple-die-suspected-suicide-pact-over-parkinsons-diagnosis?utm_source=rss_feed"
    ],
@@ -19618,15 +19367,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.4,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/politics/article/3371265/ai-used-first-time-analyse-lawmakers-5-year-plan-policy-address-debate?utm_source=rss_feed"
    ],
@@ -19639,15 +19386,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 1.02,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/politics/article/3371296/influential-leftist-educator-ng-hon-mun-dies-aged-100?utm_source=rss_feed"
    ],
@@ -19660,15 +19405,13 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.64,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/society/article/3371166/spirit-hong-kong-awards-finalist-bridges-gap-accessible-dental-care?utm_source=rss_feed"
    ],
@@ -19681,17 +19424,16 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
-   "outlets": 1,
+   "outlets": 2,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 0.4,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
-    "https://www.scmp.com/news/hong-kong/society/article/3371272/hong-kong-orders-lift-contractors-review-doors-installed-over-past-10-years?utm_source=rss_feed"
+    "https://www.scmp.com/news/hong-kong/society/article/3371272/hong-kong-orders-lift-contractors-review-doors-installed-over-past-10-years?utm_source=rss_feed",
+    "https://www.scmp.com/news/hong-kong/society/article/3371325/lifts-74-more-buildings-serviced-taizoom-lack-safety-parts-taking-total-152?utm_source=rss_feed"
    ],
    "x": 817.14,
    "y": 207.38
@@ -19702,38 +19444,15 @@
    "iso": "HK",
    "itn": null,
    "lat": 22.32,
-   "leads": 0,
    "lon": 114.17,
    "outlets": 1,
    "place": "Hong Kong",
    "run": null,
    "running": false,
-   "score": 1.44,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/hong-kong/society/article/3371320/hong-kong-review-peak-lighting-installation-after-outcry-over-felled-trees?utm_source=rss_feed"
-   ],
-   "x": 817.14,
-   "y": 207.38
-  },
-  {
-   "closed": false,
-   "headline": "Lifts at 74 more buildings serviced by Taizoom lack safety parts, taking total to 152",
-   "iso": "HK",
-   "itn": null,
-   "lat": 22.32,
-   "leads": 0,
-   "lon": 114.17,
-   "outlets": 1,
-   "place": "Hong Kong",
-   "run": null,
-   "running": false,
-   "score": 1.58,
-   "shown": false,
-   "tier": "background",
-   "urls": [
-    "https://www.scmp.com/news/hong-kong/society/article/3371325/lifts-74-more-buildings-serviced-taizoom-lack-safety-parts-taking-total-152?utm_source=rss_feed"
    ],
    "x": 817.14,
    "y": 207.38
@@ -19744,15 +19463,13 @@
    "iso": "MX",
    "itn": null,
    "lat": 23.919988,
-   "leads": 0,
    "lon": -102.289448,
    "outlets": 1,
    "place": "Mexico",
    "run": null,
    "running": false,
-   "score": 0.62,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/world/americas/article/3371318/hurricane-trudy-threatens-mexican-coast-flooding-mudslides?utm_source=rss_feed"
    ],
@@ -19765,15 +19482,13 @@
    "iso": "EC",
    "itn": null,
    "lat": -1.259076,
-   "leads": 0,
    "lon": -78.188375,
    "outlets": 1,
    "place": "Ecuador",
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/world/americas/article/3371331/falling-crucifix-kills-priest-during-live-streamed-mass-ecuador?utm_source=rss_feed"
    ],
@@ -19786,15 +19501,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 0.36,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/world/europe/article/3371283/looters-smash-paris-shops-unacceptable-violence-rocks-france?utm_source=rss_feed"
    ],
@@ -19807,15 +19520,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 0.8,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/news/world/united-states-canada/article/3371330/2-dead-11-injured-after-truck-drives-through-kansas-football-field-during-youth-match?utm_source=rss_feed"
    ],
@@ -19828,15 +19539,13 @@
    "iso": "PK",
    "itn": null,
    "lat": 29.328389,
-   "leads": 0,
    "lon": 68.545632,
    "outlets": 1,
    "place": "Pakistan",
    "run": null,
    "running": false,
-   "score": 0.45,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.scmp.com/week-asia/politics/article/3371202/pakistan-risks-deeper-instability-political-feud-threatens-counterterrorism-efforts?utm_source=rss_feed"
    ],
@@ -19849,15 +19558,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/australia-news/2026/oct/19/former-labor-attorney-general-robert-mcclelland-named-new-nacc-boss"
    ],
@@ -19870,15 +19577,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/australia-news/2026/oct/19/jacqui-lambie-one-nation-pauline-hanson-please-explain-ntwnfb"
    ],
@@ -19891,15 +19596,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/australia-news/2026/oct/19/labor-promises-30-weekly-cap-for-victorian-public-transport-amid-push-for-free-travel"
    ],
@@ -19912,15 +19615,13 @@
    "iso": "IL",
    "itn": null,
    "lat": 30.911148,
-   "leads": 0,
    "lon": 34.847915,
    "outlets": 1,
    "place": "Israel",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/australia-news/2026/oct/19/limited-evidence-violence-sydney-protest-herzog-visit-police-ntwnfb"
    ],
@@ -19933,15 +19634,13 @@
    "iso": "GB",
    "itn": null,
    "lat": 54.402739,
-   "leads": 0,
    "lon": -2.116346,
    "outlets": 1,
    "place": "United Kingdom",
    "run": null,
    "running": false,
-   "score": 2.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/business/2026/oct/19/electricity-costs-uk-steelmakers-worst-position-three-years-eu-rivals"
    ],
@@ -19954,15 +19653,13 @@
    "iso": "US",
    "itn": null,
    "lat": 39.538479,
-   "leads": 0,
    "lon": -97.482602,
    "outlets": 1,
    "place": "United States of America",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/environment/2026/oct/18/epa-pfas-compounds-toxins"
    ],
@@ -19975,15 +19672,13 @@
    "iso": "AU",
    "itn": null,
    "lat": -24.129522,
-   "leads": 0,
    "lon": 134.04972,
    "outlets": 1,
    "place": "Australia",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/music/2026/oct/19/australia-music-global-copywright-outlier-ai-music-body-warnsns"
    ],
@@ -19996,15 +19691,13 @@
    "iso": "AR",
    "itn": null,
    "lat": -33.501159,
-   "leads": 0,
    "lon": -64.173331,
    "outlets": 1,
    "place": "Argentina",
    "run": null,
    "running": false,
-   "score": 0.45,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/news/ng-interactive/2026/oct/18/4000-people-minding-our-own-business-four-decades-on-falklands-again-face-a-hostile-argentina"
    ],
@@ -20017,15 +19710,13 @@
    "iso": "GB",
    "itn": null,
    "lat": 54.402739,
-   "leads": 0,
    "lon": -2.116346,
    "outlets": 1,
    "place": "United Kingdom",
    "run": null,
    "running": false,
-   "score": 1.96,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/politics/2026/oct/18/greens-zack-polanski-application-zionism-racist-no-state-right-to-exist"
    ],
@@ -20038,15 +19729,13 @@
    "iso": "GB",
    "itn": null,
    "lat": 54.402739,
-   "leads": 0,
    "lon": -2.116346,
    "outlets": 1,
    "place": "United Kingdom",
    "run": null,
    "running": false,
-   "score": 1.71,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/politics/2026/oct/18/police-investigate-reform-mayor-allegedly-sharing-naked-sexualised-images-of-himself"
    ],
@@ -20059,15 +19748,13 @@
    "iso": "GB",
    "itn": null,
    "lat": 54.402739,
-   "leads": 0,
    "lon": -2.116346,
    "outlets": 1,
    "place": "United Kingdom",
    "run": null,
    "running": false,
-   "score": 2.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/politics/2026/oct/18/shabana-mahmood-talks-eu-law-enforcement-cooperation-magnus-brunner"
    ],
@@ -20080,15 +19767,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/politics/2026/oct/19/andy-burnham-launches-campaign-against-headphone-dodgers-on-public-transport"
    ],
@@ -20101,15 +19786,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/science/2026/oct/18/research-predict-inflammatory-bowel-disease-decade-before-diagnosis"
    ],
@@ -20122,15 +19805,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/society/2026/oct/18/cut-benefits-fund-employment-support-young-people-neet-review-author-alan-milburn"
    ],
@@ -20143,15 +19824,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/us-news/2026/oct/18/no-kings-instagram-account-suspended-during-protests"
    ],
@@ -20164,15 +19843,13 @@
    "iso": "US",
    "itn": null,
    "lat": 39.538479,
-   "leads": 0,
    "lon": -97.482602,
    "outlets": 1,
    "place": "United States of America",
    "run": null,
    "running": false,
-   "score": 1.0,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/us-news/2026/oct/18/oj-simpson-case-times-report"
    ],
@@ -20185,15 +19862,13 @@
    "iso": null,
    "itn": null,
    "lat": null,
-   "leads": 0,
    "lon": null,
    "outlets": 1,
    "place": null,
    "run": null,
    "running": false,
-   "score": 0.97,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/world/2026/oct/18/flydubai-captain-smit-machchhar-blocking-axe-blows-flight-fz1073"
    ],
@@ -20206,15 +19881,13 @@
    "iso": "US",
    "itn": null,
    "lat": 39.538479,
-   "leads": 0,
    "lon": -97.482602,
    "outlets": 1,
    "place": "United States of America",
    "run": null,
    "running": false,
-   "score": 0.92,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/world/2026/oct/18/killed-injured-russia-ukraine-strikes-power-infrastructure"
    ],
@@ -20227,15 +19900,13 @@
    "iso": "US",
    "itn": null,
    "lat": 39.538479,
-   "leads": 0,
    "lon": -97.482602,
    "outlets": 1,
    "place": "United States of America",
    "run": null,
    "running": false,
-   "score": 0.95,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/world/2026/oct/18/us-ambassador-israel-mike-huckabee-west-bank-settler-attack-photojournalist-heidi-levine"
    ],
@@ -20248,15 +19919,13 @@
    "iso": "FR",
    "itn": null,
    "lat": 46.696113,
-   "leads": 0,
    "lon": 2.552275,
    "outlets": 1,
    "place": "France",
    "run": null,
    "running": false,
-   "score": 0.83,
    "shown": false,
-   "tier": "background",
+   "tier": "none",
    "urls": [
     "https://www.theguardian.com/world/live/2026/oct/18/paris-protests-france-demonstrations-europe-live-latest-news"
    ],

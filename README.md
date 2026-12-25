@@ -1,6 +1,6 @@
 # Situation
 
-An open-source intelligence wall for the home stack: the world map with the countries in today's major stories lit up, and only the headlines that clear a high bar.
+An open-source intelligence wall for the home stack: the world map with the countries in today's serious stories lit up, and only the headlines that clear a high bar.
 
 ![Situation](images/situation-2026-10.png)
 
@@ -13,13 +13,13 @@ An open-source intelligence wall for the home stack: the world map with the coun
 
 ## Features
 
-- **The map** is the centrepiece. Each country with news is tinted, amber for FLASH and blue for PRIORITY, and named on the map; close up, cities in the news are small dots. Tap a country to see its stories. The map uses the Patterson projection, so countries keep their familiar shapes, and fills the screen edge to edge.
+- **The map** is the centrepiece. Each country with FLASH or PRIORITY news is tinted, amber or blue, and named on the map; close up, cities in the news are small dots. Tap a country to see its stories. The map uses the Patterson projection, so countries keep their familiar shapes, and fills the screen edge to edge.
 - **Zoom in on a place.** Pinch, scroll or tap a country to zoom: regions and cities appear, and stories show as the places they name, such as the cities of the French riots. Tap an active situation to see every place named there in the past week, bigger the more often and fading with age. That shows where the reporting is, which isn't a verified front line.
 - **The map follows what you pick.** A country, a place or an active situation filters the list and zooms the map to it; *Show all* brings back both. Moving the map yourself never changes the list, and *World* only zooms out.
-- **A high bar.** Sixteen newsrooms on four continents, the AP and Reuters wires among them, are read every 15 minutes and grouped by event. A story is shown only when several independent newsrooms carry it, or Wikipedia's editors put it "In the news", which catches what these outlets under-cover. A normal day shows five to ten stories out of several hundred, and never more than ten.
-- **Two tiers.** FLASH: the lead story on several front pages at once, or new on Wikipedia's "In the news" (for its first day) and carried by four or more outlets. PRIORITY: carried by four or more outlets (three if one leads with it); Hong Kong, Taiwan, China and the UK get a lower bar.
-- **Today's news first.** A story fades from when it broke (full strength for 8 hours, then halving every 12) unless several outlets are still writing about it, so yesterday's big story yields to tonight's. Sport and entertainment stay below the bar.
-- **Running stories.** An election night, a disaster's aftermath, a summit: many events that are each small but part of one thing. Situation spots them from the news itself (the words their coverage suddenly uses, across many outlets and events, kept to one country) and shows each once, with its biggest developments under it, and FLASH while several are breaking at once. An election is one item with its calls under it, instead of a scatter of race results.
+- **A high bar.** Fifteen newsrooms on four continents, the AP and Reuters wires among them, are read every 15 minutes and grouped by event. The stack's language model then says what each event would cost you to miss, by what has happened, never by how loudly it's covered. A story needs two outlets to be shown.
+- **Three tiers.** FLASH: grave and just happened (a coup, a major attack, a disaster with dozens dead); after half a day it moves to PRIORITY. PRIORITY: serious, changing things for a whole country or between countries. ROUTINE: worth a line. The rest isn't shown.
+- **LOCAL.** Hong Kong's own news in Chinese, from 香港電台, 明報, Yahoo 新聞, 集誌社 and the Observatory's warnings, under the newsroom's own headline: eight stories, the most carried first, then the newest. They're LOCAL by where they come from, and the model isn't asked.
+- **Running stories.** An election night, a disaster's aftermath, a summit: many events that are each small but part of one thing. Situation spots them from the news itself (the words their coverage suddenly uses, across many outlets and events, kept to one country) and shows each once, with its biggest developments under it, in the tier of its gravest event. An election is one item with its calls under it, instead of a scatter of race results.
 - **Signals.** What disaster monitors see, often before the news: GDACS's orange and red alerts for earthquakes, cyclones, eruptions and floods, and USGS earthquakes of magnitude 6.5 or more (or with damage expected, or a tsunami). Each is a thin coral ring on the map and a line in its own short section, shown while it happens and for two days after; when the news covers it, the story says how long before the first report it was seen.
 - **Active situations.** Wikipedia's "Ongoing" list (wars, offensives, outbreaks), each with its latest development that more than one outlet carries.
 - **Swipe away what you don't care about.** Swipe a headline right to left (or press Delete on it) and it leaves your list and the map, with Undo in its place for a few seconds. Each is kept on the server with the story as it was shown (`dismissed`).
@@ -88,7 +88,8 @@ sources/       everything read from outside, in one place: outlets.rs (the news)
 ingest/        reading them: the feeds and Wikipedia (fetch.rs, feed.rs), disasters (signals.rs),
                the live layers (live/: sirens, outages, jamming, aircraft, on their own loop)
 engine/        the news pipeline: is it news (news.rs), one event (cluster.rs, checked by the
-               language model in review.rs), one running story (situations.rs), how much it matters (score.rs), and the round (pipeline/)
+               language model in review.rs), one running story (situations.rs), Hong Kong's own events (local.rs), how much each
+               matters (the language model in judge.rs, tier.rs), and the round (pipeline/)
 geo/           where: countries, places inside them, time zones and facts, the map's projection
 ml/            the embedding (embed.rs, wordpiece.rs) and the models learned from labelled news (learn.rs)
 reader/        what you do on the page: swiping away (dismissed.rs)
@@ -121,10 +122,10 @@ Grouping is scored per article (B-cubed, `rust/src/tools/metrics.rs`), over all 
 | `FETCH_LOOP` | Set to `0` to fetch only by command |
 | `LEARNED` | Set to `0` to ignore trained models and use the hand rules |
 | `EMBED` | Set to `0` to turn off meaning likeness (the embedding model) |
-| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The language model that checks the stories on the page are each one event; without all three, the rules alone group them |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The language model that judges each event and checks the stories on the page are each one; without all three, what four outlets carry is PRIORITY |
 | `EMBED_MODEL_DIR` | Where the embedding model is (the image has it in `models/`) |
 
-Outlets, their weights and regions are in `rust/src/sources/outlets.rs`; every other service is in `rust/src/sources/endpoints.rs`.
+Outlets are in `rust/src/sources/outlets.rs`; every other service is in `rust/src/sources/endpoints.rs`.
 
 ## Home stack
 

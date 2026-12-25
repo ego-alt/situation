@@ -37,7 +37,6 @@ pub fn read_snapshot(data: &Value) -> Result<Snapshot> {
             title: i["title"].as_str().unwrap_or("").into(),
             summary: i["summary"].as_str().map(str::to_string),
             url,
-            position: i["position"].as_i64(),
             published: i["published"].as_str().and_then(iso_time).unwrap_or(taken),
         });
     }

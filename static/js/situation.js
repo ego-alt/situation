@@ -475,8 +475,11 @@
         }
     }
 
+    const onMap = () => data.stories.filter((s) => ['flash', 'priority'].includes(s.tier));
+    const highest = (stories) => (stories.some((s) => s.tier === 'flash') ? 'flash' : 'priority');
+
     /** Today's stories grouped by country, biggest first: one mark each. */
-    function countries(stories = data.stories) {
+    function countries(stories = onMap()) {
         const byIso = new Map();
         for (const s of stories) {
             if (s.x == null || !s.iso) continue;
@@ -485,7 +488,7 @@
         }
         return [...byIso.entries()].map(([iso, stories]) => ({
             iso, stories, x: stories[0].x, y: stories[0].y, top: stories[0], place: stories[0].place || iso,
-            kind: stories.some((s) => s.tier === 'major') ? 'flash' : 'priority',
+            kind: highest(stories),
             label: `${countryName(iso)}${stories.length > 1 ? ` +${stories.length - 1}` : ''}`,
         }));
     }
@@ -495,7 +498,7 @@
     function places() {
         const byPlace = new Map();
         const unplaced = [];
-        for (const s of data.stories) {
+        for (const s of onMap()) {
             if (!s.spots?.length) { unplaced.push(s); continue; }
             for (const p of s.spots) {
                 const key = `${p.name}|${p.iso}`;
@@ -505,7 +508,7 @@
         }
         const spots = [...byPlace.values()].map((p) => ({
             ...p, place: p.name, label: p.name, top: p.stories[0], where: p.kind,   // city or region
-            kind: p.stories.some((s) => s.tier === 'major') ? 'flash' : 'priority',
+            kind: highest(p.stories),
         }));
         const placed = new Set(spots.map((p) => p.iso));
         return [...spots, ...countries(unplaced).filter((c) => !placed.has(c.iso))];
@@ -833,7 +836,6 @@
             return `<div class="item undo" data-undo="${s.id}">Hidden from your list.
                 <button type="button" class="btn btn-ghost undo-button">Undo</button></div>`;
         }
-        const kind = s.tier === 'major' ? 'flash' : 'priority';
         const sources = s.sources.map((a) => {
             const link = webLink(a.url);
             const title = esc(a.title);
@@ -842,23 +844,22 @@
         }).join('');
         const fresh = before && !(s.id in before) ? 'New' : before && before[s.id] !== s.headline ? 'Updated' : '';
         // The top story leads the list: a bigger headline, and where it is on a small map of its own.
-        const top = data.stories.find((x) => x.tier === 'major') || data.stories[0];
-        const lead = !filter && s.id === top?.id;
+        const lead = !filter && s.id === onMap()[0]?.id;
         // Kept for when it's opened: the time there, and Wikipedia's notice.
         const signal = (data.signals || []).find((g) => g.story_id === s.id);
         const facts = [localTime(s.newest, s.zone), s.itn ? '<span>In Wikipedia\'s In the news</span>' : '',
             signal?.lead ? `<span>${esc(signal.source)} saw it ${signal.lead < 90 ? `${signal.lead} min` : `${Math.round(signal.lead / 60)}h`} before the first report</span>` : ''].filter(Boolean);
         return `
-            <article class="item ${kind}${lead ? ' lead' : ''}${openId === s.id ? ' open' : ''}" data-id="${s.id}" data-iso="${esc(s.iso || '')}" tabindex="0">
-                ${lead ? locatorHtml(s, kind) : ''}
+            <article class="item ${s.tier}${lead ? ' lead' : ''}${openId === s.id ? ' open' : ''}" data-id="${s.id}" data-iso="${esc(s.iso || '')}" tabindex="0">
+                ${lead ? locatorHtml(s, s.tier) : ''}
                 <div class="meta">
                     ${s.running ? '<span class="live" title="A running story: many events that are part of one thing">Live</span>' : ''}
                     ${fresh ? `<span class="fresh" title="Since your last visit">${fresh}</span>` : ''}
-                    ${s.iso ? `<span class="where" title="${esc(s.place)}">${esc(countryName(s.iso, s.place))}</span>` : ''}
+                    ${s.iso && s.tier !== 'local' ? `<span class="where" title="${esc(s.place)}">${esc(countryName(s.iso, s.place))}</span>` : ''}
                     <span class="sep">${ago(s.newest)}</span>
-                    <span class="sep">${s.outlets} outlets</span>
+                    <span class="sep">${s.outlets} outlet${s.outlets === 1 ? '' : 's'}</span>
                 </div>
-                <h3 class="headline">${esc(s.headline)}</h3>
+                <h3 class="headline"${s.tier === 'local' ? ' lang="zh-HK"' : ''}>${esc(s.headline)}</h3>
                 ${facts.length ? `<p class="facts">${facts.join('<span aria-hidden="true"> · </span>')}</p>` : ''}
                 ${s.latest ? `<p class="latest-line"><span class="latest-tag">Latest · ${esc(ago(s.latest.at))} · ${esc(s.latest.outlet)}</span> ${esc(s.latest.title)}</p>` : ''}
                 ${s.running ? developmentsHtml(s) : ''}
@@ -874,9 +875,9 @@
         return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} smaller ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';
     }
 
-    function section(kind, label, stories) {
+    function section(kind, stories) {
         if (!stories.length) return '';
-        return `<div class="section-head ${kind}"><span>${label}</span><span class="n">${stories.length}</span></div>
+        return `<div class="section-head ${kind}"><span>${kind}</span><span class="n">${stories.length}</span></div>
             ${stories.map(itemHtml).join('')}`;
     }
 
@@ -892,7 +893,7 @@
             <div class="situations">${rows}</div>`;
     }
 
-    // ---------- signals: disaster alerts and strong earthquakes (signals.py) ----------
+    // ---------- signals: disaster alerts and strong earthquakes (rust/src/ingest/signals.rs) ----------
 
     // ---------- the live layers (rust/src/ingest/live/) ----------
     //
@@ -1188,7 +1189,7 @@
             languages.length && ['Language', esc(languages.join(', '))],
             ['In the news', card.last
                 ? `${card.stories_30d} in 30 days · last ${ago(card.last.at)} ago`
-                : 'Nothing at headline level in 30 days'],
+                : 'Nothing in 30 days'],
         ].filter(Boolean);
         return `<div class="country-card"><div class="country-head">${card.flag ? `<img class="flag" src="${url(`/static/flags/${card.iso}.svg`)}" alt="">` : ''}
                 <div><div class="country-name">${esc(card.name)}</div>${card.region ? `<div class="country-region">${esc(card.region)}</div>` : ''}</div></div>
@@ -1211,23 +1212,17 @@
     function drawFeed() {
         const inPlace = (s) => !filter || (filter.ids ? filter.ids.has(s.id) : filter.isos.has(s.iso));
         const stories = data.stories.filter(inPlace);
-        const flash = stories.filter((s) => s.tier === 'major');
-        const priority = stories.filter((s) => s.tier !== 'major');
         let html = '';
         if (filter) {
             html += `<div class="filter"><span>Showing <b>${esc(filter.label)}</b></span>
                 <button type="button" class="btn filter-clear">Show all</button></div>`;
             if (filter.country) html += cardHtml(filter.country);
         }
-        html += section('flash', 'Flash', flash) + section('priority', 'Priority', priority);
+        for (const kind of ['flash', 'priority', 'local', 'routine']) html += section(kind, stories.filter((s) => s.tier === kind));
         if (!stories.length) {
             html += filter
-                ? '<div class="empty">Nothing at headline level here today.</div>'
-                : '<div class="empty">Quiet. Nothing at headline level in the last 24 hours.</div>';
-        }
-        const top = sent.stories.length;     // what you dismissed still counts as shown
-        if (!filter && data.cleared > top) {
-            html += `<div class="capped">${data.cleared - top} more cleared the bar today; showing the top ${top}.</div>`;
+                ? '<div class="empty">Nothing here today.</div>'
+                : '<div class="empty">Quiet. Nothing in the last 24 hours.</div>';
         }
         html += signalsHtml((data.signals || []).filter((g) => !filter || (!filter.ids && filter.isos.has(g.iso))));
         if (!filter) html += situationsHtml(data.ongoing.filter((o) => o.topic));

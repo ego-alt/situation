@@ -1,5 +1,5 @@
 //! Regrouping: the window's articles into events and running stories, matched to the open
-//! ones they continue so a story keeps its id, scored and tiered; the rest closed.
+//! ones they continue so a story keeps its id, and tiered; the rest closed.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -11,18 +11,19 @@ use rusqlite::{Connection, params};
 
 use crate::engine::situations;
 use crate::engine::cluster;
-use crate::engine::review;
+use crate::engine::{judge, local, review};
 use crate::engine::model::{Item, Time};
 use crate::engine::news::{is_news, news_only};
-use crate::engine::score::{BACKGROUND, HEADLINE, MAJOR, assess, match_itn, need, rank_features, weights};
 use crate::engine::situations::Topic;
-use crate::geo::locate;
+use crate::engine::tier::{Tier, clean_title, headline, match_itn, world};
+use crate::geo::{country_place, locate};
+use crate::sources::outlets::is_local;
 use crate::support::{common, db, llm};
 use crate::support::db::t;
 
-use super::shown_span;
 use super::articles::{Article, article_spots, in_window};
-use super::itn::{Itn, itn_first_seen, itn_fresh, latest_itn};
+use super::itn::latest_itn;
+use super::shown_span;
 use super::stories::{Story, delete_story, insert_story, load_stories, update_story, write_articles};
 
 /// Open stories by id, and which of them hold each article.
@@ -40,8 +41,8 @@ fn open(conn: &Connection, running: bool) -> Result<Open> {
     Ok((stories.into_iter().map(|s| (s.id.unwrap(), s)).collect(), holding))
 }
 
-/// Which story a group continues (it has at least half of its articles), if any.
-fn carry_over(group: &[Item], holding: &HashMap<i64, Vec<i64>>, claimed: &mut HashSet<i64>) -> Option<i64> {
+/// The story a group continues (it has at least half of its articles), if any.
+fn carry_over(group: &[Item], old: &IndexMap<i64, Story>, holding: &HashMap<i64, Vec<i64>>, claimed: &mut HashSet<i64>) -> Option<Story> {
     let mut shared: IndexMap<i64, usize> = IndexMap::new();
     for a in group {
         for sid in holding.get(&a.id).map(Vec::as_slice).unwrap_or(&[]) {
@@ -54,10 +55,20 @@ fn carry_over(group: &[Item], holding: &HashMap<i64, Vec<i64>>, claimed: &mut Ha
     match best {
         Some((sid, n)) if n * 2 >= group.len() => {
             claimed.insert(sid);
-            Some(sid)
+            old.get(&sid).cloned()
         }
         _ => None,
     }
+}
+
+/// A story and its articles, new or carried over.
+fn write_story(conn: &Connection, s: &mut Story) -> Result<()> {
+    if s.id.is_none() { insert_story(conn, s)? } else { update_story(conn, s)? }
+    write_articles(conn, s)
+}
+
+fn ids(group: &[Item]) -> Vec<i64> {
+    group.iter().map(|i| i.id).collect()
 }
 
 /// The stories no longer in the window: closed if they were ever shown (they were on the
@@ -77,10 +88,9 @@ fn retire(conn: &Connection, gone: impl Iterator<Item = Story>) -> Result<()> {
 /// Regroup the window's articles into stories, carrying each over from the last round where
 /// it continues one; returns every story it made, the events first, then the running stories.
 ///
-/// Written in one fixed order, so new stories' ids are the same from run to run: the new
-/// events inserted, the rest updated, the stories that left the window closed or deleted,
-/// then each running story in turn.
-pub fn regroup(conn: &Connection, now: Time, itn: Option<&Itn>) -> Result<Vec<Story>> {
+/// Written in one fixed order, so new stories' ids are the same from run to run: the events,
+/// the stories that left the window closed or deleted, then each running story in turn.
+pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let tx = conn.unchecked_transaction()?;
     let mut articles = in_window(&tx, now)?;
     for a in &mut articles {
@@ -90,7 +100,7 @@ pub fn regroup(conn: &Connection, now: Time, itn: Option<&Itn>) -> Result<Vec<St
             a.spots = Some(s);
         }
     }
-    let every: Vec<Item> = articles.iter().map(Article::as_item).collect();
+    let (own, every): (Vec<Item>, Vec<Item>) = articles.iter().map(Article::as_item).partition(|a| is_local(&a.source));
     let mut items = news_only(&every);
     let day_start = now - situations::day();
     let day: Vec<Item> = every.iter().filter(|a| a.published >= day_start).cloned().collect();
@@ -109,54 +119,33 @@ pub fn regroup(conn: &Connection, now: Time, itn: Option<&Itn>) -> Result<Vec<St
             .collect();
         items.extend(extra);
     }
-    let latest;
-    let itn = match itn {
-        Some(i) => i,
-        None => {
-            latest = latest_itn(&tx)?;
-            &latest
-        }
-    };
-    let groups = review::apply(cluster::groups(&items), &review::load(&tx, llm::model().as_ref())?);
-    let matched = match_itn(&groups, &itn.items, 0.2);
-    let first_seen = itn_first_seen(&tx)?;
-    let today = now - shown_span();
-    let active = items.iter().filter(|i| i.published >= today).map(|i| i.outlet()).collect::<HashSet<_>>().len();
+    let model = llm::model();
+    let groups = review::apply(cluster::groups(&items), &review::load(&tx, model.as_ref())?);
+    let matched = match_itn(&groups, &latest_itn(&tx)?.items, 0.2);
     let (mut old, holding) = open(&tx, false)?;
     let mut claimed = HashSet::new();
     let mut events: Vec<Story> = vec![];
+    let verdicts = judge::load(&tx, model.as_ref())?;
     for (k, group) in groups.iter().enumerate() {
-        let mut story = match carry_over(group, &holding, &mut claimed) {
-            Some(sid) => old[&sid].clone(),
-            None => Story::new(false, now),
-        };
-        let place = locate(group);
-        let item = matched.get(&k);
-        let fresh = item.is_some_and(|i| now - first_seen.get(i).copied().unwrap_or(now) <= itn_fresh());
-        let a = assess(group, place.as_ref(), item.map(String::as_str), now, fresh, Some(active));
-        story.rank(a.headline, a.tier, a.score);
-        story.outlets = a.outlets as i64;
-        story.leads = a.leads as i64;
-        story.itn = a.itn;
-        story.newest = Some(a.newest);
-        story.set_place(place.as_ref());
-        story.articles = group.iter().map(|i| i.id).collect();
+        let mut story = carry_over(group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
+        let tier = world(group, judge::verdict(&ids(group), &verdicts), now);
+        story.fill(group, headline(group, now), tier, locate(group));
+        story.itn = matched.get(&k).cloned();
         story.run_id = None;
         events.push(story);
     }
-    let carried: Vec<bool> = events.iter().map(|s| s.id.is_some()).collect();
-    for s in events.iter_mut().filter(|s| s.id.is_none()) {
-        insert_story(&tx, s)?;
+    let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span()).collect();
+    for group in local::groups(&today) {
+        let mut story = carry_over(&group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
+        story.fill(&group, clean_title(&group[0].title), Tier::Local, country_place("HK"));
+        events.push(story);
     }
-    for (s, &was) in events.iter().zip(&carried) {
-        if was {
-            update_story(&tx, s)?;
-        }
-        write_articles(&tx, s)?;
+    for s in &mut events {
+        write_story(&tx, s)?;
     }
     old.retain(|id, _| !claimed.contains(id));
     retire(&tx, old.into_values())?;
-    let runs = regroup_running(&tx, &groups, &mut events, &topics, now, active)?;
+    let runs = regroup_running(&tx, &groups, &mut events, &topics, now)?;
     for s in events.iter().filter(|s| s.run_id.is_some()) {
         update_story(&tx, s)?;
     }
@@ -171,30 +160,16 @@ fn regroup_running(
     events: &mut [Story],
     topics: &[Topic],
     now: Time,
-    active: usize,
 ) -> Result<Vec<Story>> {
     let (mut old, holding) = open(conn, true)?;
     let mut claimed = HashSet::new();
     let mut out = vec![];
     for f in situations::find(groups, topics) {
         let union: Vec<Item> = f.events.iter().flat_map(|&k| groups[k].iter().cloned()).collect();
-        let mut story = match carry_over(&union, &holding, &mut claimed) {
-            Some(sid) => old[&sid].clone(),
-            None => Story::new(true, now),
-        };
-        let place = locate(&union);
-        let a = assess(&union, place.as_ref(), None, now, true, Some(active));
-        let event_groups: Vec<&Vec<Item>> = f.events.iter().map(|&k| &groups[k]).collect();
-        let (tier, score) = running_tier(&a, &event_groups, now, active);
-        story.rank(f.name.clone(), tier, score);
-        story.outlets = a.outlets as i64;
-        story.leads = a.leads as i64;
-        story.itn = None;
-        story.newest = Some(a.newest);
-        story.set_place(place.as_ref());
-        story.articles = union.iter().map(|i| i.id).collect();
-        if story.id.is_none() { insert_story(conn, &mut story)? } else { update_story(conn, &story)? }
-        write_articles(conn, &story)?;
+        let mut story = carry_over(&union, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(true, now));
+        let gravest = f.events.iter().map(|&k| events[k].tier).min().unwrap_or(Tier::None);
+        story.fill(&union, f.name.clone(), gravest, locate(&union));
+        write_story(conn, &mut story)?;
         for &k in &f.events {
             events[k].run_id = story.id;
         }
@@ -203,34 +178,6 @@ fn regroup_running(
     old.retain(|id, _| !claimed.contains(id));
     retire(conn, old.into_values())?;
     Ok(out)
-}
-
-const RUNNING_FLASH_OUTLETS: i64 = 8;
-
-const RUNNING_FLASH_DEVELOPMENTS: usize = 3;
-
-fn recent() -> Duration {
-    Duration::hours(12)
-}
-
-/// A running story's tier and score: as fresh as its newest developments.
-fn running_tier(a: &crate::engine::score::Assessment, events: &[&Vec<Item>], now: Time, active: usize) -> (&'static str, f64) {
-    let moving = events
-        .iter()
-        .filter(|g| situations::outlets(g.iter()) >= 2 && now - g.iter().map(|x| x.published).max().unwrap() <= recent())
-        .count();
-    let mut parts = a.parts.clone();
-    if moving > 0 {
-        parts.freshness = 1.0;
-    }
-    let score = common::round((weights().iter().zip(rank_features(&parts)).map(|(w, x)| w * x)).sum::<f64>(), 2);
-    let mut tier = a.tier;
-    if tier != BACKGROUND && moving >= RUNNING_FLASH_DEVELOPMENTS && a.outlets as i64 >= need(RUNNING_FLASH_OUTLETS, Some(active)) {
-        tier = MAJOR;
-    } else if tier == BACKGROUND && moving >= RUNNING_FLASH_DEVELOPMENTS {
-        tier = HEADLINE;
-    }
-    (tier, score)
 }
 
 type Usual = Arc<(HashMap<String, f64>, usize)>;

@@ -1,6 +1,6 @@
 # How the home stack runs this app (see the dashboard's docs/APPS.md).
 title = "Situation"
-description = "Major world news on a map"
+description = "World and Hong Kong news on a map"
 icon = "icon.svg"
 accent = "#ffb020"
 port = 8000

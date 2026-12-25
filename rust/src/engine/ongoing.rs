@@ -12,7 +12,7 @@ use rusqlite::{Connection, params};
 use crate::engine::situations;
 use crate::engine::model::{Spot, Time};
 use crate::engine::pipeline::{Article, Story, shown_span};
-use crate::engine::score::is_soft;
+use crate::engine::tier::is_soft;
 use crate::engine::situations::NEAR;
 use crate::geo::places;
 use crate::ml::embed;
@@ -146,7 +146,7 @@ pub fn follow(conn: &Connection, topics: &[String], now: Time) -> Result<Vec<Fol
             })
             .collect();
         let mut shared: Vec<&Story> = here.iter().copied().filter(|s| s.outlets >= 2).collect();
-        shared.sort_by(|a, b| b.outlets.cmp(&a.outlets).then(b.score.partial_cmp(&a.score).unwrap()));
+        shared.sort_by(|a, b| b.outlets.cmp(&a.outlets).then(a.tier.cmp(&b.tier)));
         out.push(Followed {
             topic: topic.clone(),
             isos: isos.iter().cloned().collect(),

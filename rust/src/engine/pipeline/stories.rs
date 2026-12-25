@@ -5,8 +5,9 @@ use std::collections::HashMap;
 use anyhow::Result;
 use rusqlite::{Connection, params};
 
-use crate::engine::model::{Place, Time};
-use crate::engine::score::{BACKGROUND, HEADLINE, MAJOR};
+use crate::engine::model::{Item, Place, Time};
+use crate::engine::situations;
+use crate::engine::tier::Tier;
 use crate::support::db;
 use crate::support::db::t;
 
@@ -15,10 +16,8 @@ use crate::support::db::t;
 pub struct Story {
     pub id: Option<i64>,
     pub headline: String,
-    pub tier: &'static str,
-    pub score: f64,
+    pub tier: Tier,
     pub outlets: i64,
-    pub leads: i64,
     pub itn: Option<String>,
     pub iso: Option<String>,
     pub place: Option<String>,
@@ -31,44 +30,35 @@ pub struct Story {
     pub closed: bool,
     pub shown: bool,
     pub running: bool,
+    /// Hong Kong's own news
     pub run_id: Option<i64>,
     /// its articles' ids, most typical first
     pub articles: Vec<i64>,
 }
 
-pub const STORY_COLUMNS: &str = "stories.id, stories.headline, stories.tier, stories.score, stories.outlets, stories.leads, \
+pub const STORY_COLUMNS: &str = "stories.id, stories.headline, stories.tier, stories.outlets, \
     stories.itn, stories.iso, stories.place, stories.lat, stories.lon, stories.x, stories.y, stories.first_seen, \
     stories.newest, stories.closed, stories.shown, stories.running, stories.run_id";
-
-pub fn tier_of(s: &str) -> &'static str {
-    match s {
-        "major" => MAJOR,
-        "headline" => HEADLINE,
-        _ => BACKGROUND,
-    }
-}
 
 pub fn story_row(r: &rusqlite::Row) -> rusqlite::Result<Story> {
     Ok(Story {
         id: Some(r.get(0)?),
         headline: r.get(1)?,
-        tier: tier_of(&r.get::<_, String>(2)?),
-        score: r.get(3)?,
-        outlets: r.get(4)?,
-        leads: r.get(5)?,
-        itn: r.get(6)?,
-        iso: r.get(7)?,
-        place: r.get(8)?,
-        lat: r.get(9)?,
-        lon: r.get(10)?,
-        x: r.get(11)?,
-        y: r.get(12)?,
-        first_seen: db::opt_time(r.get(13)?),
-        newest: db::opt_time(r.get(14)?),
-        closed: r.get(15)?,
-        shown: r.get(16)?,
-        running: r.get(17)?,
-        run_id: r.get(18)?,
+        tier: r.get(2)?,
+        outlets: r.get(3)?,
+        itn: r.get(4)?,
+        iso: r.get(5)?,
+        place: r.get(6)?,
+        lat: r.get(7)?,
+        lon: r.get(8)?,
+        x: r.get(9)?,
+        y: r.get(10)?,
+        first_seen: db::opt_time(r.get(11)?),
+        newest: db::opt_time(r.get(12)?),
+        closed: r.get(13)?,
+        shown: r.get(14)?,
+        running: r.get(15)?,
+        run_id: r.get(16)?,
         articles: vec![],
     })
 }
@@ -76,22 +66,25 @@ pub fn story_row(r: &rusqlite::Row) -> rusqlite::Result<Story> {
 impl Story {
     pub(super) fn new(running: bool, now: Time) -> Story {
         Story {
-            id: None, headline: String::new(), tier: BACKGROUND, score: 0.0, outlets: 0, leads: 0, itn: None, iso: None,
+            id: None, headline: String::new(), tier: Tier::None, outlets: 0, itn: None, iso: None,
             place: None, lat: None, lon: None, x: None, y: None, first_seen: Some(now), newest: None, closed: false,
             shown: false, running, run_id: None, articles: vec![],
         }
     }
-    /// Its headline, tier and score from a regrouping (the only place a tier is set).
-    pub(super) fn rank(&mut self, headline: String, tier: &'static str, score: f64) {
+    /// What a regrouping says of it (the only place a tier is set).
+    pub(super) fn fill(&mut self, group: &[Item], headline: String, tier: Tier, place: Option<Place>) {
+        self.outlets = situations::outlets(group) as i64;
+        self.newest = group.iter().map(|a| a.published).max();
+        self.articles = group.iter().map(|a| a.id).collect();
+        self.set_place(place);
         self.headline = headline;
         self.tier = tier;
-        self.score = score;
-        self.shown = self.shown || tier != BACKGROUND;
+        self.shown = self.shown || tier != Tier::None;
     }
-    pub(super) fn set_place(&mut self, place: Option<&Place>) {
+    fn set_place(&mut self, place: Option<Place>) {
         if let Some(p) = place {
-            self.iso = Some(p.iso.clone());
-            self.place = Some(p.name.clone());
+            self.iso = Some(p.iso);
+            self.place = Some(p.name);
             self.lat = Some(p.lat);
             self.lon = Some(p.lon);
             self.x = Some(p.x);
@@ -133,10 +126,10 @@ pub fn load_stories(conn: &Connection, sql_where: &str, p: impl rusqlite::Params
 
 pub(super) fn insert_story(conn: &Connection, s: &mut Story) -> Result<()> {
     conn.prepare_cached(
-        "INSERT INTO stories (headline, tier, score, outlets, leads, itn, iso, place, lat, lon, x, y, first_seen, newest, \
-         closed, running, run_id, shown) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO stories (headline, tier, outlets, itn, iso, place, lat, lon, x, y, first_seen, newest, \
+         closed, running, run_id, shown) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )?
-    .execute(params![s.headline, s.tier, s.score, s.outlets, s.leads, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
+    .execute(params![s.headline, s.tier, s.outlets, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
                 s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown])?;
     s.id = Some(conn.last_insert_rowid());
     Ok(())
@@ -144,10 +137,10 @@ pub(super) fn insert_story(conn: &Connection, s: &mut Story) -> Result<()> {
 
 pub(super) fn update_story(conn: &Connection, s: &Story) -> Result<()> {
     conn.prepare_cached(
-        "UPDATE stories SET headline = ?, tier = ?, score = ?, outlets = ?, leads = ?, itn = ?, iso = ?, place = ?, lat = ?, \
+        "UPDATE stories SET headline = ?, tier = ?, outlets = ?, itn = ?, iso = ?, place = ?, lat = ?, \
          lon = ?, x = ?, y = ?, first_seen = ?, newest = ?, closed = ?, running = ?, run_id = ?, shown = ? WHERE id = ?",
     )?
-    .execute(params![s.headline, s.tier, s.score, s.outlets, s.leads, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
+    .execute(params![s.headline, s.tier, s.outlets, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
                 s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown, s.id])?;
     Ok(())
 }

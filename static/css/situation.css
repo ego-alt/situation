@@ -29,7 +29,6 @@ body {
 @media (hover: hover) { .tab:hover { color: var(--color-text-secondary); } }
 .tab[aria-current="page"] { color: var(--color-text-primary); }   /* brighter, no underline */
 .tab:focus-visible { outline: 1px solid var(--color-accent); outline-offset: -1px; }
-.brand-sub { color: var(--color-text-muted); font-weight: 400; letter-spacing: var(--tracking-caps); text-transform: uppercase; font-size: var(--text-xs); }
 /* The one status: how fresh the news is, a button to fetch now. Green while all is well, amber when not. */
 .status { display: flex; align-items: center; gap: var(--space-2); padding: 2px 6px; margin: -2px -6px; white-space: nowrap;
     font: var(--text-xs) var(--font-sans); letter-spacing: var(--tracking-text); color: var(--color-text-muted); }
@@ -218,11 +217,16 @@ body {
 .meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; font: var(--text-xs)/var(--leading-label) var(--font-sans); color: var(--color-text-muted); }
 .meta > * { white-space: nowrap; }
 .meta .where { color: var(--color-text-secondary); font-weight: 500; }
-.meta .sep::before { content: "·"; margin-right: var(--space-2); }
+.meta > * + .sep::before { content: "·"; margin-right: var(--space-2); }
 .live { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-flash); font-size: var(--text-xs); }
 .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .headline { margin: var(--space-2) 0 0; font-size: var(--text-base); line-height: var(--leading-title); font-weight: 500; color: var(--color-text-primary); }
 .flash .headline { font-weight: 600; }
+/* Routine: a line each, its facts when it's opened. */
+.item.routine { padding-top: var(--space-2); padding-bottom: var(--space-2); }
+.routine .headline { margin: 0; font-size: var(--text-sm); font-weight: 400; color: var(--color-text-secondary); }
+.routine:not(.open) .meta, .routine .latest-line { display: none; }
+.routine.open .meta { margin-bottom: var(--space-1); }
 /* The top story leads: a bigger headline, and a small map of where it is beside it. */
 .item.lead { display: flow-root; padding-top: var(--space-4); padding-bottom: var(--space-4); }
 .item.lead .headline { font-size: var(--text-lg); font-weight: 600; letter-spacing: var(--tracking-tight); }
@@ -296,14 +300,13 @@ body {
 .filter ~ .section-head { top: 41px; }
 .credit { padding: var(--space-4); color: var(--color-text-muted); font: var(--text-xs) var(--font-mono); }
 .credit a { color: inherit; }
-.capped { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-soft); color: var(--color-text-muted); font: var(--text-xs) var(--font-mono); }
 
 
 /* ---- phone: the map on top, the list under it ---- */
 @media (max-width: 860px) {
     .bar { height: auto; min-height: var(--tap); gap: var(--space-3); padding: 0 var(--space-3); padding-top: env(safe-area-inset-top, 0px); }
     .brand { letter-spacing: var(--tracking-caps); }
-    .brand-sub, .brand-name { display: none; }
+    .brand-name { display: none; }
     .clock { display: none; }   /* a phone shows the time already */
     .tabs { margin-left: 0; gap: var(--space-3); }
     .tab { min-height: var(--tap); }   /* the bar's full height, to be easy to tap */

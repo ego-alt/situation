@@ -14,7 +14,7 @@ use crate::engine::{ongoing, pipeline};
 use crate::engine::model::Time;
 use crate::engine::ongoing::articles_by_id;
 use crate::engine::pipeline::{Article, Story};
-use crate::engine::score::{clean_title, is_headline};
+use crate::engine::tier::{Tier, clean_title, is_headline};
 use crate::engine::text::tokens;
 use crate::geo::projection::project;
 use crate::ingest::signals;
@@ -22,6 +22,8 @@ use crate::sources::outlets::by_key;
 use crate::support::db;
 use crate::support::db::t;
 
+/// The stories a country's card counts, those from before the tiers had these names too.
+const SERIOUS: &str = "stories.tier NOT IN ('background', 'none', 'routine', 'local')";
 const DEVELOPMENTS: usize = 5;
 const SPOTS: usize = 8;
 fn latest_span() -> Duration {
@@ -55,7 +57,7 @@ fn spot(s: &crate::engine::model::Spot, extra: &[(&str, Value)]) -> Value {
 
 /// The page as it stands at `now`.
 pub fn build(conn: &Connection, now: Time) -> Result<Value> {
-    let (shown, cleared) = pipeline::on_screen(conn, now)?;
+    let shown = pipeline::on_screen(conn, now)?;
     let itn = pipeline::latest_itn(conn)?;
     let ids: Vec<i64> = shown.iter().flat_map(|s| s.articles.iter().copied()).collect();
     let articles = articles_by_id(conn, &ids)?;
@@ -76,17 +78,16 @@ pub fn build(conn: &Connection, now: Time) -> Result<Value> {
         })
         .collect();
     let watched: i64 = conn.query_row("SELECT count(*) FROM stories WHERE stories.closed = 0", [], |r| r.get(0))?;
+    let count = |tier: Tier| shown.iter().filter(|s| s.tier == tier).count();
     Ok(json!({
         "fetched": iso(pipeline::last_fetch_ok(conn)?),
         "stories": stories,
-        "cleared": cleared,
         "ongoing": ongoing,
         "itn": itn.items,
         "signals": signals_json(conn, now, &shown, &articles)?,
         "sources": pipeline::source_health(conn, now)?,
         "counts": {
-            "major": shown.iter().filter(|s| s.tier == "major").count(),
-            "headline": shown.iter().filter(|s| s.tier == "headline").count(),
+            "flash": count(Tier::Flash), "priority": count(Tier::Priority), "local": count(Tier::Local), "routine": count(Tier::Routine),
             "watched": watched,
         },
     }))
@@ -116,13 +117,13 @@ pub fn country(conn: &Connection, iso_code: &str, now: Time) -> Result<Option<Va
     let Some(mut card) = geo::country(iso_code) else { return Ok(None) };
     let code = card["iso"].as_str().unwrap_or(iso_code).to_string();
     let n: i64 = conn.query_row(
-        "SELECT count(*) FROM stories WHERE stories.iso = ? AND stories.tier != 'background' AND stories.newest >= ?",
+        &format!("SELECT count(*) FROM stories WHERE stories.iso = ? AND {SERIOUS} AND stories.newest >= ?"),
         params![code, t(now - Duration::days(30))],
         |r| r.get(0),
     )?;
     let last: Option<(String, Option<String>, i64)> = conn
         .query_row(
-            "SELECT headline, newest, id FROM stories WHERE stories.iso = ? AND stories.tier != 'background' ORDER BY stories.newest DESC LIMIT 1",
+            &format!("SELECT headline, newest, id FROM stories WHERE stories.iso = ? AND {SERIOUS} ORDER BY stories.newest DESC LIMIT 1"),
             [&code],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
@@ -150,7 +151,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
             (Some(u), Some(p)) if (u - p).num_microseconds().unwrap() as f64 / 1e6 > 600.0 => Some(u),
             _ => None,
         };
-        let outlet = src.map_or(a.outlet.clone(), |src| src.name.split(" Hong Kong").next().unwrap().to_string());
+        let outlet = src.map_or(a.outlet.clone(), |src| src.name.to_string());
         sources.push(json!({"outlet": outlet, "title": clean_title(&a.title), "url": a.url,
                             "published": iso(a.published.or(a.fetched)), "updated": iso(revised)}));
     }
@@ -171,7 +172,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
     };
     let latest = latest_of(s, &sources, now);
     let mut out = json!({
-        "id": s.id, "headline": s.headline, "tier": s.tier, "score": s.score, "outlets": s.outlets, "leads": s.leads,
+        "id": s.id, "headline": s.headline, "tier": s.tier.name(), "outlets": s.outlets,
         "itn": s.itn, "iso": s.iso, "place": s.place, "x": x, "y": y,
         "newest": iso(s.newest), "first_seen": iso(s.first_seen), "sources": sources,
         "spots": spots, "zone": zone, "latest": latest,

@@ -16,7 +16,6 @@ pub struct Item {
     pub title: String,
     pub summary: Option<String>,
     pub url: String,
-    pub position: Option<i64>,
     pub published: Time,
 }
 

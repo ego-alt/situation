@@ -1,5 +1,5 @@
 //! The loop the server runs: every FETCH_EVERY_MINUTES the news, then Dispatch if it's due, then the forecast if it's due,
-//! then the language model's look at what's on the page (engine/review.rs); and the Sync button,
+//! then the language model's reading of the day's events (engine/judge.rs, engine/review.rs); and the Sync button,
 //! which joins a fetch already running and spares the news sites one moments after the last.
 
 use std::sync::Mutex;
@@ -12,8 +12,9 @@ use crate::dispatch;
 use crate::dispatch::forecast;
 use crate::engine::model::{Item, Time};
 use crate::engine::ongoing::articles_by_id;
-use crate::engine::pipeline::{self, Article};
-use crate::engine::review;
+use crate::engine::pipeline::{self, Article, Story};
+use crate::engine::tier::Tier;
+use crate::engine::{judge, review};
 use crate::ingest::{fetch, signals};
 use crate::server::page;
 use crate::support::db;
@@ -54,7 +55,7 @@ fn round_line(report: &db::Report, r: &pipeline::RunResult, took: std::time::Dur
     let silent: Vec<&str> = report.iter().filter(|(_, _, err)| err.is_some()).map(|(key, _, _)| key.as_str()).collect();
     let feeds = format!("{}/{} feeds", report.len() - silent.len(), report.len());
     let feeds = if silent.is_empty() { feeds } else { format!("{feeds} ({} silent)", silent.join(", ")) };
-    format!("news: {feeds}, {} items ({} new), {} stories, {} clear the bar, {:.1}s", r.fetched, r.new, r.stories, r.cleared, took.as_secs_f64())
+    format!("news: {feeds}, {} items ({} new), {} stories, {} shown, {:.1}s", r.fetched, r.new, r.stories, r.shown, took.as_secs_f64())
 }
 
 /// The rest of a round after the news: Dispatch, then the forecast, each on its own.
@@ -75,29 +76,69 @@ pub fn after_news(conn: &Connection, now: Time, rng: &mut Random) {
     }
 }
 
-/// How many times over a round's stories are asked about: the parts of a cut one, and those
-/// that come onto the page in its place.
-const REVIEWS: usize = 4;
+/// How many times over a round's events are read: the parts of a cut one are judged in turn.
+const READINGS: usize = 4;
 
-/// Have the model look at the stories on the page it hasn't yet, and make the page up again
-/// when it cuts any.
-pub fn review(conn: &Connection, model: &Model) -> Result<()> {
-    for _ in 0..REVIEWS {
-        if !review_once(conn, model)? {
+/// Have the model judge the events it hasn't yet, then check that each story it puts on the
+/// page is one event. Nothing is held while it's asked, so Sync goes on.
+pub fn read(conn: &Connection, model: &Model) -> Result<()> {
+    for _ in 0..READINGS {
+        judge_new(conn, model)?;
+        if !review_shown(conn, model)? {
             break;
         }
     }
     Ok(())
 }
 
-/// Whether any story was cut. Nothing is held while the model is asked, so Sync goes on.
-fn review_once(conn: &Connection, model: &Model) -> Result<bool> {
+/// Tier the stories by what the model has said since, and make the page up again.
+fn apply(conn: &Connection) -> Result<()> {
+    let _held = FETCHING.lock().unwrap_or_else(|p| p.into_inner());
+    let now = db::now_utc();
+    pipeline::regroup(conn, now)?;
+    page::publish(conn, now)?;
+    Ok(())
+}
+
+fn items(conn: &Connection, story: &Story) -> Result<Vec<Item>> {
+    let articles = articles_by_id(conn, &story.articles)?;
+    Ok(story.articles.iter().filter_map(|id| articles.get(id)).map(Article::as_item).collect())
+}
+
+fn judge_new(conn: &Connection, model: &Model) -> Result<()> {
+    let events = pipeline::to_judge(conn, db::now_utc())?;
+    let verdicts = judge::load(conn, Some(model))?;
+    let (mut judged, mut moved, mut outcome) = (0, false, Ok(()));
+    for s in events.iter().filter(|s| !judge::settled(&s.articles, &verdicts)) {
+        match judge::ask(model, &items(conn, s)?) {
+            Ok(Some(verdict)) => {
+                judge::save(conn, model, &verdict, db::now_utc())?;
+                judged += 1;
+                moved |= verdict.tier != s.tier;
+            }
+            Ok(None) => {}
+            Err(e) => {
+                outcome = Err(e);
+                break;
+            }
+        }
+    }
+    if judged > 0 {
+        eprintln!("judge: {judged} events judged");
+    }
+    if moved {
+        apply(conn)?;
+    }
+    outcome.context("the model didn't answer")
+}
+
+/// Whether any story was cut.
+fn review_shown(conn: &Connection, model: &Model) -> Result<bool> {
     let answers = review::load(conn, Some(model))?;
-    let (stories, _) = pipeline::on_screen(conn, db::now_utc())?;
+    let stories = pipeline::on_screen(conn, db::now_utc())?;
     let (mut asked, mut cut, mut outcome) = (0, 0, Ok(()));
-    for s in stories.iter().filter(|s| !s.running && s.articles.len() > 1 && !review::settled(&s.articles, &answers)) {
-        let articles: Vec<Item> = articles_by_id(conn, &s.articles)?.values().map(Article::as_item).collect();
-        match review::ask(model, &articles) {
+    for s in stories.iter().filter(|s| !s.running && s.tier != Tier::Local && s.articles.len() > 1 && !review::settled(&s.articles, &answers)) {
+        match review::ask(model, &items(conn, s)?) {
             Ok(answer) => {
                 review::save(conn, model, &answer, db::now_utc())?;
                 asked += 1;
@@ -113,10 +154,7 @@ fn review_once(conn: &Connection, model: &Model) -> Result<bool> {
         eprintln!("review: {asked} stories asked about, {cut} cut");
     }
     if cut > 0 {
-        let _held = FETCHING.lock().unwrap_or_else(|p| p.into_inner());
-        let now = db::now_utc();
-        pipeline::regroup(conn, now, None)?;
-        page::publish(conn, now)?;
+        apply(conn)?;
     }
     outcome.context("the model didn't answer")?;
     Ok(cut > 0)
@@ -167,9 +205,9 @@ pub fn start(db_path: std::path::PathBuf) {
                         after_news(&conn, db::now_utc(), &mut rng);
                         trim();
                         if let Some(model) = llm::model()
-                            && let Err(e) = review(&conn, &model)
+                            && let Err(e) = read(&conn, &model)
                         {
-                            eprintln!("review: {e:#}");
+                            eprintln!("judge: {e:#}");
                         }
                         trim();
                     }
@@ -188,8 +226,8 @@ mod tests {
     #[test]
     fn a_round_is_one_line_naming_the_silent_feeds() {
         let report = vec![("bbc".to_string(), 40, None), ("npr".to_string(), 0, Some("timeout".to_string()))];
-        let r = pipeline::RunResult { fetched: 40, new: 3, stories: 120, cleared: 10 };
+        let r = pipeline::RunResult { fetched: 40, new: 3, stories: 120, shown: 10 };
         let line = round_line(&report, &r, std::time::Duration::from_millis(4120));
-        assert_eq!(line, "news: 1/2 feeds (npr silent), 40 items (3 new), 120 stories, 10 clear the bar, 4.1s");
+        assert_eq!(line, "news: 1/2 feeds (npr silent), 40 items (3 new), 120 stories, 10 shown, 4.1s");
     }
 }

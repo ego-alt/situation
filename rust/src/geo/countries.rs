@@ -232,7 +232,12 @@ pub fn locate(articles: &[Item]) -> Option<Place> {
         }
         common::most_common(&total).map(|(k, _)| k.to_string())
     }?;
-    let c = &TABLE.countries[&iso];
+    country_place(&iso)
+}
+
+/// A country as a place: its own point.
+pub fn country_place(iso: &str) -> Option<Place> {
+    let c = TABLE.countries.get(iso)?;
     let (x, y) = project(c.lon, c.lat);
-    Some(Place { iso, name: c.name.clone(), lat: c.lat, lon: c.lon, x, y })
+    Some(Place { iso: iso.into(), name: c.name.clone(), lat: c.lat, lon: c.lon, x, y })
 }

@@ -1,7 +1,7 @@
 //! Situation: an open-source intelligence wall for the home stack, in Rust.
 //!
 //!   situation serve [--port N]       the web server and the fetch loop (FETCH_LOOP=0: no loop)
-//!   situation fetch                  one round of the news now (its line goes to stderr)
+//!   situation fetch                  one round of the news now, read by the language model if it's set
 //!   situation dispatch               make up today's issue now, if it isn't yet
 //!   situation forecast               ask today's question and look for results
 //!   situation healthcheck            exit 0 when the server's /healthz answers OK (the container's check)
@@ -29,7 +29,7 @@ use anyhow::Result;
 use dispatch::{forecast, sections};
 use ml::{embed, learn};
 use server::job;
-use support::{cli, db, http, paths, random};
+use support::{cli, db, http, llm, paths, random};
 use tools::{export, parity, train};
 
 fn main() -> Result<()> {
@@ -51,7 +51,10 @@ fn main() -> Result<()> {
             let now = db::now_utc();
             match cmd {
                 "fetch" => {
-                    job::fetch_once(&conn, now)?;     // it logs its own line
+                    job::fetch_once(&conn, now)?;
+                    if let Some(model) = llm::model() {
+                        job::read(&conn, &model)?;
+                    }
                 }
                 "dispatch" => println!("{}", dispatch::publish(&conn, now)?.map_or("nothing to publish".into(), |e| format!("published {e}"))),
                 _ => {
@@ -73,7 +76,7 @@ fn main() -> Result<()> {
         Some("check") => {
             paths::from_env(&args);
             println!("embedding model at {}: {}", paths::embed().display(), if embed::available() { "loaded" } else { "MISSING" });
-            for name in ["news", "place", "meaning"] {
+            for name in ["news", "place"] {
                 println!("model {name}: {}", if learn::load(name).is_some() { "saved" } else { "none (hand rules)" });
             }
             let until = sections::holidays_until();

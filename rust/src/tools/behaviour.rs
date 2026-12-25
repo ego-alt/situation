@@ -9,7 +9,7 @@ use chrono::{Duration, TimeZone, Utc};
 use crate::engine::cluster::{cluster, groups};
 use crate::engine::model::{Item, Time};
 use crate::engine::news::{formats, is_news};
-use crate::engine::score::{Assessment, BACKGROUND, HEADLINE, MAJOR, assess, clean_title, is_headline, match_itn, pick_headline};
+use crate::engine::tier::{Tier, clean_title, headline, is_headline, match_itn, pick_headline, world};
 use crate::geo::{locate, places, spots};
 use crate::ml::learn;
 use crate::server::page::develops;
@@ -43,11 +43,7 @@ fn hand<T>(f: impl FnOnce() -> T) -> T {
     learn::using(HashMap::new(), f)
 }
 
-fn judge(g: &[Item], itn: Option<&str>, fresh: bool) -> Assessment {
-    assess(g, locate(g).as_ref(), itn, now(), fresh, None)
-}
-
-fn article(source: &str, position: Option<i64>, title: &str, hours: i64) -> Item {
+fn article(source: &str, title: &str, hours: i64) -> Item {
     Item {
         id: 0,
         source: source.into(),
@@ -55,16 +51,14 @@ fn article(source: &str, position: Option<i64>, title: &str, hours: i64) -> Item
         title: title.into(),
         summary: None,
         url: format!("https://example.com/{source}/{hours}"),
-        position,
         published: now() - Duration::hours(hours),
     }
 }
 
-/// A story four outlets broke `broke` hours ago, and `recent` more still writing about it.
-fn story(broke: i64, outlets: &[&str], recent: usize, title: &str) -> Vec<Item> {
-    let mut out: Vec<Item> = outlets.iter().map(|o| article(o, Some(9), title, broke)).collect();
-    out.extend(["france24", "dw", "npr"][..recent].iter().map(|o| article(o, Some(9), title, 1)));
-    out
+/// The tier of a quake that broke `hours` ago in these outlets.
+fn tier_of(outlets: &[&str], hours: i64, verdict: Option<Tier>) -> Tier {
+    let reports: Vec<Item> = outlets.iter().map(|o| article(o, "Earthquake hits city", hours)).collect();
+    world(&reports, verdict, now())
 }
 
 const FOUR: [&str; 4] = ["bbc", "nyt", "guardian", "aljazeera"];
@@ -82,41 +76,12 @@ fn the_french_riots_are_one_story_across_many_outlets() {
 }
 
 #[test]
-fn local_holiday_chatter_stays_off_the_screen() {
-    hand(|| {
-        let (items, _) = snapshot("2026-10-18");
-        let g = groups(&items);
-        assert_eq!(judge(find(&g, &["huanggang"]), None, true).tier, BACKGROUND);
-    });
-}
-
-#[test]
-fn tiers_on_the_day() {
+fn wikipedia_names_the_stories_it_lists() {
     hand(|| {
         let (items, itn) = snapshot("2026-10-18");
         let g = groups(&items);
-        let matched = match_itn(&g, &itn, 0.2);
-        let judged: Vec<Assessment> = g.iter().enumerate().map(|(k, s)| judge(s, matched.get(&k).map(String::as_str), true)).collect();
-        let major: Vec<String> = judged.iter().filter(|a| a.tier == MAJOR).map(|a| a.headline.to_lowercase()).collect();
-        for word in ["macron", "wainwright", "houthi"] {
-            assert!(major.iter().any(|h| h.contains(word)), "{word} in {major:?}");
-        }
-        assert_eq!(major.len(), 3, "Zelensky's US talks are PRIORITY");
-        assert!(!judged.iter().any(|a| a.headline.to_lowercase().contains("crawford") && a.tier != BACKGROUND));
-        assert!(judged.iter().filter(|a| a.tier != BACKGROUND).count() <= 10, "a high bar");
-        let itn_hits: Vec<String> = judged.iter().filter(|a| a.itn.is_some()).map(|a| a.headline.to_lowercase()).collect();
-        assert!(itn_hits.iter().any(|h| h.contains("macron")) && itn_hits.iter().any(|h| h.contains("houthi")));
-    });
-}
-
-#[test]
-fn in_the_news_makes_flash_only_for_a_day() {
-    hand(|| {
-        let (items, _) = snapshot("2026-10-18");
-        let g = groups(&items);
-        let houthi = find(&g, &["houthi"]);
-        assert_eq!(judge(houthi, Some("Houthi attacks on Saudi airports"), true).tier, MAJOR);
-        assert_eq!(judge(houthi, Some("Houthi attacks on Saudi airports"), false).tier, HEADLINE);
+        let named: Vec<String> = match_itn(&g, &itn, 0.2).keys().map(|&k| g[k][0].title.to_lowercase()).collect();
+        assert!(["macron", "houthi"].iter().all(|w| named.iter().any(|t| t.contains(w))), "{named:?}");
     });
 }
 
@@ -139,7 +104,6 @@ fn riots_in_two_countries_are_two_stories() {
                 title: a["title"].as_str().unwrap().into(),
                 summary: a["summary"].as_str().filter(|s| !s.is_empty()).map(str::to_string),
                 url: format!("https://example.com/{n}"),
-                position: a["position"].as_i64(),
                 published: crate::support::db::parse_time(a["published"].as_str().unwrap()).unwrap(),
             }
         })
@@ -163,24 +127,15 @@ fn one_shared_phrase_is_not_one_event() {
     let others = ["Floods force thousands from homes in Bangladesh", "Central bank holds rates steady",
                   "Parliament passes budget after late vote", "Typhoon Champi brushes past Taiwan",
                   "Wildfire spreads near Athens suburbs", "Train strike halts services in Germany"];
-    let mut items = vec![article("taipeitimes", None, "NPA cracks down on meddling", 1), article("ap", None, "Authorities crack down on dissent", 2)];
-    items.extend(others.iter().zip(["bbc", "nyt", "guardian", "aljazeera", "dw", "npr"]).enumerate().map(|(i, (t, o))| article(o, None, t, 3 + i as i64)));
+    let mut items = vec![article("taipeitimes", "NPA cracks down on meddling", 1), article("ap", "Authorities crack down on dissent", 2)];
+    items.extend(others.iter().zip(["bbc", "nyt", "guardian", "aljazeera", "dw", "npr"]).enumerate().map(|(i, (t, o))| article(o, t, 3 + i as i64)));
     assert!(!cluster(&items).iter().any(|g| g.contains(&0) && g.contains(&1)));
 }
 
 #[test]
-fn a_wires_copy_is_not_a_second_vote() {
-    let title = "China's economy grows 4.5% in third quarter on robust exports";
-    let arts = [article("reuters", None, title, 1), article("cna", None, title, 2), article("bbc", None, "China's growth beats forecasts as exports boom", 3)];
-    assert_eq!(crate::engine::score::copies(&arts), ["cna".to_string()].into());
-    // the bar scales with how many newsrooms are writing
-    assert_eq!((crate::engine::score::need(4, Some(13)), crate::engine::score::need(4, Some(16)), crate::engine::score::need(4, None)), (4, 5, 4));
-}
-
-#[test]
 fn a_headline_names_the_storys_country() {
-    let italy = article("bbc", None, "Italy deploys troops into Milan", 1);
-    let france = article("dw", None, "France extends curfews in Paris", 1);
+    let italy = article("bbc", "Italy deploys troops into Milan", 1);
+    let france = article("dw", "France extends curfews in Paris", 1);
     assert_eq!(pick_headline(&[&italy, &france], Some("FR")), "France extends curfews in Paris");
     assert_eq!(pick_headline(&[&italy, &france], None), "Italy deploys troops into Milan");
 }
@@ -209,84 +164,56 @@ fn stories_that_share_names_but_not_events_stay_apart() {
     });
 }
 
-// ---------- the score ----------
+// ---------- the tiers ----------
+
+#[test]
+fn a_world_story_needs_two_outlets() {
+    for tier in [Tier::Flash, Tier::Priority, Tier::Routine, Tier::None] {
+        assert_eq!([tier_of(&FOUR[..1], 1, Some(tier)), tier_of(&FOUR[..2], 1, Some(tier))], [Tier::None, tier]);
+    }
+}
+
+#[test]
+fn flash_lasts_half_a_day() {
+    assert_eq!([11, 13].map(|h| tier_of(&FOUR, h, Some(Tier::Flash))), [Tier::Flash, Tier::Priority]);
+}
+
+#[test]
+fn without_a_verdict_four_outlets_make_a_priority() {
+    assert_eq!([tier_of(&FOUR, 1, None), tier_of(&FOUR[..3], 1, None)], [Tier::Priority, Tier::None]);
+}
+
+// ---------- headlines ----------
 
 #[test]
 fn one_late_report_does_not_rename_a_story() {
     hand(|| {
         let vote = "Pope Leo becomes first pontiff to vote in a US election";
         let truce = "Pope Leo hopes the truce could spur peace efforts";
-        let mut s: Vec<Item> = ["ap", "bbc", "guardian"].iter().map(|o| article(o, None, vote, 20)).collect();
-        s.push(article("reuters", None, truce, 2));
-        assert_eq!(assess(&s, None, None, now(), true, None).headline, vote, "the headline moves on once two outlets carry it");
-        s.push(article("nyt", None, truce, 1));
-        assert_eq!(assess(&s, None, None, now(), true, None).headline, truce);
-    });
-}
-
-#[test]
-fn only_front_page_feeds_can_lead() {
-    hand(|| {
-        let odesa = "Huge blast hits port city of Odesa";
-        let newest_first = vec![article("aljazeera", Some(0), odesa, 1), article("dw", Some(0), odesa, 1), article("france24", Some(1), odesa, 1)];
-        let a = assess(&newest_first, None, None, now(), true, None);
-        assert_eq!((a.leads, a.tier), (0, BACKGROUND), "their top spot means recent, not lead");
-        let mut with_bbc = newest_first[..2].to_vec();
-        with_bbc.push(article("bbc", Some(0), odesa, 1));
-        let a = assess(&with_bbc, None, None, now(), true, None);
-        assert_eq!((a.leads, a.tier), (1, HEADLINE));
-    });
-}
-
-#[test]
-fn a_story_fades_from_when_it_broke_unless_still_written_about() {
-    hand(|| {
-        let score = |s: Vec<Item>| assess(&s, None, None, now(), true, None).score;
-        let quake = "Earthquake hits city";
-        assert!(score(story(26, &FOUR, 0, quake)) < score(story(2, &FOUR, 0, quake)) * 0.5, "yesterday's yields to today's");
-        assert!(score(story(26, &FOUR, 3, quake)) > score(story(26, &FOUR, 0, quake)) * 1.5);
-    });
-}
-
-#[test]
-fn sport_and_celebrity_stay_below_the_bar() {
-    hand(|| {
-        let soft = story(1, &FOUR, 0, "Ronaldo banned for 30 days over spat");
-        assert_eq!(assess(&soft, None, None, now(), true, None).tier, BACKGROUND);
-        assert_eq!(assess(&soft, None, Some("ITN item"), now(), true, None).tier, BACKGROUND, "even a final on ITN");
-    });
-}
-
-#[test]
-fn wikipedia_confirms_rather_than_decides() {
-    hand(|| {
-        let tier = |s: &[Item], itn: Option<&str>, fresh: bool| assess(s, None, itn, now(), fresh, None).tier;
-        let two = story(1, &["bbc", "nyt"], 0, "Earthquake hits city");
-        assert_eq!(tier(&two, None, true), BACKGROUND);
-        assert_eq!(tier(&two, Some("ITN item"), true), HEADLINE, "under-covered: lifted, not FLASH");
-        let four = story(1, &FOUR, 0, "Earthquake hits city");
-        assert_eq!(tier(&four, Some("ITN item"), true), MAJOR);
-        assert_eq!(tier(&four, Some("ITN item"), false), HEADLINE);
-        let bonus = assess(&four, None, Some("ITN item"), now(), true, None).score - assess(&four, None, None, now(), true, None).score;
-        assert_eq!((bonus * 10.0).round() / 10.0, 2.0);
+        let mut s: Vec<Item> = ["ap", "bbc", "guardian"].iter().map(|o| article(o, vote, 20)).collect();
+        s.push(article("reuters", truce, 2));
+        assert_eq!(headline(&s, now()), vote, "the headline moves on once two outlets carry it");
+        s.push(article("nyt", truce, 1));
+        assert_eq!(headline(&s, now()), truce);
     });
 }
 
 #[test]
 fn a_story_is_named_by_its_last_half_day() {
     hand(|| {
-        let old = story(30, &["bbc", "nyt", "guardian"], 0, "Riots spread across France");
-        let new = story(2, &["aljazeera", "dw"], 0, "Curfew imposed in Paris after riots");
+        let report = |outlets: &[&str], title: &str, hours| outlets.iter().map(|o| article(o, title, hours)).collect::<Vec<_>>();
+        let old = report(&FOUR[..3], "Riots spread across France", 30);
+        let new = report(&["aljazeera", "dw"], "Curfew imposed in Paris after riots", 2);
         let both: Vec<Item> = old.iter().chain(&new).cloned().collect();
-        assert_eq!(assess(&both, None, None, now(), true, None).headline, "Curfew imposed in Paris after riots");
-        assert_eq!(assess(&old, None, None, now(), true, None).headline, "Riots spread across France", "nothing recent: its own");
+        assert_eq!(headline(&both, now()), "Curfew imposed in Paris after riots");
+        assert_eq!(headline(&old, now()), "Riots spread across France", "nothing recent: its own");
     });
 }
 
 #[test]
 fn headlines_skip_live_blogs_emoji_labels_and_topic_pages() {
-    let live = article("bbc", None, "🔴 Watch live: Macron addresses the nation", 1);
-    let said = article("nyt", None, "Macron condemns violence", 1);
+    let live = article("bbc", "🔴 Watch live: Macron addresses the nation", 1);
+    let said = article("nyt", "Macron condemns violence", 1);
     assert_eq!(pick_headline(&[&live, &said], None), "Macron condemns violence");
     assert_eq!(clean_title("🔴Live: Paris braces"), "Paris braces");
     assert_eq!(clean_title("France protests escalate with riots – The Latest"), "France protests escalate with riots");
@@ -363,7 +290,7 @@ fn names_that_arent_places_here() {
 
 #[test]
 fn what_counts_as_news() {
-    let item = |title: &str, url: &str| Item { url: url.into(), ..article("bbc", None, title, 1) };
+    let item = |title: &str, url: &str| Item { url: url.into(), ..article("bbc", title, 1) };
     for (title, news) in [
         ("Macron condemns violence as France faces fresh clashes", true),
         ("Opinion: why the riots were always coming", false),
@@ -417,8 +344,8 @@ fn a_country_card() {
 }
 
 fn news_items() -> Vec<Item> {
-    let mut opinion = article("bbc", None, "Opinion: The protests are a warning", 1);
-    let mut budget = article("bbc", None, "Parliament passes the budget after a late vote", 1);
+    let mut opinion = article("bbc", "Opinion: The protests are a warning", 1);
+    let mut budget = article("bbc", "Parliament passes the budget after a late vote", 1);
     opinion.url = "https://example.com/world/1".into();
     budget.url = "https://example.com/world/2".into();
     budget.summary = Some("Lawmakers approved the budget on Tuesday.".into());

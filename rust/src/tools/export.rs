@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 use crate::engine::news;
 use crate::engine::model::Item;
 use crate::ml::embed;
-use crate::sources::outlets::by_key;
+use crate::sources::outlets::{by_key, world_only};
 use crate::support::cli::arg;
 use crate::tools::groundtruth;
 use crate::tools::groundtruth::{piece, read_gz, read_snapshot};
@@ -70,7 +70,6 @@ fn news_command(out: &str) -> Result<()> {
                 title: a["title"].as_str().unwrap_or("").into(),
                 summary: a["summary"].as_str().map(str::to_string),
                 url: a["url"].as_str().unwrap_or("").into(),
-                position: None,
                 published: Utc::now(),
             };
             // video pages aren't news: the rule, not the labeller
@@ -143,15 +142,16 @@ fn windows_len(path: &Path) -> Result<usize> {
 fn window(conn: &Connection, taken: chrono::DateTime<Utc>) -> Result<Value> {
     let from = crate::support::db::t(taken - Duration::hours(WINDOW_HOURS));
     let to = crate::support::db::t(taken);
-    let mut stmt = conn.prepare(
-        "SELECT source, title, url, summary, position, coalesce(published, fetched) FROM articles \
-         WHERE coalesce(published, fetched) > ? AND coalesce(published, fetched) <= ?",
-    )?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT source, title, url, summary, coalesce(published, fetched) FROM articles \
+         WHERE coalesce(published, fetched) > ? AND coalesce(published, fetched) <= ? AND {}",
+        world_only()
+    ))?;
     let items: Vec<Value> = stmt
         .query_map([&from, &to], |r| {
-            let at: String = r.get(5)?;
+            let at: String = r.get(4)?;
             Ok(json!({"source": r.get::<_, String>(0)?, "title": r.get::<_, String>(1)?, "url": r.get::<_, String>(2)?,
-                      "summary": r.get::<_, Option<String>>(3)?, "position": r.get::<_, Option<i64>>(4)?,
+                      "summary": r.get::<_, Option<String>>(3)?,
                       "published": crate::server::page::iso(crate::support::db::opt_time(Some(at)))}))
         })?
         .collect::<rusqlite::Result<_>>()?;

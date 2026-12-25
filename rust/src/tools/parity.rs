@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
 use crate::geo;
-use crate::engine::{news, ongoing, pipeline, score};
+use crate::engine::{news, ongoing, pipeline, tier};
 use crate::ml::{embed, learn};
 use crate::server::page;
 use crate::sources::outlets;
@@ -41,7 +41,6 @@ pub fn snapshot(args: &[String]) -> Result<()> {
             summary: i["summary"].as_str().map(str::to_string),
             published: i["published"].as_str().and_then(|p| chrono::DateTime::parse_from_rfc3339(p).ok()).map(|d| d.to_utc()),
             updated: None,
-            position: i["position"].as_i64(),
         });
     }
     let strings = |v: &Value| -> Vec<String> { v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default() };
@@ -52,7 +51,7 @@ pub fn snapshot(args: &[String]) -> Result<()> {
     let out = json!({
         "snapshot": snapshot.file_name().unwrap().to_string_lossy(),
         "now": data["taken"],
-        "run": {"fetched": result.fetched, "new": result.new, "stories": result.stories, "shown": result.cleared},
+        "run": {"fetched": result.fetched, "new": result.new, "stories": result.stories, "shown": result.shown},
         "articles": dump_articles(&conn)?,
         "stories": dump_stories(&conn)?,
         "page": body,
@@ -77,8 +76,8 @@ fn dump_articles(conn: &rusqlite::Connection) -> Result<Vec<Value>> {
                 "url": a.url,
                 "is_news": news::is_news(&item),
                 "formats": news::formats(&a.title, a.summary.as_deref().unwrap_or(""), &a.url),
-                "clean_title": score::clean_title(&a.title),
-                "is_headline": score::is_headline(&a.title),
+                "clean_title": tier::clean_title(&a.title),
+                "is_headline": tier::is_headline(&a.title),
                 "mentions": geo::mentions(&a.title).into_iter().map(|(i, k)| json!([i, k])).collect::<Vec<_>>(),
                 "spots": a.spots,
             })
@@ -102,8 +101,7 @@ fn dump_stories(conn: &rusqlite::Connection) -> Result<Vec<Value>> {
             let u = urls(s);
             let run = s.run_id.and_then(|r| by_id.get(&r)).map(|p| urls(p).into_iter().take(1).collect::<Vec<_>>());
             let v = json!({
-                "urls": u, "headline": s.headline, "tier": s.tier, "score": s.score, "outlets": s.outlets,
-                "leads": s.leads, "itn": s.itn, "iso": s.iso, "place": s.place, "lat": s.lat, "lon": s.lon,
+                "urls": u, "headline": s.headline, "tier": s.tier.name(), "outlets": s.outlets, "itn": s.itn, "iso": s.iso, "place": s.place, "lat": s.lat, "lon": s.lon,
                 "x": s.x, "y": s.y, "closed": s.closed, "shown": s.shown, "running": s.running, "run": run,
             });
             (s.running, u, v)
@@ -134,7 +132,7 @@ pub fn memory(args: &[String]) -> Result<()> {
     let _ = learn::load("news");
     println!("news model {:.1} MB", peak());
     let conn = db::open(&paths::instance().join("situation.db"))?;
-    pipeline::regroup(&conn, db::now_utc(), None)?;
+    pipeline::regroup(&conn, db::now_utc())?;
     println!("regroup {:.1} MB", peak());
     page::publish(&conn, db::now_utc())?;
     println!("publish {:.1} MB", peak());

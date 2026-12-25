@@ -20,10 +20,9 @@ pub struct FeedItem {
     pub summary: Option<String>,
     pub published: Option<Time>,
     pub updated: Option<Time>,
-    pub position: Option<i64>,
 }
 
-/// Insert new articles; for ones seen before, refresh their position and when last updated.
+/// Insert new articles; for ones seen before, refresh when last updated.
 pub fn store(conn: &Connection, items: &[FeedItem]) -> Result<usize> {
     let tx = conn.unchecked_transaction()?;
     let mut added = 0;
@@ -34,18 +33,17 @@ pub fn store(conn: &Connection, items: &[FeedItem]) -> Result<usize> {
             None => {
                 let s = article_spots(&item.title, item.summary.as_deref());
                 tx.execute(
-                    "INSERT INTO articles (url, source, outlet, title, summary, published, position, fetched, spots, updated) \
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO articles (url, source, outlet, title, summary, published, fetched, spots, updated) \
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     params![
                         item.url, item.source, if item.outlet.is_empty() { &item.source } else { &item.outlet },
-                        item.title, item.summary, item.published.map(t), item.position, t(db::now_utc()),
+                        item.title, item.summary, item.published.map(t), t(db::now_utc()),
                         db::json_text(&serde_json::to_value(&s)?), item.updated.map(t)
                     ],
                 )?;
                 added += 1;
             }
             Some((id, updated)) => {
-                tx.prepare_cached("UPDATE articles SET position = ? WHERE id = ?")?.execute(params![item.position, id])?;
                 if let Some(u) = item.updated
                     && db::opt_time(updated).is_none_or(|old| u > old)
                 {
@@ -74,17 +72,16 @@ pub struct Article {
     pub summary: Option<String>,
     pub published: Option<Time>,
     pub updated: Option<Time>,
-    pub position: Option<i64>,
     pub fetched: Option<Time>,
     pub spots: Option<Vec<Spot>>,
 }
 
 pub const ARTICLE_COLUMNS: &str =
     "articles.id, articles.url, articles.source, articles.outlet, articles.title, articles.summary, articles.published, \
-     articles.updated, articles.position, articles.fetched, articles.spots";
+     articles.updated, articles.fetched, articles.spots";
 
 pub fn article_row(r: &rusqlite::Row) -> rusqlite::Result<Article> {
-    let spots: Option<String> = r.get(10)?;
+    let spots: Option<String> = r.get(9)?;
     Ok(Article {
         id: r.get(0)?,
         url: r.get(1)?,
@@ -94,8 +91,7 @@ pub fn article_row(r: &rusqlite::Row) -> rusqlite::Result<Article> {
         summary: r.get(5)?,
         published: db::opt_time(r.get(6)?),
         updated: db::opt_time(r.get(7)?),
-        position: r.get(8)?,
-        fetched: db::opt_time(r.get(9)?),
+        fetched: db::opt_time(r.get(8)?),
         spots: spots.and_then(|s| serde_json::from_str(&s).ok()),
     })
 }
@@ -109,7 +105,6 @@ impl Article {
             title: self.title.clone(),
             summary: self.summary.clone(),
             url: self.url.clone(),
-            position: self.position,
             published: self.published.or(self.fetched).unwrap_or_else(db::now_utc),
         }
     }

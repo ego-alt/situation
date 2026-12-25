@@ -68,11 +68,6 @@ pub fn round(x: f64, digits: usize) -> f64 {
     format!("{x:.digits$}").parse().unwrap_or(x)
 }
 
-/// Rounded to a whole number, half to even.
-pub fn round_int(x: f64) -> i64 {
-    x.round_ties_even() as i64
-}
-
 /// Counts by name, in the order the names were first counted.
 pub type Counter = IndexMap<String, f64>;
 
@@ -149,8 +144,6 @@ mod tests {
     fn rounding_is_half_to_even_on_the_binary_value() {
         assert_eq!(round(2.675, 2), 2.67); // 2.675 is just under in binary
         assert_eq!(round(0.125, 2), 0.12);
-        assert_eq!(round_int(2.5), 2);
-        assert_eq!(round_int(3.5), 4);
     }
 
     #[test]

@@ -8,7 +8,7 @@ mod facts;
 mod places;
 pub mod projection;
 
-pub use countries::{ALIASES, DEMONYMS, TABLE, alternates, get, locate, mentions, place_names, places};
+pub use countries::{ALIASES, DEMONYMS, TABLE, alternates, country_place, get, locate, mentions, place_names, places};
 pub use facts::{country, from_iso3, short_name, timezone, warm};
 pub use places::{spots, surnames};
 

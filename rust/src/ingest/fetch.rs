@@ -20,6 +20,9 @@ static SKIPS: LazyLock<Vec<(&str, Regex)>> =
 
 static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]+>").unwrap());
 
+/// The time a one-page feed puts after each title: "(18:35 HKT 25/12/2026)".
+static STAMP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*\([^()]*\d{4}\)$").unwrap());
+
 /// Plain text: tags out, entities read, whitespace squeezed, at most `limit` characters.
 pub fn text(raw: Option<&str>, limit: usize) -> String {
     let t = unescape(&TAG.replace_all(raw.unwrap_or(""), " "));
@@ -43,11 +46,15 @@ pub fn fetch_source(source: &Feed) -> Result<Vec<FeedItem>, Failure> {
     let body = http::get(source.url, &[])?.body;
     let skip = SKIPS.iter().find(|(k, _)| *k == source.key).map(|(_, r)| r);
     let mut items = vec![];
-    for (position, e) in feed::parse(&body).into_iter().enumerate() {
+    for e in feed::parse(&body) {
         let mut title = text(e.title.as_deref(), 300);
-        let Some(url) = web_link(e.link.as_deref()) else { continue };
+        let Some(mut url) = web_link(e.link.as_deref()) else { continue };
         if title.is_empty() || skip.as_ref().is_some_and(|r| r.is_match(&url)) {
             continue;
+        }
+        if source.one_page {
+            title = STAMP.replace(&title, "").into_owned();
+            url = format!("{url}#{}", e.published.map_or(0, |at| at.timestamp()));
         }
         let mut summary = text(e.summary.as_deref(), 400);
         if source.via_google {
@@ -70,7 +77,6 @@ pub fn fetch_source(source: &Feed) -> Result<Vec<FeedItem>, Failure> {
             summary: Some(summary),
             published: e.published,
             updated: e.updated,
-            position: Some(position as i64),
         });
     }
     Ok(items)

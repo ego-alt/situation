@@ -1,10 +1,10 @@
 //! One fetch: store new articles (articles.rs), regroup the last two days (regroup.rs),
-//! score, tier, and write the stories back (stories.rs); Wikipedia's "In the news" beside it
+//! tier, and write the stories back (stories.rs); Wikipedia's "In the news" beside it
 //! (itn.rs). Here, the round itself and what the page reads of it.
 //!
 //! Stories are read into memory, regrouped, and written back in one fixed order, so new
-//! stories' ids are the same from run to run: the new events inserted first, then the
-//! stories that left the window deleted, then each new running story in turn.
+//! stories' ids are the same from run to run: the events first, then the stories that
+//! left the window deleted, then each running story in turn.
 
 mod articles;
 mod itn;
@@ -15,11 +15,11 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use chrono::Duration;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 
 use crate::engine::model::Time;
-use crate::engine::score::{BACKGROUND, MAJOR};
+use crate::engine::tier::Tier;
 use crate::sources::outlets::FEEDS;
 use crate::support::db;
 use crate::support::db::t;
@@ -37,7 +37,8 @@ pub fn shown_span() -> Duration {
     Duration::hours(24)
 }
 
-pub const MAX_SHOWN: usize = 10;
+/// How many LOCAL and ROUTINE stories the page shows; every FLASH and PRIORITY.
+const MOST: usize = 8;
 
 fn silent_after() -> Duration {
     Duration::hours(6)
@@ -74,33 +75,32 @@ pub fn last_fetch_ok(conn: &Connection) -> Result<Option<Time>> {
     Ok(db::opt_time(v))
 }
 
-/// Today's stories at Headline or above, best first, capped at MAX_SHOWN; and how many cleared.
-pub fn on_screen(conn: &Connection, now: Time) -> Result<(Vec<Story>, usize)> {
-    let cleared = load_stories(
+const TODAY: &str = "stories.closed IS 0 AND stories.newest >= ?";
+
+/// Today's stories as the page has them, tier by tier: the most carried first, then the newest.
+pub fn on_screen(conn: &Connection, now: Time) -> Result<Vec<Story>> {
+    let mut today = load_stories(
         conn,
-        "WHERE stories.tier != ? AND stories.closed IS 0 AND stories.newest >= ? AND stories.run_id IS NULL ORDER BY stories.score DESC",
-        params![BACKGROUND, t(now - shown_span())],
+        &format!("WHERE {TODAY} AND stories.tier != ? AND stories.run_id IS NULL ORDER BY stories.outlets DESC, stories.newest DESC"),
+        params![t(now - shown_span()), Tier::None],
     )?;
-    let n = cleared.len();
-    Ok((cleared.into_iter().take(MAX_SHOWN).collect(), n))
+    today.sort_by_key(|s| s.tier);
+    let mut seen: HashMap<Tier, usize> = HashMap::new();
+    today.retain(|s| {
+        let n = seen.entry(s.tier).or_default();
+        *n += 1;
+        *n <= MOST || matches!(s.tier, Tier::Flash | Tier::Priority)
+    });
+    Ok(today)
 }
 
-/// Remember the most stories shown at once today.
-pub fn tally(conn: &Connection, now: Time) -> Result<()> {
-    let (shown, cleared) = on_screen(conn, now)?;
-    let day = db::date(now.date_naive());
-    let old: Option<(i64, i64, i64)> = conn
-        .query_row("SELECT major, headline, cleared FROM day_tallies WHERE day = ?", [&day], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-        .optional()?;
-    let (m, h, c) = old.unwrap_or((0, 0, 0));
-    let major = shown.iter().filter(|s| s.tier == MAJOR).count() as i64;
-    let headline = shown.iter().filter(|s| s.tier != MAJOR).count() as i64;
-    conn.execute(
-        "INSERT INTO day_tallies (day, major, headline, cleared) VALUES (?, ?, ?, ?) \
-         ON CONFLICT(day) DO UPDATE SET major = excluded.major, headline = excluded.headline, cleared = excluded.cleared",
-        params![day, m.max(major), h.max(headline), c.max(cleared as i64)],
-    )?;
-    Ok(())
+/// The world's events today that two outlets bear out, to be judged, the most carried first.
+pub fn to_judge(conn: &Connection, now: Time) -> Result<Vec<Story>> {
+    load_stories(
+        conn,
+        &format!("WHERE {TODAY} AND stories.running = 0 AND stories.outlets > 1 AND stories.tier != ? ORDER BY stories.outlets DESC, stories.id"),
+        params![t(now - shown_span()), Tier::Local],
+    )
 }
 
 /// Forget the articles, the "In the news" copies and the closed stories older than KEEP.
@@ -109,6 +109,7 @@ pub fn prune(conn: &Connection, now: Time) -> Result<()> {
     let tx = conn.unchecked_transaction()?;
     tx.execute("DELETE FROM articles WHERE fetched < ?", [&cutoff])?;
     tx.execute("DELETE FROM reviews WHERE at < ?", [t(now - window())])?;
+    tx.execute("DELETE FROM verdicts WHERE at < ?", [t(now - window())])?;
     tx.execute("DELETE FROM itn_snapshots WHERE fetched < ?", [&cutoff])?;
     tx.execute("DELETE FROM stories WHERE closed = 1 AND newest < ?", [&cutoff])?;
     tx.execute(
@@ -123,15 +124,14 @@ pub struct RunResult {
     pub fetched: usize,
     pub new: usize,
     pub stories: usize,
-    /// at Headline or above (the page shows the best MAX_SHOWN of them)
-    pub cleared: usize,
+    /// on the page
+    pub shown: usize,
 }
 
-/// One round: store, keep "In the news", regroup, tally.
+/// One round: store, keep "In the news", regroup.
 pub fn run(conn: &Connection, items: &[FeedItem], itn: &Itn, now: Time) -> Result<RunResult> {
     let added = store(conn, items)?;
     save_itn(conn, itn, now)?;
-    let stories = regroup(conn, now, if itn.items.is_empty() { None } else { Some(itn) })?;
-    tally(conn, now)?;
-    Ok(RunResult { fetched: items.len(), new: added, stories: stories.len(), cleared: stories.iter().filter(|s| s.tier != BACKGROUND).count() })
+    let stories = regroup(conn, now)?;
+    Ok(RunResult { fetched: items.len(), new: added, stories: stories.len(), shown: on_screen(conn, now)?.len() })
 }

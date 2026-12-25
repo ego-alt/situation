@@ -1,0 +1,142 @@
+//! The language model as duty editor: which tier each event of the world's news belongs in
+//! (tier.rs), whatever its coverage. An event is judged once, and again only when articles join it; its verdict is
+//! kept, and every regrouping reads it.
+
+use std::cmp::Reverse;
+
+use anyhow::Result;
+use rusqlite::{Connection, params};
+use serde_json::{Value, json};
+
+use crate::engine::model::{Item, Time};
+use crate::engine::tier::Tier;
+use crate::support::common;
+use crate::support::db::{self, t};
+use crate::support::failure::Failure;
+use crate::support::llm::Model;
+
+const ARTICLES: usize = 20;
+const SUMMARY_WORDS: usize = 35;
+
+const RUBRIC: &str = "You are the duty editor of a one-reader news watch. The reader wants to know what is happening in the world, and nothing else. Judge the news event these articles report, as a whole and not by its latest report, by what has happened, never by how many outlets carry it or how loudly.
+
+First say what the event is, in a few words. Then its tier:
+- flash: grave, and it has happened. A war begins or ends, a coup, a government or national leader falls, a major attack or escalation, a disaster, accident or attack with 30 or more dead or a thousand hurt, a market crash. A threat or a warning is never flash.
+- priority: serious. A policy, deal, ruling, election or attack that changes things for a whole country or between countries; about ten or more dead.
+- routine: worth one line. It matters to one region, industry or community, or it's a world-famous person's death or a real milestone in science.
+- none: little changes for anyone beyond those involved. Ceremonies, traditions, profiles, a royal or celebrity's daily life, sport and entertainment.
+
+Choose the lower tier when torn. Answer only by calling judge, once.";
+const ANSWERS: [Tier; 4] = [Tier::Flash, Tier::Priority, Tier::Routine, Tier::None];
+
+/// What the model said of an event: the articles it read, and the tier.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Verdict {
+    pub articles: Vec<i64>,
+    pub tier: Tier,
+}
+
+fn tool() -> Value {
+    json!({
+        "name": "judge",
+        "description": "Record the judgement.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"new": {"type": "string"}, "tier": {"type": "string", "enum": ANSWERS.map(Tier::name)}},
+            "required": ["new", "tier"],
+        },
+    })
+}
+
+/// The newest of its articles.
+fn prompt(event: &[Item]) -> String {
+    let mut newest: Vec<&Item> = event.iter().collect();
+    newest.sort_by_key(|a| Reverse((a.published, a.id)));
+    let articles: Vec<String> =
+        newest.iter().take(ARTICLES).map(|a| format!("{}\n{}", a.title, common::first_words(a.summary(), SUMMARY_WORDS))).collect();
+    format!("Articles:\n\n{}", articles.join("\n\n"))
+}
+
+fn read(input: &Value, event: &[Item]) -> Option<Verdict> {
+    Some(Verdict { articles: event.iter().map(|a| a.id).collect(), tier: Tier::named(input["tier"].as_str()?)? })
+}
+
+/// Ask the model to judge an event; None if its answer can't be read.
+pub fn ask(model: &Model, event: &[Item]) -> Result<Option<Verdict>, Failure> {
+    model.ask(RUBRIC, &tool(), &prompt(event), |input| read(input, event))
+}
+
+fn shared(ids: &[i64], verdict: &Verdict) -> usize {
+    ids.iter().filter(|i| verdict.articles.contains(i)).count()
+}
+
+/// Whether an event has been judged as it stands: nothing has joined it since, and most of
+/// what was judged is still in it.
+pub fn settled(ids: &[i64], verdicts: &[Verdict]) -> bool {
+    verdicts.iter().any(|v| shared(ids, v) == ids.len() && ids.len() * 2 >= v.articles.len())
+}
+
+/// The verdict on an event: the closest that covers half of it, the latest of equals.
+pub fn verdict(ids: &[i64], verdicts: &[Verdict]) -> Option<Tier> {
+    let likeness = |v: &Verdict| {
+        let both = shared(ids, v);
+        (both * 2 >= ids.len() && both > 0).then(|| both as f64 / (ids.len() + v.articles.len() - both) as f64)
+    };
+    common::max_by(verdicts.iter().enumerate().filter_map(|(n, v)| Some((likeness(v)?, n, v))), |&(alike, n, _)| (alike, n)).map(|(_, _, v)| v.tier)
+}
+
+/// The verdicts this model has given, oldest first; none without a model.
+pub fn load(conn: &Connection, model: Option<&Model>) -> Result<Vec<Verdict>> {
+    let Some(model) = model else { return Ok(vec![]) };
+    let mut stmt = conn.prepare("SELECT articles, tier FROM verdicts WHERE asker = ? ORDER BY id")?;
+    let rows = stmt.query_map([model.asker(RUBRIC)], |r| Ok((r.get::<_, String>(0)?, r.get(1)?)))?;
+    rows.map(|row| {
+        let (articles, tier) = row?;
+        Ok(Verdict { articles: serde_json::from_str(&articles)?, tier })
+    })
+    .collect()
+}
+
+pub fn save(conn: &Connection, model: &Model, v: &Verdict, now: Time) -> Result<()> {
+    conn.execute(
+        "INSERT INTO verdicts (asker, articles, tier, at) VALUES (?, ?, ?, ?)",
+        params![model.asker(RUBRIC), db::json_text(&json!(v.articles)), v.tier, t(now)],
+    )?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn verdict_on(articles: &[i64], tier: Tier) -> Verdict {
+        Verdict { articles: articles.to_vec(), tier }
+    }
+
+    #[test]
+    fn an_event_is_judged_again_when_articles_join_it() {
+        let verdicts = [verdict_on(&[1, 2, 3], Tier::Priority)];
+        assert!(settled(&[1, 2, 3], &verdicts));
+        assert!(settled(&[2, 3], &verdicts), "one left the window");
+        assert!(!settled(&[1, 2, 3, 4], &verdicts));
+        assert!(!settled(&[3], &verdicts), "cut from the rest");
+    }
+
+    #[test]
+    fn until_then_its_last_verdict_stands() {
+        let verdicts = [verdict_on(&[1, 2, 3, 4], Tier::Flash), verdict_on(&[1, 2], Tier::None), verdict_on(&[1, 2], Tier::Routine)];
+        assert_eq!(verdict(&[1, 2, 5], &verdicts), Some(Tier::Routine), "the closest, then the latest");
+        assert_eq!(verdict(&[3, 4], &verdicts), Some(Tier::Flash));
+        assert_eq!(verdict(&[4, 6, 7], &verdicts), None);
+    }
+
+    #[test]
+    fn another_models_verdicts_are_not_used() {
+        let conn = db::open(std::path::Path::new(":memory:")).unwrap();
+        let model = |name: &str| Model { url: String::new(), key: String::new(), name: name.into() };
+        save(&conn, &model("a"), &verdict_on(&[1, 2], Tier::Priority), chrono::Utc::now()).unwrap();
+        assert_eq!(load(&conn, Some(&model("a"))).unwrap(), [verdict_on(&[1, 2], Tier::Priority)]);
+        assert!(load(&conn, Some(&model("b"))).unwrap().is_empty());
+        assert!(load(&conn, None).unwrap().is_empty());
+    }
+}

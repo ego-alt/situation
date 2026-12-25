@@ -2,6 +2,7 @@
 //! LLM_BASE_URL, LLM_API_KEY and LLM_MODEL; with any of them missing there is none.
 
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 
 use crate::support::failure::Failure;
 use crate::support::http;
@@ -21,8 +22,24 @@ pub fn model() -> Option<Model> {
 }
 
 impl Model {
+    /// Who answers: another model, or the question put another way, starts afresh.
+    pub fn asker(&self, question: &str) -> String {
+        hex::encode(Sha256::digest(format!("{}\n{question}", self.name)))[..16].to_string()
+    }
+
+    /// What `read` makes of the answer, asked again once if it can't be read; None if it still
+    /// can't. An error is the model not answering at all.
+    pub fn ask<T>(&self, system: &str, tool: &Value, text: &str, read: impl Fn(&Value) -> Option<T>) -> Result<Option<T>, Failure> {
+        for _ in 0..2 {
+            if let Some(answer) = self.call(system, tool, text)?.and_then(|input| read(&input)) {
+                return Ok(Some(answer));
+            }
+        }
+        Ok(None)
+    }
+
     /// What the model calls the tool with, or None if it doesn't.
-    pub fn call(&self, system: &str, tool: &Value, text: &str) -> Result<Option<Value>, Failure> {
+    fn call(&self, system: &str, tool: &Value, text: &str) -> Result<Option<Value>, Failure> {
         let body = json!({
             "model": self.name, "max_tokens": MAX_TOKENS, "temperature": 0, "thinking": {"type": "disabled"},
             "system": system, "tools": [tool], "tool_choice": {"type": "auto"},

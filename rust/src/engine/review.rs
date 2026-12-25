@@ -9,7 +9,6 @@ use std::collections::HashSet;
 use anyhow::Result;
 use rusqlite::{Connection, params};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 
 use crate::engine::model::{Item, Time};
 use crate::engine::text::{cosine, document, tfidf};
@@ -89,12 +88,8 @@ fn read(input: &Value, articles: &[&Item]) -> Option<Answer> {
 pub fn ask(model: &Model, story: &[Item]) -> Result<Answer, Failure> {
     let mut articles: Vec<&Item> = story.iter().collect();
     articles.sort_by_key(|a| (a.published, a.id));
-    for _ in 0..2 {
-        if let Some(answer) = model.call(RUBRIC, &tool(), &prompt(&articles))?.and_then(|input| read(&input, &articles)) {
-            return Ok(answer);
-        }
-    }
-    Ok(vec![articles.iter().map(|a| a.id).collect()])
+    let answer = model.ask(RUBRIC, &tool(), &prompt(&articles), |input| read(input, &articles))?;
+    Ok(answer.unwrap_or_else(|| vec![articles.iter().map(|a| a.id).collect()]))
 }
 
 /// Whether the model has said these articles are one event.
@@ -156,21 +151,16 @@ fn sorted(group: Vec<Item>, answer: &Answer) -> Vec<Vec<Item>> {
     parts
 }
 
-/// Who answers: another model, or the question put another way, starts afresh.
-fn asker(model: &Model) -> String {
-    hex::encode(Sha256::digest(format!("{}\n{RUBRIC}", model.name)))[..16].to_string()
-}
-
 /// The answers this model has given, oldest first; none without a model.
 pub fn load(conn: &Connection, model: Option<&Model>) -> Result<Vec<Answer>> {
     let Some(model) = model else { return Ok(vec![]) };
     let mut stmt = conn.prepare("SELECT events FROM reviews WHERE asker = ? ORDER BY id")?;
-    let rows = stmt.query_map([asker(model)], |r| r.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+    let rows = stmt.query_map([model.asker(RUBRIC)], |r| r.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(rows.iter().map(|e| serde_json::from_str(e)).collect::<serde_json::Result<_>>()?)
 }
 
 pub fn save(conn: &Connection, model: &Model, answer: &Answer, now: Time) -> Result<()> {
-    conn.execute("INSERT INTO reviews (asker, events, at) VALUES (?, ?, ?)", params![asker(model), db::json_text(&json!(answer)), t(now)])?;
+    conn.execute("INSERT INTO reviews (asker, events, at) VALUES (?, ?, ?)", params![model.asker(RUBRIC), db::json_text(&json!(answer)), t(now)])?;
     Ok(())
 }
 
@@ -181,7 +171,7 @@ mod tests {
     fn item(id: i64, title: &str) -> Item {
         Item {
             id, source: "bbc".into(), outlet: "bbc".into(), title: title.into(), summary: None, url: format!("https://example.com/{id}"),
-            position: None, published: chrono::DateTime::from_timestamp(1_792_000_000 + id, 0).unwrap(),
+            published: chrono::DateTime::from_timestamp(1_792_000_000 + id, 0).unwrap(),
         }
     }
 

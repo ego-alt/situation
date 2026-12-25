@@ -16,10 +16,10 @@ So the job isn't "more news". It's a **filter with a high bar**, delivered somew
 
 1. **Few, and only what matters.** A normal day shows five to ten stories out of several hundred. A quiet day shows fewer, and the page says so. Nothing is padded.
 2. **Headlines first.** Each story is one line saying what happened, plus the outlets that carry it. Reading more is one tap away, at the source.
-3. **Importance comes from evidence, not an algorithm tuned for clicks.** The signals are public and explainable: how many independent newsrooms lead with a story, and whether Wikipedia's editors put it "In the news".
+3. **Importance is what missing it would cost you.** Judged by what has happened, not by how many outlets carry it or how loudly: coverage only confirms a story and orders its tier.
 4. **No notifications.** Nothing is pushed: the page is there when you want to look.
 5. **Storylines over items.** Ongoing situations (a war, an outbreak, unrest) are tracked as one thing that develops, not re-announced every day.
-6. **Works without AI.** Grouping, scoring and tiering run on the Pi with no language model. A language model (the stack's, on the Mac mini) labels data offline, to measure and train against (below). When it's reachable it also checks that each story on the page is one event (`rust/src/engine/review.rs`), after the page is out; the live app needs none.
+6. **Bends without AI.** The stack's language model (on the Mac mini) judges each event and checks that each story on the page is one, after the page is out. While it's away its saved verdicts stand, new events carried by four or more outlets show as PRIORITY.
 
 ## Sources
 
@@ -27,29 +27,27 @@ So the job isn't "more news". It's a **filter with a high bar**, delivered somew
 |---|---|---|
 | Wires (Google News search) | Reuters World, AP | The two agencies most newsrooms build on; their own feeds are gone, so they're read through a Google News site search, titles only. |
 | World desks (RSS) | BBC World, Guardian World, NYT World, Al Jazeera, France 24, DW, NPR World, Le Monde (English), Euronews, Bloomberg Politics (videos skipped) | Independent newsrooms on different continents; agreement between them is the main signal. |
-| Your region (RSS) | SCMP, RTHK, Taipei Times, CNA Asia | Hong Kong, Taiwan and the region get a lower bar. |
-| Curated (Wikipedia) | "In the news" and its "Ongoing" list; the Current events portal | Human editors with a high, global bar. ITN adds a few items a day, hours after the event. |
+| Region (RSS) | SCMP, Taipei Times, CNA Asia | Asia seen from Asia. |
+| Hong Kong (RSS, in Chinese) | 香港電台, 明報, Yahoo 新聞, 集誌社, the Observatory's warnings | LOCAL. |
+| Curated (Wikipedia) | "In the news" and its "Ongoing" list; the Current events portal | Human editors with a high, global bar. A story it lists says so. |
 
-Twitter/X is out: its API is expensive and its ranking is the problem being solved. Feeds are configured in `rust/src/sources/outlets.rs`; each has a weight and a region.
+Twitter/X is out: its API is expensive and its ranking is the problem being solved. Feeds are configured in `rust/src/sources/outlets.rs`.
 
 ## How importance is decided
 
 Every fetch (every 15 minutes):
 
-1. **Collect** the latest items from every feed: title, summary, link, time and position in the feed. In the four feeds kept in front-page order (BBC, Guardian, NYT, Le Monde), the first items are the lead stories; the rest are newest first.
+1. **Collect** the latest items from every feed: title, summary, link and time.
 2. **Cluster** items about the same event. The cluster key is TF-IDF over titles and summaries; items join when they're similar enough within 48 hours. A linked group is then cut into tight cores, and cores stay one story only if they share what happened, not just names: the Wainwright base fire and Alberta's referendum share "Alberta" and "Carney" but not "fire" or "vote", so one article mentioning both can't fuse them. Clusters live across fetches, so a story keeps its identity as it develops.
-3. **Score** each cluster:
-   - **breadth:** the number of distinct outlets carrying it, weighted per outlet. This is the core signal.
-   - **lead:** a bonus when front-page-ordered outlets put it among their top three stories.
-   - **curated:** a bonus worth about two outlets when it matches a Wikipedia "In the news" item. It's confirmation, not a trump card: it lifts an under-covered story to Headline, but makes a story Major only alongside real coverage.
-   - **region:** a bonus for Hong Kong, Taiwan, China and the UK.
-   - **freshness:** full for 8 hours from when the story broke (a second outlet picked it up), then halving every 12 hours, unless three or more outlets are still writing about it; so yesterday's story yields to today's.
-4. **Tier** each story:
-   - **Major:** carried by six or more outlets with at least two leading with it, or new on ITN (within a day) and carried by four or more.
-   - **Headline:** carried by four or more outlets, or three when one of them leads with it; for Hong Kong, Taiwan, China and the UK, a weighted breadth of 2. These are shown on the page, at most ten at a time (the best by score).
-   - Sport and entertainment stay below the bar, even on ITN, which lists recurring finals.
-   - Everything else stays out of sight. It's searchable later, never shown by default.
-5. **Running stories** (`rust/src/engine/situations.rs`): many events that are part of one thing, found from the news itself. Words whose use jumps over the last day against the fortnight before (at least 12 articles, 6 outlets, three times the usual rate; never a name that's always in the news, like "Trump") and mostly appear together are one candidate. An event joins when most of its articles use its words and it's near the candidate in meaning; a story stays in one country, needs three events, two of them carried by two or more outlets and none holding more than 70% of its articles (one big event is already a story), and words besides place names ("White House" is where, not what). It's named for a phrase at least three of its events use ("US midterm elections"), as their headlines write it; with none, its words were only shared by the day's stories ("president"), and there's no running story. It's scored over all its articles, as fresh as its newest developments, and FLASH with 8+ outlets and 3+ developments carried by two or more in the last 12 hours. The page shows it once, its events as developments. Within a running story, an article the learned news filter doubts counts when the stricter rules call it news ("US midterms: Democrat wins North Carolina" is how running stories are headlined); election results pages are never news.
+3. **Judge** each cluster (`rust/src/engine/judge.rs`): the language model reads up to twenty of its articles, the newest first, and answers with a tier, or none. Every story carried by two or more outlets is judged once, and again only when articles join it. It's never told how many outlets there are.
+4. **Tier** each story (`rust/src/engine/tier.rs`) with two rules:
+   - A story needs two outlets.
+   - FLASH lasts half a day from when the second outlet had it, then it's PRIORITY.
+
+   The page shows every FLASH and PRIORITY, and up to eight of LOCAL and of ROUTINE; within a tier, the most carried first, then the newest.
+
+   **Hong Kong's own news** is LOCAL by its source: grouped on its own (`rust/src/engine/local.rs`: shared pairs of characters, over 24 hours), never judged, and one outlet is enough.
+5. **Running stories** (`rust/src/engine/situations.rs`): many events that are part of one thing, found from the news itself. Words whose use jumps over the last day against the fortnight before (at least 12 articles, 6 outlets, three times the usual rate; never a name that's always in the news, like "Trump") and mostly appear together are one candidate. An event joins when most of its articles use its words and it's near the candidate in meaning; a story stays in one country, needs three events, two of them carried by two or more outlets and none holding more than 70% of its articles (one big event is already a story), and words besides place names ("White House" is where, not what). It's named for a phrase at least three of its events use ("US midterm elections"), as their headlines write it; with none, its words were only shared by the day's stories ("president"), and there's no running story. It has its gravest event's tier. The page shows it once, its events as developments. Within a running story, an article the learned news filter doubts counts when the stricter rules call it news ("US midterms: Democrat wins North Carolina" is how running stories are headlined); election results pages are never news.
 6. **Ongoing:** each item in ITN's "Ongoing" list becomes a storyline. A story attaches to it when its headline names one of the situation's countries, it or most of its articles do so in the words of conflict, and it's near the week's coverage in meaning; the page shows its latest development.
 
 ## The pipeline: four questions
@@ -61,11 +59,11 @@ Every article goes through four decisions, in order. Each has its own ground tru
 | **1. News** | Is this a report of something happening? | objective | the model | precision and recall of what's dropped (dropping real news costs more than letting cruft through) | a learned model on the feed's own evidence (`engine/news.rs`), with hand rules behind it |
 | **2. Event** | Do these articles report one thing that happened? | objective | the model, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`tools/metrics.rs`) | hand rules (`engine/cluster.rs`) |
 | **3. Situation** | Are these events part of one running story? | mixed: wars are objective, how wide is taste | the model with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`engine/situations.rs`), and Wikipedia's "Ongoing" list matched by country |
-| **4. Tier** | Flash, priority or below, and in what order? | taste | you, on `/label` (rankings, "would you show it?") | ranking and bar agreement; is the top 10 right | hand-set score and thresholds (`engine/score.rs`) |
+| **4. Tier** | What would missing it cost you: flash, priority, routine or nothing? | taste | you, reading the page | is the page right | the language model with your rubric (`engine/judge.rs`), and two rules (`engine/tier.rs`) |
 
 On the side: **where** each event happens (`geo/`, or a place model trained on the labelled places).
 
-Errors flow downstream: a non-news piece that gets through can join an event, a wrong merge inflates an event's outlet count, and that inflates its tier. So each stage is measured on its own, and the page is checked as a whole (is the top 10 right?).
+Errors flow downstream: a non-news piece that gets through can join an event, a wrong merge blurs what the event is, and that blurs its tier. So each stage is measured on its own, and the page is checked as a whole.
 
 ## How it's measured
 
@@ -105,7 +103,7 @@ The shipped model trains on the first two together (disputed labels left out), s
 - **News.** The learned model scores 90% precision and 81% recall on corrected labels, against 96% and 52% for the hand rules alone. Two labelling models agree on about 95% of articles, so there's little left to gain.
 - **Event.** The hand rules score 83% on headline-size events and 88% on all articles. An off-the-shelf method only ties them, so they stay.
 - **Situation.** Checked by hand, day by day. There are no labels for it yet.
-- **Tier.** Hand-set. The rank model waits for enough rankings on `/label`.
+- **Tier.** Checked by hand on a day's real news. There are no labels for it.
 
 ## What we've learned
 
@@ -119,7 +117,7 @@ The shipped model trains on the first two together (disputed labels left out), s
 ## Roadmap
 
 **Tier**
-- Set the Headline bar and the ten-story cap from the daily counts in `day_tallies`.
+- Read the page for a few weeks, and change the rubric where it's wrong.
 
 **News**
 - One final test on a week the model has never seen.

@@ -1,6 +1,6 @@
 //! The database: SQLite, times as text ("YYYY-MM-DD HH:MM:SS.ffffff", UTC, so they sort),
 //! JSON as text.
-//! The schema is created only for a new database; an existing one is used as it is.
+//! The schema is made for a new database; an older one is brought up to it on opening.
 
 use anyhow::Result;
 use chrono::{NaiveDate, NaiveDateTime};
@@ -12,14 +12,14 @@ use crate::engine::model::Time;
 pub const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS articles (
 	id INTEGER NOT NULL, url VARCHAR NOT NULL, source VARCHAR NOT NULL, outlet VARCHAR NOT NULL,
-	title VARCHAR NOT NULL, summary VARCHAR, published DATETIME, position INTEGER, fetched DATETIME,
+	title VARCHAR NOT NULL, summary VARCHAR, published DATETIME, fetched DATETIME,
 	spots JSON, updated DATETIME, PRIMARY KEY (id), UNIQUE (url));
 CREATE INDEX IF NOT EXISTS ix_articles_source ON articles (source);
 CREATE INDEX IF NOT EXISTS ix_articles_fetched ON articles (fetched);
 CREATE INDEX IF NOT EXISTS ix_articles_published ON articles (published);
 CREATE TABLE IF NOT EXISTS stories (
-	id INTEGER NOT NULL, headline VARCHAR NOT NULL, tier VARCHAR NOT NULL, score FLOAT NOT NULL,
-	outlets INTEGER NOT NULL, leads INTEGER NOT NULL, itn VARCHAR, iso VARCHAR, place VARCHAR,
+	id INTEGER NOT NULL, headline VARCHAR NOT NULL, tier VARCHAR NOT NULL,
+	outlets INTEGER NOT NULL, itn VARCHAR, iso VARCHAR, place VARCHAR,
 	lat FLOAT, lon FLOAT, x FLOAT, y FLOAT, first_seen DATETIME, newest DATETIME,
 	closed BOOLEAN NOT NULL DEFAULT 0, running BOOLEAN NOT NULL DEFAULT 0, run_id INTEGER,
 	shown BOOLEAN NOT NULL DEFAULT 0, PRIMARY KEY (id));
@@ -37,9 +37,6 @@ CREATE TABLE IF NOT EXISTS story_articles (
 CREATE TABLE IF NOT EXISTS source_status (
 	"key" VARCHAR NOT NULL, last_try DATETIME, last_ok DATETIME, items INTEGER NOT NULL, error VARCHAR,
 	PRIMARY KEY ("key"));
-CREATE TABLE IF NOT EXISTS day_tallies (
-	day DATE NOT NULL, major INTEGER NOT NULL, headline INTEGER NOT NULL, cleared INTEGER NOT NULL,
-	PRIMARY KEY (day));
 CREATE TABLE IF NOT EXISTS signals (
 	id VARCHAR NOT NULL, source VARCHAR NOT NULL, kind VARCHAR NOT NULL, level VARCHAR NOT NULL,
 	title VARCHAR NOT NULL, place VARCHAR, iso VARCHAR, lat FLOAT NOT NULL, lon FLOAT NOT NULL,
@@ -61,6 +58,8 @@ CREATE TABLE IF NOT EXISTS dismissed (
 	PRIMARY KEY (user, story_id));
 CREATE TABLE IF NOT EXISTS reviews (
 	id INTEGER NOT NULL, asker VARCHAR NOT NULL, events JSON NOT NULL, at DATETIME NOT NULL, PRIMARY KEY (id));
+CREATE TABLE IF NOT EXISTS verdicts (
+	id INTEGER NOT NULL, asker VARCHAR NOT NULL, articles JSON NOT NULL, tier VARCHAR NOT NULL, at DATETIME NOT NULL, PRIMARY KEY (id));
 CREATE TABLE IF NOT EXISTS shown (
 	section VARCHAR NOT NULL, "key" VARCHAR NOT NULL, edition VARCHAR NOT NULL, PRIMARY KEY (section, "key"));
 "#;
@@ -74,8 +73,21 @@ pub fn open(path: &std::path::Path) -> Result<Connection> {
     // The nightly backup reads it through SQLite's backup API, which takes the log in.
     conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.execute_batch(SCHEMA)?;
+    for (table, column, change) in CHANGES {
+        let has: bool = conn.query_row(&format!("SELECT count(*) FROM pragma_table_info('{table}') WHERE name = ?"), [column], |r| r.get::<_, i64>(0))? > 0;
+        if has != change.starts_with("ADD") {
+            conn.execute_batch(&format!("ALTER TABLE {table} {change}"))?;
+        }
+    }
     Ok(conn)
 }
+
+/// Columns come and gone since databases were made.
+const CHANGES: [(&str, &str, &str); 3] = [
+    ("stories", "score", "DROP COLUMN score"),
+    ("stories", "leads", "DROP COLUMN leads"),
+    ("articles", "position", "DROP COLUMN position"),
+];
 
 /// A connection to a database whose schema is already there.
 pub fn connect(path: &std::path::Path) -> Result<Connection> {
