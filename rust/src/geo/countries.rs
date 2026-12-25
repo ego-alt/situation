@@ -50,7 +50,7 @@ pub const ALIASES: &[(&str, &str)] = &[
     ("LB", "Hezbollah"),
     ("AF", "Taliban"),
     ("VA", "Vatican, Pope"),
-    ("CD", "DRC"),
+    ("CD", "DRC, DR Congo"),
     ("AE", "UAE"),
     ("MM", "Myanmar"),
 ];
