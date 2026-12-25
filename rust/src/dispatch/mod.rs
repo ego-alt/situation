@@ -3,7 +3,6 @@
 //! the six before it are kept. Its question is the forecast's (dispatch/forecast/).
 
 pub mod forecast;
-pub mod papers;
 pub mod sections;
 
 use anyhow::Result;
@@ -18,12 +17,6 @@ use crate::support::db::t;
 
 /// The places issues are made from: SourceStatus key → name, in the order of the page.
 const SOURCES: &[(&str, &str)] = &[
-    ("papers:nature", "Nature"),
-    ("papers:science", "Science"),
-    ("papers:neuron", "Neuron"),
-    ("papers:currentbiology", "Current Biology"),
-    ("papers:pnas", "PNAS"),
-    ("papers:plosbiology", "PLOS Biology"),
     ("print:cma", "the Cleveland Museum of Art"),
     ("bird:wiki", "Wikipedia"),
     ("dates:climbing", "the climbing calendar"),
@@ -97,8 +90,8 @@ pub fn issue(conn: &Connection, which: Option<&str>) -> Result<Map<String, Value
 }
 
 /// Make up today's issue, if it isn't yet, and drop those older than a week; returns its
-/// edition when it was made. The front page waits for the journals to have answered since
-/// the issue came out; any other section that doesn't answer is missed this once.
+/// edition when it was made. A section whose source doesn't answer is missed this once; with
+/// neither the print nor the bird, the issue waits for the next round.
 pub fn publish(conn: &Connection, now: Time) -> Result<Option<String>> {
     let edition = latest(now);
     let made: i64 = conn.query_row("SELECT count(*) FROM issues WHERE edition = ?", [&edition], |r| r.get(0))?;
@@ -106,24 +99,22 @@ pub fn publish(conn: &Connection, now: Time) -> Result<Option<String>> {
         return Ok(None);
     }
     let at = out(&edition).unwrap();
-    if !crate::dispatch::papers::read_since(conn, at)? {
-        crate::dispatch::papers::fetch(conn, now)?;
-        if !crate::dispatch::papers::read_since(conn, at)? {
-            return Ok(None);
-        }
-    }
     let day = now.date_naive();
     let tx = conn.unchecked_transaction()?;
     tx.execute("DELETE FROM issues WHERE issues.edition < ?", [db::date(day - Duration::days(6))])?;
     let mut report = vec![];
     let mut sections = Map::new();
-    sections.insert("papers".into(), crate::dispatch::papers::take(&tx, &edition, day)?);
     let taken = [
         ("print", crate::dispatch::sections::print(&tx, &edition, &mut report)?),
         ("poem", crate::dispatch::sections::poem(&tx, &edition)?),
         ("bird", crate::dispatch::sections::bird(&tx, &edition, &mut report)?),
         ("dates", Some(crate::dispatch::sections::dates(day, &mut report)?)),
     ];
+    if taken[0].1.is_none() && taken[2].1.is_none() {
+        drop(tx);
+        db::record(conn, &report, now)?;
+        return Ok(None);
+    }
     for (name, v) in taken {
         if let Some(v) = v {
             sections.insert(name.into(), v);

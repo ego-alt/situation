@@ -142,11 +142,6 @@ pub fn get(url: &str, params: &[(&str, String)]) -> Result<Response, Failure> {
     get_with(url, params, TIMEOUT)
 }
 
-/// A HEAD request: redirects not followed, no error for a status.
-pub fn head(url: &str) -> Result<Response, Failure> {
-    send("HEAD", &url_with(url, &[])?, TIMEOUT)
-}
-
 /// An address's path: after the scheme and host, before any query or fragment, without the
 /// last segment's ";params" (the news model's url tokens are cut from it).
 pub fn url_path(url: &str) -> &str {

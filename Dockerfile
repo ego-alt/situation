@@ -9,7 +9,7 @@ WORKDIR /src/rust
 # The dependencies first, so a change to the code doesn't build them again.
 COPY rust/Cargo.toml rust/Cargo.lock ./
 RUN mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release --locked && rm -rf src
-# The tables built into the binary (the gazetteer, the countries, the journals) are read from ../data.
+# The tables built into the binary (the gazetteer, the countries) are read from ../data.
 COPY data /src/data
 COPY rust/ ./
 RUN touch src/main.rs && cargo build --release --locked && strip target/release/situation
@@ -27,7 +27,7 @@ RUN for f in model.safetensors tokenizer.json; do \
 
 # ---------- what runs ----------
 FROM debian:bookworm-slim
-# The system's certificates: the feeds, the journals and Polymarket are read over TLS.
+# The system's certificates: the feeds, the museum and Polymarket are read over TLS.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
     && mkdir -p /app/instance && chown app:app /app/instance

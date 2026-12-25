@@ -1,6 +1,5 @@
-//! Every service Situation reads besides the news outlets (outlets.rs) and the journals'
-//! own pages (sources/journals.rs): where it is, what it's called, what reads it. How often each is
-//! read belongs to the loop that reads it (server/job.rs, ingest/live/).
+//! Every service Situation reads besides the news outlets (outlets.rs): where it is, what
+//! it's called, what reads it. How often each is read belongs to the loop that reads it (server/job.rs, ingest/live/).
 
 use super::Endpoint;
 
@@ -41,10 +40,6 @@ pub const ADSB_MILITARY: Endpoint = Endpoint { key: "aircraft", name: "adsb.lol"
 
 // ---------- Dispatch (dispatch/) ----------
 
-/// Europe PMC: the journals' papers, searched by ISSN and date (dispatch/papers.rs).
-pub const EUROPE_PMC: Endpoint = Endpoint { key: "europepmc", name: "Europe PMC", url: "https://www.ebi.ac.uk/europepmc/webservices/rest/search" };
-/// Crossref: a paper's record by DOI, for what Europe PMC leaves out (dispatch/papers.rs).
-pub const CROSSREF: Endpoint = Endpoint { key: "crossref", name: "Crossref", url: "https://api.crossref.org/works/" };
 /// The Cleveland Museum of Art's open-access collection: the print (dispatch/sections/).
 pub const CLEVELAND_ART: Endpoint = Endpoint { key: "print:cma", name: "Cleveland Museum of Art", url: "https://openaccess-api.clevelandart.org/api/artworks/" };
 /// Wikidata: the birds with a picture and a Latin name (dispatch/sections/).

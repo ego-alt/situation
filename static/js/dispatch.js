@@ -1,16 +1,13 @@
-/* Dispatch: one day's issue, laid out as a front page. Its papers come first, on the days there
- * are some: one leads, the others fill the rail beside it and a row under it; then the day's
- * print, poem (or passage) and question, and the dates coming up. Everything is read here: a
- * story opens in place, and only an opened one links out to where it's from. */
+/* Dispatch: one day's issue, laid out as a front page: the day's print, poem (or passage), bird
+ * and question, and the dates coming up. Everything is read here: a story opens in place, and
+ * only an opened one links out to where it's from. */
 (() => {
-    const { url, $, esc, webLink, narrow } = App;
-    // Titles and abstracts come from the server already escaped, with only <i>, <sub> and <sup> kept.
+    const { url, $, esc, webLink } = App;
+    // Titles and texts come from the server already escaped, with only <i>, <sub> and <sup> kept.
     const marked = (s) => String(s ?? '');
     const section = (name) => data?.sections?.[name];   // what one of the issue's sections took (dispatch.SECTIONS)
     const plain = (html) => { const el = document.createElement('div'); el.innerHTML = html; return el.textContent; };
 
-    const ROW_MAX = 600;     // the most a row runs to before its text is cut
-    const MIN_LINES = 4;     // a story shows at least this much of its abstract
     const NIGHT = [19, 7];   // from 7pm to 7am on your clock, the figures, mostly drawn on white, are dimmed
 
     let data = null;
@@ -26,173 +23,20 @@
         return h < 48 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
     }
 
-    /** First and last author: who did it and whose lab it came from. */
-    function byline(names) {
-        if (!names.length) return '';
-        const list = names.length > 1 ? `${names[0]} … ${names[names.length - 1]}` : names[0];
-        const text = names.length === 2 ? `${names[0]} & ${names[1]}` : list;
-        const all = names.length > 2 ? ` title="${esc(`${names.length} authors: ${names.slice(0, 40).join(', ')}${names.length > 40 ? ` and ${names.length - 40} more` : ''}`)}"` : '';
-        return `<p class="byline"${all}>${esc(text)}</p>`;
-    }
-
-    function figure(p, large, caption = '') {
-        const src = webLink(large ? p.figure_large || p.figure : p.figure);
+    function figure(p, caption) {
+        const src = webLink(p.figure_large || p.figure);
         if (!src) return '';
-        const big = !large && webLink(p.figure_large);
-        const r = large && ratios.get(p.id);
-        return `<figure class="fig"${r ? ` style="--r: ${r.toFixed(3)}"` : ''}><img src="${esc(src)}"${big ? ` data-large="${esc(big)}"` : ''} alt="Figure from “${esc(plain(p.title))}”"
-            loading="${large ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()">${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
+        return `<figure class="fig"${p.ratio ? ` style="--r: ${p.ratio.toFixed(3)}"` : ''}><img src="${esc(src)}" alt="Figure from “${esc(plain(p.title))}”"
+            loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()">${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
     }
-
-    /** The issue's cover, at the head of the rail beside the story it shows. */
-    function cover(p) {
-        const src = webLink(p.cover_image);
-        return src ? `<figure class="rail-cover"><img src="${esc(src)}" alt="This week’s cover of ${esc(p.source)}" decoding="async" referrerpolicy="no-referrer"
-            onerror="this.closest('figure').remove()"><figcaption><span class="rail-cover-k">On the cover</span>
-            <span class="rail-cover-note">This week’s ${esc(p.source)} shows the lead story.</span></figcaption></figure>` : '';
-    }
-
-    const summary = (c) => (c.summary ? `<p class="standfirst-sum">${marked(c.summary)}</p>` : '');
 
     /** A story's title (already safe to put in the page): the button that opens it, unless it's shown whole. */
     const heading = (title, opens = true) => `<h2 class="story-title">${opens ? `<button type="button" class="story-open" aria-expanded="false">${title}</button>` : title}</h2>`;
 
-    /** The commentary's own headline and summary, under the paper's: what the field made of it. */
-    function standfirst(p) {
-        return p.commentary.map((c) => `<div class="standfirst"><p class="standfirst-head"><span class="standfirst-k">${esc(c.label)}</span> ${marked(c.title)}</p>${summary(c)}</div>`).join('');
-    }
-
     /** A link out, or nothing when there's nowhere safe to go. */
-    function away(href, label, cls = '') {
+    function away(href, label) {
         const link = webLink(href);
-        return link ? `<a${cls ? ` class="${cls}"` : ''} href="${esc(link)}" target="_blank" rel="noopener">${esc(label)} <span aria-hidden="true">↗</span></a>` : '';
-    }
-
-    /** The way out, shown only in an opened story: everything else is read here. */
-    function links(p) {
-        const all = [away(p.url, p.source), p.free && away(p.free.url, `Free · ${p.free.label}`, 'free'),
-            ...p.commentary.map((c) => away(c.url, c.label))].filter(Boolean);
-        return all.length ? `<p class="links">${all.join('')}</p>` : '';
-    }
-
-    function kicker(p) {
-        // An earlier paper, in this issue for the commentary that has since come out on it.
-        const year = p.published.slice(0, 4) !== data.edition.id.slice(0, 4) && { year: 'numeric' };
-        const earlier = p.earlier ? `<span>From ${esc(day(p.published, { day: 'numeric', month: 'short', ...year }))}</span>` : '';
-        return `<p class="kicker"><span class="kicker-k">${esc(p.source)}</span> ${p.cover ? '<span class="kicker-flash">Cover story</span>' : ''}${earlier}</p>`;
-    }
-
-    /** One story. `size` is lead, rail or mod: a module `w` of 12 columns wide, which floats its
-     * figure in the corner for the text to wrap (wide) or puts its headline over it (the narrower
-     * of two). In the rail a story leads with its figure, or on a desktop goes without under a
-     * commentary's standfirst. On a phone every story but the lead shows its figure as a
-     * thumbnail. The title is the button that opens the story in place. */
-    function story(p, size, w = 0) {
-        const lead = size === 'lead';
-        const mod = size === 'mod';
-        const art = figure(p, lead);
-        const bare = size === 'rail' && p.commentary.length;
-        const headFirst = mod && w === 5;
-        const head = `<div class="story-head">
-                ${kicker(p)}
-                ${heading(marked(p.title))}
-                ${byline(p.authors)}
-                ${standfirst(p)}
-            </div>`;
-        const kind = mod ? `s-mod w${w}${w >= 7 ? ' side' : ''}` : `s-${size}`;
-        const marks = `${art && !bare ? ' has-fig' : ''}${art && bare ? ' bare' : ''}${headFirst ? ' head-first' : ''}${p.commentary.length ? ' has-note' : ''}`;
-        return `<article class="story ${kind}${marks}">
-            <div class="flow">${lead || headFirst ? head + art : art + head}${p.abstract ? `<p class="abstract">${marked(p.abstract)}</p>` : ''}</div>
-            ${links(p)}
-        </article>`;
-    }
-
-    // Each figure's width over height, so the widest goes in the widest slot.
-    const ratios = new Map();
-    const ratio = (p) => ratios.get(p.id) ?? (p.figure ? 1.3 : 0);
-
-    /** Each figure's proportions, for the desktop's slots. A phone only needs the lead's, to keep
-     * its place while it loads, so it fetches just that (the large one it shows). */
-    function measure(stories) {
-        const list = narrow.matches ? stories.slice(0, 1) : stories;
-        const todo = list.filter((p) => webLink(p.figure) && !ratios.has(p.id)).map((p) => new Promise((done) => {
-            const img = new Image();
-            img.referrerPolicy = 'no-referrer';
-            img.onload = () => { ratios.set(p.id, img.naturalWidth / img.naturalHeight); done(); };
-            img.onerror = done;
-            img.src = narrow.matches ? webLink(p.figure_large) || p.figure : p.figure;
-        }));
-        return Promise.race([Promise.all(todo), new Promise((done) => setTimeout(done, 1500))]);
-    }
-
-    /** The lead with a rail beside it, then a row of what the rail had no room for. The stories
-     * come in order (papers.front), the lead first, and are three at most (papers.MOST). */
-    function compose(stories) {
-        const [lead, ...queue] = stories;
-        const art = cover(lead);
-        // The rail runs as long as the lead: two stories, one less with the cover at its head or,
-        // on a desktop, beside a lead without a figure (its text is short).
-        const rail = queue.splice(0, 2 - !!art - (!narrow.matches && !ratio(lead)));
-        const front = rail.length || art ? `<div class="row row-front">${story(lead, 'lead')}<div class="rail">${art}${rail.map((p) => story(p, 'rail')).join('')}</div></div>`
-            : `<div class="row">${story(lead, 'lead')}</div>`;
-        // What's left, the wider figure in the wider slot.
-        const widths = queue.length > 1 ? [7, 5] : [12];
-        const rest = queue.sort((a, b) => ratio(b) - ratio(a)).map((p, i) => story(p, 'mod', widths[i])).join('');
-        return front + (rest && `<div class="row">${rest}</div>`);
-    }
-
-    // How tall a story's own content is (the grid stretches the story itself to its row).
-    const natural = (el) => [...el.children].filter((c) => c.offsetHeight).pop().getBoundingClientRect().bottom - el.getBoundingClientRect().top;
-
-    /** The line height of a story's abstract, and how far down its abstract starts. */
-    function lines(el) {
-        const abstract = el.querySelector('.flow .abstract');
-        return abstract && { top: abstract.offsetTop, line: parseFloat(getComputedStyle(abstract).lineHeight) };
-    }
-
-    /** How tall a story needs to be to show MIN_LINES of its abstract (or all of it, if shorter). */
-    function need(el) {
-        const l = lines(el);
-        if (!l) return natural(el);
-        const flow = el.querySelector('.flow');
-        return Math.min(natural(el), natural(el) - flow.offsetHeight + l.top + MIN_LINES * l.line);
-    }
-
-    /** Cut a story's text at a whole line so the story ends at `height`; the last line fades. */
-    function clamp(el, height) {
-        const l = lines(el);
-        if (!l || natural(el) <= height + 1) return;
-        const flow = el.querySelector('.flow');
-        const room = height - (natural(el) - flow.offsetHeight);
-        const n = Math.max(2, Math.floor((room - l.top) / l.line));
-        flow.style.maxHeight = `${l.top + n * l.line}px`;
-        flow.classList.add('cut');
-    }
-
-    /** Even out each row on a desktop: every story's text runs to the foot of its row, so no
-     * column ends with a gap. The row is as tall as its widest story (or the lead), to ROW_MAX,
-     * but never so short that a story beside it shows less than a few lines. */
-    function fit() {
-        const rows = [...document.querySelectorAll('#edition .row')];
-        for (const flow of document.querySelectorAll('#edition .flow')) { flow.style.maxHeight = ''; flow.classList.remove('cut'); }
-        if (narrow.matches) return;
-        for (const row of rows) {
-            const lead = row.querySelector('.s-lead');
-            if (lead) {
-                const rail = [...row.querySelectorAll('.rail .story')];
-                const gaps = rail.length > 1 ? (rail[1].getBoundingClientRect().top - rail[0].getBoundingClientRect().bottom) * (rail.length - 1) : 0;
-                const above = rail.length ? rail[0].getBoundingClientRect().top - lead.getBoundingClientRect().top : 0;   // the cover, if any
-                const each = Math.max((Math.min(natural(lead), ROW_MAX) - above - gaps) / (rail.length || 1), ...rail.map(need));
-                rail.forEach((el) => clamp(el, each));
-                clamp(lead, Math.max(ROW_MAX, above + gaps + each * rail.length));
-                continue;
-            }
-            const stories = [...row.children].filter((el) => !el.classList.contains('open'));
-            const widest = stories.reduce((a, b) => (b.offsetWidth > a.offsetWidth ? b : a), stories[0]);
-            if (!widest) continue;
-            const height = Math.min(Math.max(natural(widest), ...stories.map(need)), ROW_MAX);
-            stories.forEach((el) => clamp(el, height));
-        }
+        return link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(label)} <span aria-hidden="true">↗</span></a>` : '';
     }
 
     /** An issue as it came out: numbered by the day of the year, with its day. */
@@ -203,10 +47,7 @@
             $('edition').innerHTML = '<p class="press-empty">It comes out in the morning, at 8 in Hong Kong.</p>';
         } else {
             $('folio').innerHTML = `<span>No. ${e.number}</span><span>${esc(day(e.id, { weekday: 'short', day: 'numeric', month: 'short' }))}<span class="folio-year"> ${e.id.slice(0, 4)}</span></span>`;
-            $('edition').innerHTML = section('papers')?.length ? compose(section('papers')) : '';
-            fit();
-            // The lead's figure sets the front row's height once it's in.
-            $('edition').querySelector('.s-lead img')?.addEventListener('load', fit);
+            $('edition').innerHTML = '';
         }
         step('prev', e?.prev);
         step('next', e?.next);
@@ -254,9 +95,7 @@
             else {
                 data = first || await res.json();
                 failure = null;
-                // The woodcut needs only the day: it doesn't wait for the figures to be measured.
                 Woodcut.draw($('woodcut'), data.edition?.out);
-                await measure(section('papers') || []);
                 drawEdition();
                 drawPrint();
                 drawPoem();
@@ -279,7 +118,7 @@
     }
 
     // ---------- the forecast ----------
-    // The day's question about the world (forecast.py), set in the paper's own modules, shown
+    // The day's question about the world (forecast.py), set as a story, shown
     // open since they don't open or shut: the question as a story, with what the newsrooms wrote
     // as its standfirst, your answer beside it, then the results just in. The
     // crowd's odds come from the server only once you've answered, or once it can't be answered.
@@ -288,7 +127,7 @@
     const on = (iso) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
     const OUTCOME = { yes: 'Yes', no: 'No', void: 'Void: refunded, not scored' };
 
-    /** What the newsrooms Situation reads wrote on it the week before, like a commentary's standfirst. */
+    /** What the newsrooms Situation reads wrote on it the week before. */
     function reading(news) {
         return news.map((a) => `<div class="standfirst"><p class="standfirst-head"><span class="standfirst-k">${esc(a.outlet)}</span>
             <a href="${esc(webLink(a.url) || '#')}" target="_blank" rel="noopener">${esc(a.title)} <span aria-hidden="true">↗</span></a></p></div>`).join('');
@@ -375,17 +214,16 @@
     /** A picture with its text, set as a story, the whole of it beside the text: under its
      * section's head, a kicker (its parts already safe to put in the page), the title, the text and
      * its links, and under the picture who made it, when that's to be said. `shut`, its text is
-     * shut as a paper's is, its title the button that opens it to the whole text and the links;
+     * shut, its title the button that opens it to the whole text and the links;
      * the picture stays whole (dispatch.css). */
     function drawPicture(name, head, p, kicker, title, links, { caption = '', shut = false } = {}) {
         const el = $(name);
         el.hidden = !p;
         if (!p) { el.innerHTML = ''; return; }
-        ratios.set(p.id, p.ratio);
         const [first, ...more] = kicker.filter(Boolean);
         el.innerHTML = `<h2 class="section-head"><span>${head}</span><span class="n">${esc(p.source)}</span></h2>
-            <div class="row"><article class="story${shut ? '' : ' open'} w12 side has-fig">
-                <div class="flow">${figure(p, true, caption)}<div class="story-head">
+            <div class="row"><article class="story${shut ? '' : ' open'} w12 side">
+                <div class="flow">${figure(p, caption)}<div class="story-head">
                     <p class="kicker"><span class="kicker-k">${first}</span>${more.map((m) => `<span>${m}</span>`).join('')}</p>
                     ${heading(title, shut)}
                 </div><p class="abstract">${marked(p.text)}</p></div>
@@ -393,7 +231,7 @@
             </article></div>`;
     }
 
-    /** The day's print, whole, with what its museum says of it shut until it's opened, as a paper's text is. */
+    /** The day's print, whole, with what its museum says of it shut until it's opened. */
     function drawPrint() {
         const p = section('print');
         drawPicture('print', 'The day’s print', p, p ? [p.maker, p.date, p.technique].map(esc) : [], p && marked(p.title),
@@ -428,7 +266,7 @@
         const p = section('poem');
         const el = $('poem');
         el.hidden = !p;
-        // A poem is shown whole, to learn by heart; a passage, long, starts shut as a paper does.
+        // A poem is shown whole, to learn by heart; a passage, long, starts shut.
         const passage = !!p?.notes;
         el.innerHTML = p ? `<h2 class="section-head"><span>The day’s ${passage ? 'passage' : 'poem'}</span><span class="n">${esc(p.book)}</span></h2>
             <div class="row"><article class="story${passage ? '' : ' open'} w12" lang="zh-HK">
@@ -505,13 +343,11 @@
 
     // ---------- reading ----------
 
-    /** A story opens in place to its whole abstract, its figure at full size and the links out;
+    /** A story opens in place to its whole text and the links out;
      * a tap anywhere on it shuts it again (its row grows). Shut from below, it comes back into view. */
     function toggle(el) {
         const open = el.classList.toggle('open');
         el.querySelector('.story-open').setAttribute('aria-expanded', open);
-        const img = el.querySelector('.fig img[data-large]');
-        if (open && img) { img.src = img.dataset.large; img.removeAttribute('data-large'); }
         if (!open && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
     }
 
@@ -522,7 +358,7 @@
 
     function view(el) {
         const img = el.querySelector('.fig img');
-        $('viewerImg').src = img.dataset.large || img.src;
+        $('viewerImg').src = img.src;
         $('viewerImg').alt = img.alt;
         $('viewerTitle').textContent = el.querySelector('.story-title').textContent;
         $('viewerStage').classList.remove('zoomed');
@@ -549,13 +385,13 @@
         }
     });
 
-    /** A press on a story (a paper, the print, the bird, a passage) opens or shuts it; on an open one's figure, shows the figure. */
+    /** A press on a story (the print, the bird, a passage) opens or shuts it; on an open one's figure, shows the figure. */
     function read(e) {
         if (e.target.closest('.retry')) return load(fromPath());
         if (e.target.closest('a, .gloss, .gloss-note') || window.getSelection()?.toString()) return;
         const el = e.target.closest('.story');
         if (!el) return;
-        if (e.target.closest('.fig') && (el.classList.contains('open') || el.classList.contains('s-lead'))) return view(el);
+        if (e.target.closest('.fig') && el.classList.contains('open')) return view(el);
         if (el.querySelector('.story-open')) toggle(el);   // a poem shown whole doesn't shut
     }
     for (const id of ['edition', 'print', 'poem', 'bird']) $(id).addEventListener('click', read);
@@ -605,11 +441,8 @@
     let resizing = 0;
     window.addEventListener('resize', () => {
         clearTimeout(resizing);
-        resizing = setTimeout(() => { fit(); Woodcut.draw($('woodcut'), data?.edition?.out); }, 150);
+        resizing = setTimeout(() => Woodcut.draw($('woodcut'), data?.edition?.out), 150);
     });
-    // Turned wide (a tablet, a window), the desktop's slots need every figure's proportions.
-    narrow.addEventListener('change', () => data && !narrow.matches && measure(section('papers') || []).then(() => drawEdition()));
-    document.fonts?.ready.then(fit);
     /** Night or day on your clock: at night the figures, drawn on white, are dimmed. */
     const dusk = () => {
         const h = new Date().getHours();

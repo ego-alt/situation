@@ -43,19 +43,10 @@ CREATE TABLE IF NOT EXISTS day_tallies (
 CREATE TABLE IF NOT EXISTS labels (
 	id INTEGER NOT NULL, kind VARCHAR NOT NULL, snapshot VARCHAR NOT NULL, a JSON NOT NULL, b JSON NOT NULL,
 	answer VARCHAR NOT NULL, at DATETIME, source VARCHAR NOT NULL DEFAULT 'you', PRIMARY KEY (id));
-CREATE TABLE IF NOT EXISTS papers (
-	doi VARCHAR NOT NULL, journal VARCHAR NOT NULL, kind VARCHAR NOT NULL, title VARCHAR NOT NULL,
-	authors JSON, abstract VARCHAR, published DATE, url VARCHAR, figure VARCHAR, free JSON, "on" VARCHAR,
-	cover VARCHAR, fetched DATETIME, enriched DATETIME, ran VARCHAR, PRIMARY KEY (doi));
 CREATE INDEX IF NOT EXISTS ix_labels_kind ON labels (kind);
 CREATE INDEX IF NOT EXISTS ix_labels_snapshot ON labels (snapshot);
 CREATE INDEX IF NOT EXISTS ix_labels_source ON labels (source);
 CREATE INDEX IF NOT EXISTS ix_labels_at ON labels (at);
-CREATE INDEX IF NOT EXISTS ix_papers_on ON papers ("on");
-CREATE INDEX IF NOT EXISTS ix_papers_ran ON papers (ran);
-CREATE INDEX IF NOT EXISTS ix_papers_published ON papers (published);
-CREATE INDEX IF NOT EXISTS ix_papers_kind ON papers (kind);
-CREATE INDEX IF NOT EXISTS ix_papers_journal ON papers (journal);
 CREATE TABLE IF NOT EXISTS signals (
 	id VARCHAR NOT NULL, source VARCHAR NOT NULL, kind VARCHAR NOT NULL, level VARCHAR NOT NULL,
 	title VARCHAR NOT NULL, place VARCHAR, iso VARCHAR, lat FLOAT NOT NULL, lon FLOAT NOT NULL,

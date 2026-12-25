@@ -1,6 +1,5 @@
 /* Dispatch: the day's issue as a front page, in the map's glass and type: a nameplate and
- * folio, then its sections. A story leads with a rail, then rows of modules whose shape changes
- * row to row; the day's print, poem and question and the dates coming use the same modules. */
+ * folio, then its sections: the print, poem, bird and question as stories, and the dates coming. */
 .dispatch-page { height: auto; }
 .press { max-width: 1280px; margin: 0 auto; padding: 0 var(--space-8) calc(var(--space-8) + env(safe-area-inset-bottom)); }
 
@@ -44,16 +43,12 @@
 
 /* ---- rows: twelve columns, parted by hairlines ---- */
 .row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); padding: var(--space-6) 0; border-bottom: 1px solid var(--color-border-soft); }
-.row-front { border-bottom-color: var(--color-border); }
 .row:last-child { border-bottom: 0; }
 .row > * { grid-column: span 12; padding: 0 var(--space-6); }
 .row > :first-child { padding-left: 0; }
 .row > :last-child { padding-right: 0; }
 .row > * + * { border-left: 1px solid var(--color-border-soft); }
-.row-front > .s-lead { grid-column: span 8; }
-.rail { grid-column: span 4; display: flex; flex-direction: column; }
-.rail > .story + .story { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--color-border-soft); }
-.w4 { grid-column: span 4; } .w5 { grid-column: span 5; } .w7 { grid-column: span 7; } .w8 { grid-column: span 8; } .w12 { grid-column: span 12; }
+.w4 { grid-column: span 4; } .w8 { grid-column: span 8; } .w12 { grid-column: span 12; }
 
 /* ---- a story ---- */
 .story { min-width: 0; cursor: pointer; }
@@ -61,46 +56,24 @@
 .story-open { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer; }
 .story-open:focus-visible { outline: 1px solid var(--color-accent); outline-offset: var(--space-1); }
 
-/* Its figure, headline and abstract; cut at a whole line when its row is shorter (dispatch.js
-   fit), with the end of the last line faded. */
 .flow { position: relative; display: flow-root; overflow: clip; }   /* holds a floated figure taller than its text */
-.flow.cut {
-    mask: linear-gradient(#000, #000) top / 100% calc(100% - 1.55em) no-repeat,
-          linear-gradient(to left, transparent, #000 40%) bottom / 100% 1.55em no-repeat;
-}
-.story.open .flow { max-height: none !important; mask: none; }
 .kicker {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-2);
     font: 600 var(--text-xs)/var(--leading-label) var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted);
 }
 .kicker-k { color: var(--color-text-secondary); }
-.kicker-flash { color: var(--color-flash); }
-.kicker-flash:empty { display: none; }
-/* Says the story opens, and turns over once it has. */
 .story-title { margin: 0; font: 600 var(--text-base)/var(--leading-title) var(--font-sans); color: var(--color-text-primary); text-wrap: pretty; }
-.s-lead .story-title { font-size: var(--text-xl); letter-spacing: var(--tracking-tight); text-wrap: balance; }
-:is(.w7, .w8, .w12) .story-title { font-size: var(--text-lg); }
+:is(.w8, .w12) .story-title { font-size: var(--text-lg); }
 :is(.story-title, .abstract) :is(sub, sup) { line-height: 0; }
 .byline { margin: var(--space-2) 0 0; font: var(--text-xs) var(--font-sans); color: var(--color-text-muted); }
-/* What the commentary called it, under the paper's own title, and its summary: set off by a
-   rule, kept to a few lines until the story is opened. */
+/* What the newsrooms wrote on the question, under it: set off by a rule. */
 .standfirst { margin: var(--space-3) 0 0; padding-left: var(--space-3); border-left: 2px solid var(--color-border); }
 .standfirst-head { margin: 0; font-size: var(--text-sm); line-height: var(--leading-text); color: var(--color-text-primary); }
 /* A link in a line of text reads as the text; its arrow says it goes out. */
 .standfirst-head a { color: inherit; text-decoration: none; }
-.s-lead .standfirst-head { font-size: var(--text-base); }
-.standfirst-sum {
-    margin: var(--space-1) 0 0; font-size: var(--text-sm); line-height: var(--leading-text); font-style: italic; color: var(--color-text-secondary);
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
-}
-.story.open .standfirst-sum { display: block; }
-.story:not(.s-lead, .s-rail, .open) .standfirst-sum { display: none; }   /* the summary on the front row */
-.standfirst-sum i { font-style: normal; }
 .standfirst-k { margin-right: var(--space-1); font: 600 var(--text-xs) var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); }
 .abstract { margin: var(--space-3) 0 0; font-size: var(--text-sm); line-height: var(--leading-read); color: var(--color-text-secondary); hyphens: auto; }
 .flow .abstract { white-space: pre-line; }   /* the museum's paragraphs come parted by a blank line */
-.s-lead .abstract { margin-top: 0; font-size: var(--text-base); }
-.s-lead:not(.has-fig) .abstract { columns: 2; column-gap: var(--space-8); column-rule: 1px solid var(--color-border-soft); }
 /* The way out to where it's from, in an opened story only. */
 .story:not(.open) .links { display: none; }
 .links {
@@ -109,36 +82,16 @@
 }
 .links a { color: var(--color-text-secondary); text-decoration: none; }
 .links span { color: var(--color-text-muted); }
-.links .free { color: var(--color-accent); }
 
-/* Figures: cropped to the top in a module, whole in the lead or an opened story. */
+/* The print's and the bird's pictures, always whole: only their text is shut. */
 .fig { margin: 0 0 var(--space-4); border-radius: var(--radius-sm); overflow: hidden; }
-.fig img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
-/* Under a photograph, who took it and its licence, as a paper credits one. */
+.fig img { display: block; width: 100%; height: 100%; max-height: 520px; object-fit: contain; object-position: top center; }
+/* Under a photograph, who took it and its licence. */
 .fig figcaption { padding-top: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
 .fig figcaption a { color: inherit; text-decoration: none; }
-.s-mod .fig { aspect-ratio: 4 / 3; }
-.w5 .fig { aspect-ratio: 16 / 9; }
-/* Opened, a cropped figure is shown whole; the lead's already is, so it stays as it was. */
-/* An opened story's figure is whole, and the print's and the bird's always are: only their text is shut. */
-:is(.story.open, #print .story, #bird .story):not(.s-lead) .fig { aspect-ratio: auto; }
-:is(.story.open, #print .story, #bird .story):not(.s-lead) .fig img { max-height: 520px; object-fit: contain; }
-/* The lead and a wide module set the figure in the corner and wrap the text around and under it. */
-.s-lead .story-head { margin-bottom: var(--space-4); }
-.s-lead .fig { float: left; width: calc(50% - var(--space-3)); margin: var(--space-1) var(--space-6) var(--space-3) 0; }
-.s-lead .fig img { max-height: 440px; object-fit: contain; }
 .side .fig { float: left; width: 45%; margin: var(--space-1) var(--space-6) var(--space-3) 0; }
 .side .story-head { display: flow-root; }   /* beside the figure: the title, a button, can't wrap round it */
-/* The narrower of two modules sets its headline over the figure. */
-.head-first .fig { margin: var(--space-4) 0 0; }
-/* The issue's cover, at the head of the rail: the cover beside its caption. */
-.rail-cover { display: flex; gap: var(--space-4); align-items: flex-end; margin: 0 0 var(--space-6); padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-border-soft); }
-.rail-cover img { display: block; width: 50%; height: auto; max-height: 320px; object-fit: contain; object-position: left bottom; border-radius: var(--radius-sm); border: 1px solid var(--color-border-soft); }
-.rail-cover figcaption { display: flex; flex-direction: column; gap: var(--space-1); }
-.rail-cover-k { font: 600 var(--text-xs) var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-flash); }
-.rail-cover-note { font: italic var(--text-sm)/var(--leading-text) var(--font-sans); color: var(--color-text-secondary); }
-
-/* ---- the sections after the stories; the dates coming a few lines each, down two columns ---- */
+/* ---- the sections; the dates coming a few lines each, down two columns ---- */
 .rest { margin-top: var(--space-6); }
 /* Dates (dispatch.js): a row each, the date in its own column, what it is beside it. */
 .dates {
@@ -154,18 +107,13 @@
 @media (hover: hover) {
     :is(.links, .standfirst-head) a:hover { color: var(--color-text-primary); }
 }
-/* On a desktop a commentary's paper in the rail, and a narrow slot with a wide figure, go without
-   theirs; the print and the bird are as wide as their height allows. */
+/* On a desktop the print and the bird are as wide as their height allows. */
 @media (min-width: 861px) {
-    .bare .fig { display: none; }
     :is(#print, #bird) .fig { width: min(45%, calc(520px * var(--r))); }
 }
 
-/* The day's print, poem, bird and question and the dates coming are set in these same modules; the print, the bird
-   and a passage open as a paper does, the rest are shown whole. The print and the poem share a row: the print with
-   its text, the poem a column wide beside it. */
 .story:not(:has(.story-open)) { cursor: auto; }   /* only a story that opens is pressed */
-/* Shut, the print, the bird and a passage have the first --lines of their text (the front page's rows are cut by dispatch.js fit). */
+/* Shut, the print, the bird and a passage have the first --lines of their text */
 :is(#print, #bird, #poem) .story:not(.open) .abstract { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; }
 :is(#print, #bird) { --lines: 4; }
 #poem { --lines: 6; }
@@ -230,14 +178,13 @@
 .viewer-stage.zoomed { align-items: flex-start; justify-content: flex-start; }
 .viewer-stage.zoomed img { flex: none; width: 250%; max-width: none; max-height: none; cursor: zoom-out; }
 /* At night (dispatch.js) the images, mostly drawn on white, are dimmed to sit with the glass. */
-.night :is(.fig, .rail-cover, .viewer-stage) img { filter: brightness(0.7); }
+.night :is(.fig, .viewer-stage) img { filter: brightness(0.7); }
 .viewer-hint {
     margin: 0; padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
     text-align: center; font: var(--text-xs) var(--font-mono); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-text-muted);
 }
 
-/* ---- phone: a list, the lead on top. Every other story has its figure as a thumbnail beside
-   the title and, without a commentary, two lines of its abstract; it opens to all of it. ---- */
+/* ---- phone: a list, each picture over its text ---- */
 @media (max-width: 860px) {
     .press { padding: 0 var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom)); }
     .masthead { padding-top: var(--space-4); }
@@ -252,42 +199,18 @@
     .folio-step { min-width: var(--tap); padding: 0; }
     .folio .folio-step { min-width: 0; }
     .folio .folio-step-label, .folio-year { display: none; }
-    .row, .rail { display: block; padding: 0; border: 0; }
+    .row { display: block; padding: 0; border: 0; }
     .row > * { padding: 0; border-left: 0; }
-    .rail > .story + .story { margin: 0; border-top: 0; }
     .story { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border-soft); }
-    .s-lead { padding-top: var(--space-6); }
-    .s-lead .story-head { margin-bottom: 0; }
-    .s-lead .fig { float: none; width: auto; margin: var(--space-4) 0 0; }
-    .s-lead .fig img { max-height: 280px; object-fit: contain; }
-    /* The lead's figure keeps its shape while it loads, so nothing under it jumps. */
-    .s-lead .fig[style] { aspect-ratio: var(--r); width: min(100%, calc(280px * var(--r))); margin-inline: auto; }
-    .s-lead .fig[style] img { max-height: none; }
-    .story:not(.s-lead) .flow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head fig" "abs abs"; }
-    .story:not(.s-lead) .story-head { grid-area: head; }
-    .story:not(.s-lead) .fig { grid-area: fig; float: none; width: 72px; aspect-ratio: 1; margin: var(--space-1) 0 0 var(--space-4); }
-    .story:not(.s-lead) .fig img { object-fit: cover; object-position: top center; }
-    .story:not(.s-lead) .abstract { grid-area: abs; }
-    .story:not(.s-lead, .open) .abstract { margin-top: var(--space-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-    .has-note:not(.open) .abstract { display: none; }
-    :is(.story.open, #print .story, #bird .story):not(.s-lead) .flow { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "fig" "abs"; }
-    :is(.story.open, #print .story, #bird .story):not(.s-lead) .fig { width: auto; aspect-ratio: auto; margin: var(--space-4) 0 0; }
-    :is(.story.open, #print .story, #bird .story):not(.s-lead) .fig img { height: auto; max-height: 70vh; object-fit: contain; }
-    .s-lead .story-title { font-size: var(--text-lg); }
-    .s-mod .story-title { font-size: var(--text-base); }
-    .s-lead .standfirst-head { font-size: var(--text-sm); }
-    /* A story shut on a phone: no authors, and what the commentary said kept to two lines. */
-    .story:not(.open) .byline { display: none; }
+    .side .flow { display: flex; flex-direction: column; }
+    .side .story-head { order: -1; }
+    .side .fig { float: none; width: auto; margin: var(--space-4) 0 0; }
+    .side .fig img { height: auto; max-height: 70vh; }
     :is(#print, #bird) { --lines: 2; }
-    .story:not(.open) .standfirst-sum { -webkit-line-clamp: 2; }
     .links { row-gap: 0; margin-top: 0; }    /* the links' own finger-sized height (.tap) is the room above them */
     .asking > .story:first-child { padding-bottom: 0; border-bottom: 0; }
     .asking > .answer { padding-top: 0; }
     .links a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); }
-    .s-lead .abstract, .s-lead:not(.has-fig) .abstract { columns: auto; margin-top: var(--space-3); font-size: var(--text-sm); }
-    .s-lead:not(.open) .abstract { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
-    .rail-cover { margin: 0; padding: var(--space-4) 0; }
-    .rail-cover img { width: 40%; }
     .back { display: block; }
     /* One rule between sections: the last story or item before one goes without its own. */
     .row:last-child .story:last-child { border-bottom: 0; }

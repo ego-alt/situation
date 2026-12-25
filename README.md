@@ -36,21 +36,16 @@ How importance is decided, and what comes next: [`docs/design.md`](docs/design.m
 
 ## Dispatch
 
-The second tab is a daily issue to read, out each morning at 8 in Hong Kong: a front page read in place, then a print, a poem to learn by heart (some days a passage of 古文觀止 with notes on its words), a bird, one question about the world, and the dates coming up: public holidays, World Cup climbing, the UFC.
+The second tab is a daily issue to read, out each morning at 8 in Hong Kong: a print, a poem to learn by heart (some days a passage of 古文觀止 with notes on its words), a bird, one question about the world, and the dates coming up: public holidays, World Cup climbing, the UFC.
 
-**Its sections are sources**, as the news's outlets are (`rust/src/dispatch/`). Each reads its sources as the issue is made up and gives what the issue keeps: the papers (`rust/src/dispatch/papers.rs`), then the print, the poem, the bird and the dates (`rust/src/dispatch/sections/`), in the order of the page. A section whose source doesn't answer is missed that day; what each has run is remembered (`Shown`) so nothing comes again until the rest of what it could run has; and an issue is all its sections or none. Every section reads its sources for the morning: only the poems, which had to be put right first, are kept in the app. A new section is one function and its place in `publish`.
+**Its sections are sources**, as the news's outlets are (`rust/src/dispatch/`). Each reads its sources as the issue is made up and gives what the issue keeps: the print, the poem, the bird and the dates (`rust/src/dispatch/sections/`), in the order of the page. A section whose source doesn't answer is missed that day, and with neither the print nor the bird the issue waits for the next round; what each has run is remembered (`Shown`) so nothing comes again until the rest of what it could run has; and an issue is all its sections or none. Every section reads its sources for the morning: only the poems, which had to be put right first, are kept in the app. A new section is one function and its place in `publish`.
 
 - **A woodcut at its head.** Under the nameplate and its vermilion 邸報 seal, the mouth of the Pearl River engraved in the page's light lines: hatched land and woodcut peaks, the sea lined along the shore, and faintly over the sea the sky above Hong Kong at 9pm the day the issue came out, its bright stars (織女 and 牛郎 named), the river of stars and the moon at its phase. It's drawn in the page from the date and the map's own coastline (`static/js/woodcut.js`), the same every time an issue is opened.
 - **One issue a day, kept as it came out.** An issue is made up when it comes out, from what its sources say then, and is fixed from then on; a day the server missed has no issue. Step through issues with ‹ and › or the arrow keys; each has its own address (`/dispatch/2026-11-12`).
-- **Read there.** Every story has its abstract, its authors and its picture (dimmed from 7pm to 7am, as they're drawn on white); the links under it are for going further. One story leads, with the others beside and under it, the wider figure taking the wider slot; on a phone it's a list.
+- **Read there.** The print, the bird and a passage open in place to their whole text; their pictures are dimmed from 7pm to 7am.
 - **A rolling week.** Dispatch is a periodical, not an archive: today's issue and the six before it are kept, and the oldest goes as each new one comes out.
 
-**The front page** is the day's papers, when there are some.
-
-- **Papers** (`rust/src/dispatch/papers.rs`), only what the journals made more of: the cover story (Nature's issue page names it) and the papers a journal commissioned a commentary on (News & Views, Perspective, Preview, Dispatch, Commentary, Primer), with the commentary's headline and summary under their own, and a free copy (PubMed Central, open access or the preprint) when there is one. A paper isn't shown the day it's published: the last three weeks of each journal are read as an issue is made up, those waiting are spread over the days, at most three an issue and on some days none, and each runs once. A commentary is tied to the paper PubMed links it to, or else to the latest of its own journal's papers that it cites. A paper whose commentary came weeks after it is marked *From* its date.
-- **The journals** are in `rust/src/sources/journals.rs` (Nature, Science, Neuron, Current Biology, PNAS, PLOS Biology), with how each one's papers are chosen: all of a neuroscience journal, a publisher's own subject feeds, or the words of a field (the brain, animals, people, evolution) in the title and abstract. Whatever its journal, a paper on the environment and its conservation is left out (`LEFT_OUT`). They're read as an issue is made up from [Europe PMC](https://europepmc.org/) (abstracts, article types, free copies and PubMed's commentary links), with Crossref for a commentary's references and the publishers' pages for figures. Science's site turns automated readers away, so its papers have no figure.
-
-An issue waits for the journals to answer; a calendar that doesn't is only missed that day, and the line under the nameplate says so. `situation dispatch` makes up today's issue now (the server does as it comes out).
+The line under the nameplate names a source that didn't answer. `situation dispatch` makes up today's issue now (the server does as it comes out).
 
 **The day's print.** A Japanese or Chinese print from the [Cleveland Museum of Art](https://www.clevelandart.org/open-access)'s open access collection (CC0), whole, with what the museum says of it (`rust/src/dispatch/sections/`): read from the museum's API as the issue is made up, one of the hundred or so it wrote enough about.
 
@@ -88,8 +83,8 @@ The Python in `tools/` does what Rust shouldn't: asking the stack's model (throu
 
 ```
 main.rs        the commands (serve, fetch, dispatch, forecast, check, parity, train, export)
-sources/       everything read from outside, in one place: outlets.rs (the news), journals.rs
-               (Dispatch's papers), endpoints.rs (every other service), all one shape (Endpoint)
+sources/       everything read from outside, in one place: outlets.rs (the news),
+               endpoints.rs (every other service), all one shape (Endpoint)
 ingest/        reading them: the feeds and Wikipedia (fetch.rs, feed.rs), disasters (signals.rs),
                the live layers (live/: sirens, outages, jamming, aircraft, on their own loop)
 engine/        the news pipeline: is it news (news.rs), one event (cluster.rs, checked by the
@@ -97,7 +92,7 @@ engine/        the news pipeline: is it news (news.rs), one event (cluster.rs, c
 geo/           where: countries, places inside them, time zones and facts, the map's projection
 ml/            the embedding (embed.rs, wordpiece.rs) and the models learned from your labels (learn.rs)
 reader/        what you do that's learned from: swiping away (dismissed.rs), /label (labels.rs)
-dispatch/      the daily issue: papers.rs, sections/ (print, poem, bird, dates), forecast/
+dispatch/      the daily issue: sections/ (print, poem, bird, dates), forecast/
 server/        the routes (web/: news, issue, label, files), the page's data, the fetch loop
 support/       plumbing: http, the language model (llm.rs), db, failures, paths, the command line, randomness, small helpers
 tools/         run on the Mac, never by the server: train, export, parity, ground truth, metrics
@@ -142,7 +137,7 @@ Served at `/situation/` behind the [dashboard](../dashboard)'s nginx. How the st
 
 ## Data
 
-- `instance/situation.db`: articles from the last 30 days, the stories they form, Wikipedia snapshots, your labels, the papers and commentaries Dispatch has read in the last four weeks, its last seven issues, and each day's question with your answers.
+- `instance/situation.db`: articles from the last 30 days, the stories they form, Wikipedia snapshots, your labels, Dispatch's last seven issues, and each day's question with your answers.
 - `instance/models/`: the models `situation train fit --save` and `tools/fit_news.py --save` fitted.
 - `models/potion-base-8M/`: the embedding model (MIT licence, minishlab), downloaded into the image at build time.
 - `instance/snapshots/`: the articles as they were when you labelled (one every 6 hours while you do; ones without labels go after 30 days).

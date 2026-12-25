@@ -1,4 +1,4 @@
-//! Dispatch's sections other than the papers, a file each: the print, the poem, the bird and
+//! Dispatch's sections, a file each: the print, the poem, the bird and
 //! the dates. Here, what each has run (the shown table), so nothing runs again until the rest
 //! of what it could run has.
 //!
