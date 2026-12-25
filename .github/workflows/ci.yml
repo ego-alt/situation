@@ -41,16 +41,15 @@ jobs:
         working-directory: rust
     steps:
       - uses: actions/checkout@v4
-      - name: Toolchain
-        run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - name: Use the image's Rust
+        run: rustup default "$(sed -n 's/^FROM rust:\([0-9.]*\).*/\1/p' ../Dockerfile)" && rustup component add clippy
       - uses: actions/cache@v4
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             rust/target
-          key: rust-${{ hashFiles('rust/Cargo.lock') }}
-          restore-keys: rust-
+          key: rust-${{ hashFiles('rust/Cargo.lock', 'Dockerfile') }}
       - name: The embedding model
         working-directory: .
         run: |

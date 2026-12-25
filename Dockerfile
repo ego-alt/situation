@@ -4,7 +4,7 @@
 # a copy of the database; none of it is in the image.
 
 # ---------- the binary ----------
-FROM rust:1-bookworm AS build
+FROM rust:1.100-bookworm AS build
 WORKDIR /src/rust
 # The dependencies first, so a change to the code doesn't build them again.
 COPY rust/Cargo.toml rust/Cargo.lock ./
