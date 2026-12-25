@@ -5,7 +5,7 @@ An open-source intelligence wall for the home stack: the day's news in the world
 ![Situation](images/situation-2026-12.png)
 
 <p>
-  <img src="images/headline-2026-10.png" alt="A headline open: the map goes to the places it names, the French riots in Paris, Lyon, Limoges and Marseille" width="49%">
+  <img src="images/headline-2026-12.png" alt="A headline open: every outlet's own version, and the map at the place it names" width="49%">
   <img src="images/country-2026-12.png" alt="Ukraine picked: its card, its stories, and every place its war's reports named this week" width="49%">
 </p>
 
