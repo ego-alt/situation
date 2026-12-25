@@ -114,6 +114,7 @@ mod tests {
         let christmas = breaks(day("2026-12-20"), day("2026-12-31"));
         assert_eq!(christmas.len(), 1);
         assert_eq!((s(&christmas[0], "title"), s(&christmas[0], "day"), s(&christmas[0], "until")), ("Christmas Day", "2026-12-25", "2026-12-26"));
+        assert_eq!(s(&christmas[0], "note"), "Boxing Day");
         let easter = breaks(day("2026-04-01"), day("2026-04-10"));
         assert_eq!(easter.len(), 1, "Good Friday to the day after Easter Monday, over the weekend");
         assert_eq!((s(&easter[0], "day"), s(&easter[0], "until")), ("2026-04-03", "2026-04-07"));

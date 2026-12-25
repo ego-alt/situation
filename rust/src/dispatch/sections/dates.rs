@@ -85,17 +85,16 @@ pub(super) fn breaks(first_day: NaiveDate, last_day: NaiveDate) -> Vec<Value> {
         if run.last().unwrap().0 < first_day || run[0].0 > last_day {
             continue;
         }
-        let mut names: Vec<String> = vec![];
+        let mut names: Vec<&str> = vec![];
         for (_, both) in &run {
             for n in both.split("; ") {
-                let n = n.strip_suffix(" (observed)").unwrap_or(n).to_string();
                 if !names.contains(&n) {
                     names.push(n);
                 }
             }
         }
         let note = if names.len() > 1 { json!(names[1..].join("; ")) } else { Value::Null };
-        out.push(entry("Holiday", &names[0], run[0].0, Some(run.last().unwrap().0), &[("note", note)]));
+        out.push(entry("Holiday", names[0], run[0].0, Some(run.last().unwrap().0), &[("note", note)]));
     }
     out
 }
