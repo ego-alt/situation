@@ -23,7 +23,7 @@
     const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (_) { return null; } };
     let before = store(SEEN_KEY);       // null: the first visit, when nothing is marked
     let openId = null;
-    let filter = null;                 // { label, isos?: Set, ids?: Set, track?: [] } when the list shows one place
+    let filter = null;                 // { label, isos?: Set, ids?: Set, country?: iso } when the list shows one place
     let failure = null;                // 'offline' | 'signed-out' while refreshes fail
     // While a headline is open and the map went to it, where the map was before;
     // null once the user moves the map themselves (then closing leaves it be).
@@ -445,19 +445,20 @@
         }
     }
 
-    /** An active situation's past week: every place named there, bigger the more
-     * often, fading with age. Shown while that situation is picked. */
+    /** The past week of a war in the country picked: every place its reports name there,
+     * bigger the more often, fading with age. */
     function drawTrack(upp, taken = []) {
         const layer = $('track');
         layer.innerHTML = '';
-        if (!filter?.track?.length) return;
+        const track = filter?.country ? [...new Map(data.ongoing.flatMap((w) => w.track).filter((t) => t.iso === filter.country).map((t) => [t.name, t])).values()] : [];
+        if (!track.length) return;
         const now = Date.now();
         const named = new Set(data.stories.flatMap((s) => (s.spots || []).map((p) => p.name)));
-        for (const t of filter.track) {
+        for (const t of track) {
             const r = (3 + Math.sqrt(t.n) * 2.2) * upp;
             taken.push([t.x - r, t.y - r, 2 * r, 2 * r]);
         }
-        for (const [i, t] of filter.track.entries()) {
+        for (const [i, t] of track.entries()) {
             const hours = (now - new Date(t.last)) / 3600000;
             const fresh = Math.max(0.25, 1 - hours / 168);
             const r = (3 + Math.sqrt(t.n) * 2.2) * upp;
@@ -899,16 +900,6 @@
         document.querySelector(`[data-section="${name}"]`).focus({ preventScroll: true });
     }
 
-    function situationsHtml(situations) {
-        const rows = situations.map((o, i) => {
-            const latest = o.latest ? `<p class="latest">${esc(o.latest)}</p>`
-                : `<p class="latest quiet">${o.singles ? 'Only single-outlet reports today.' : 'No new reports today.'}</p>`;
-            return `<div class="item situation" data-situation="${i}" tabindex="0" role="button">
-                <div class="topic">${esc(o.topic)}</div>${latest}</div>`;
-        }).join('');
-        return section('Active situations', situations.length, `<div class="situations">${rows}</div>`);
-    }
-
     // ---------- signals: disaster alerts and strong earthquakes (rust/src/ingest/signals.rs) ----------
 
     // ---------- the live layers (rust/src/ingest/live/) ----------
@@ -1195,6 +1186,7 @@
         if (!card || card instanceof Promise) return '';
         const now = card.zone ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: card.zone }) : '';
         const languages = (card.languages || []).map((code) => named('language', code)).filter(Boolean);
+        const wars = data.ongoing.filter((w) => w.isos.includes(iso)).map((w) => w.topic);
         const facts = [
             card.capital && ['Capital', esc(card.capital)],
             card.leader && ['Leader', esc(card.leader)],
@@ -1202,6 +1194,7 @@
             (card.population || card.area) && ['Size', [card.population && `${compact.format(card.population)} people`,
                 card.area && `${compact.format(card.area)} km²`].filter(Boolean).join(' · ')],
             languages.length && ['Language', esc(languages.join(', '))],
+            wars.length && ['Ongoing', wars.map(esc).join('<br>')],
             ['In the news', card.last
                 ? `${card.stories_30d} in 30 days · last ${ago(card.last.at)} ago`
                 : 'Nothing in 30 days'],
@@ -1243,7 +1236,6 @@
                 : '<div class="empty">Quiet. Nothing in the last 24 hours.</div>';
         }
         html += signalsHtml((data.signals || []).filter((g) => !filter || (!filter.ids && filter.isos.has(g.iso))));
-        if (!filter) html += situationsHtml(data.ongoing.filter((o) => o.topic));
         const shown = filter ? filter.label : '';
         if (shown !== lastShown) {
             $('feed').classList.remove('swap');
@@ -1328,18 +1320,13 @@
         }
     }
 
-    function showPlace(label, isos, { zoom = null, track = null } = {}) {
-        const country = isos.length === 1 && !track ? isos[0] : null;
+    function showPlace(label, isos, { zoom = null } = {}) {
+        const country = isos.length === 1 ? isos[0] : null;
         if (country) loadCard(country);
-        filter = { label, isos: new Set(isos), track, country };
+        filter = { label, isos: new Set(isos), country };
         following = null;
         showFiltered();
-        if (track?.length) {
-            setView(fit([Math.min(...track.map((t) => t.x)), Math.min(...track.map((t) => t.y)),
-                Math.max(...track.map((t) => t.x)), Math.max(...track.map((t) => t.y))], 20), true);
-        } else if (zoom) {
-            zoomTo([zoom]);
-        }
+        if (zoom) zoomTo([zoom]);
     }
 
     function showStories(label, ids) {
@@ -1377,12 +1364,6 @@
         if (undo) return restore(Number(undo.closest('[data-undo]').dataset.undo));
         const signal = e.target.closest('.item[data-signal]');
         if (signal) return showSignal(signal.dataset.signal);
-        const situation = e.target.closest('.item[data-situation]');
-        if (situation) {
-            const o = data.ongoing.filter((x) => x.topic)[Number(situation.dataset.situation)];
-            if (o) showPlace(o.topic, o.isos, { zoom: o.isos[0], track: o.track });
-            return;
-        }
         const item = e.target.closest('.item[data-id]');
         if (item) toggle(Number(item.dataset.id));
     });
@@ -1390,7 +1371,7 @@
         const story = e.target.closest('.item[data-id]');
         if (story && (e.key === 'Delete' || e.key === 'Backspace')) return dismiss(story);
         if (e.key !== 'Enter' && e.key !== ' ') return;
-        const item = e.target.closest('.item[data-id], .item[data-situation], .item[data-signal]');
+        const item = e.target.closest('.item[data-id], .item[data-signal]');
         if (!item) return;
         e.preventDefault();
         item.click();

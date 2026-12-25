@@ -12,7 +12,6 @@ use serde_json::{Map, Value, json};
 use crate::geo;
 use crate::engine::{ongoing, pipeline};
 use crate::engine::model::Time;
-use crate::engine::ongoing::articles_by_id;
 use crate::engine::pipeline::{Article, Story};
 use crate::engine::tier::{Tier, clean_title, is_headline};
 use crate::engine::text::tokens;
@@ -60,21 +59,16 @@ pub fn build(conn: &Connection, now: Time) -> Result<Value> {
     let shown = pipeline::on_screen(conn, now)?;
     let itn = pipeline::latest_itn(conn)?;
     let ids: Vec<i64> = shown.iter().flat_map(|s| s.articles.iter().copied()).collect();
-    let articles = articles_by_id(conn, &ids)?;
+    let articles = pipeline::articles_by_id(conn, &ids)?;
     let mut stories = vec![];
     for s in &shown {
         stories.push(story(conn, s, &articles, now)?);
     }
-    let ongoing: Vec<Value> = ongoing::follow(conn, &itn.ongoing, now)?
-        .into_iter()
-        .map(|o| {
-            json!({
-                "topic": o.topic, "isos": o.isos,
-                "story_ids": o.stories.iter().map(|s| s.id).collect::<Vec<_>>(),
-                "latest": o.stories.first().map(|s| s.headline.clone()),
-                "singles": o.singles,
-                "track": o.track.iter().map(|tr| spot(&tr.spot, &[("n", json!(tr.n)), ("last", iso(Some(tr.last)))])).collect::<Vec<_>>(),
-            })
+    let ongoing: Vec<Value> = ongoing::wars(conn, &itn.ongoing, now)?
+        .iter()
+        .map(|w| {
+            let track: Vec<Value> = w.track.iter().map(|tr| spot(&tr.spot, &[("n", json!(tr.n)), ("last", iso(Some(tr.last)))])).collect();
+            json!({"topic": w.topic, "isos": w.isos, "track": track})
         })
         .collect();
     let watched: i64 = conn.query_row("SELECT count(*) FROM stories WHERE stories.closed = 0", [], |r| r.get(0))?;

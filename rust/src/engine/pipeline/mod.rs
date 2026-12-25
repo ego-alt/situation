@@ -24,7 +24,7 @@ use crate::sources::outlets::FEEDS;
 use crate::support::db;
 use crate::support::db::t;
 
-pub use articles::{ARTICLE_COLUMNS, Article, FeedItem, article_row, store};
+pub use articles::{ARTICLE_COLUMNS, Article, FeedItem, article_row, articles_by_id, store};
 pub use itn::{Itn, latest_itn, save_itn};
 pub use regroup::regroup;
 pub use stories::{Story, load_stories};

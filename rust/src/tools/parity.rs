@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
 use crate::geo;
-use crate::engine::{news, ongoing, pipeline, tier};
+use crate::engine::{news, pipeline, tier};
 use crate::ml::{embed, learn};
 use crate::server::page;
 use crate::sources::outlets;
@@ -88,7 +88,7 @@ fn dump_articles(conn: &rusqlite::Connection) -> Result<Vec<Value>> {
 fn dump_stories(conn: &rusqlite::Connection) -> Result<Vec<Value>> {
     let stories = pipeline::load_stories(conn, "ORDER BY stories.id", [])?;
     let ids: Vec<i64> = stories.iter().flat_map(|s| s.articles.iter().copied()).collect();
-    let arts = ongoing::articles_by_id(conn, &ids)?;
+    let arts = pipeline::articles_by_id(conn, &ids)?;
     let urls = |s: &pipeline::Story| {
         let mut u: Vec<String> = s.articles.iter().filter_map(|id| arts.get(id)).map(|a| a.url.clone()).collect();
         u.sort();

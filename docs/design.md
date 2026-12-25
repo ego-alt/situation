@@ -16,9 +16,9 @@ So the job isn't "more news". It's a **filter with a high bar**, delivered somew
 
 1. **Few, and only what matters.** A normal day shows five to ten stories out of several hundred. A quiet day shows fewer, and the page says so. Nothing is padded.
 2. **Headlines first.** Each story is one line saying what happened, plus the outlets that carry it. Reading more is one tap away, at the source.
-3. **Importance is what a story is about.** Not how many outlets carry it or how loudly, and not whether today's step is a big one: coverage only confirms a story and orders its tier.
+3. **Importance is reach.** How far beyond its own place, company or people a story goes, whatever its subject. Not how many outlets carry it or how loudly, and not whether today's step is a big one: coverage only confirms a story and orders its tier.
 4. **No notifications.** Nothing is pushed: the page is there when you want to look.
-5. **Storylines over items.** Ongoing situations (a war, an outbreak, unrest) are tracked as one thing that develops, not re-announced every day.
+5. **Storylines over items.** A thing that runs for days (an election, a truce, a disaster's aftermath) is one story that develops, not re-announced every day.
 6. **Bends without AI.** The stack's language model (on the Mac mini) judges each event and checks that each story on the page is one, after the page is out. While it's away its saved verdicts stand, new events carried by four or more outlets show as PRIORITY.
 
 ## Sources
@@ -48,7 +48,7 @@ Every fetch (every 15 minutes):
 
    **Hong Kong's own news** is LOCAL by its source: grouped on its own (`rust/src/engine/local.rs`: shared pairs of characters, over 24 hours), never judged, and one outlet is enough. As nothing sorts them, the page shows eight.
 5. **Running stories** (`rust/src/engine/situations.rs`): many events that are part of one thing, found from the news itself. Words whose use jumps over the last day against the fortnight before (at least 12 articles, 6 outlets, three times the usual rate; never a name that's always in the news, like "Trump") and mostly appear together are one candidate. An event joins when most of its articles use its words and it's near the candidate in meaning; a story stays in one country, needs three events, two of them carried by two or more outlets and none holding more than 70% of its articles (one big event is already a story), and words besides place names ("White House" is where, not what). It's named for a phrase at least three of its events use ("US midterm elections"), as their headlines write it; with none, its words were only shared by the day's stories ("president"), and there's no running story. It has its gravest event's tier. The page shows it once, its events as developments. Within a running story, an article the learned news filter doubts counts when the stricter rules call it news ("US midterms: Democrat wins North Carolina" is how running stories are headlined); election results pages are never news.
-6. **Ongoing:** each item in ITN's "Ongoing" list becomes a storyline. A story attaches to it when its headline names one of the situation's countries, it or most of its articles do so in the words of conflict, and it's near the week's coverage in meaning; the page shows its latest development.
+6. **Ongoing** (`rust/src/engine/ongoing.rs`): each war in ITN's "Ongoing" list has a track, the places the week's reports of it name in its countries. A country's card names its wars, and its map shows the track.
 
 ## The pipeline: four questions
 
@@ -59,7 +59,7 @@ Every article goes through four decisions, in order. Each has its own ground tru
 | **1. News** | Is this a report of something happening? | objective | the model | precision and recall of what's dropped (dropping real news costs more than letting cruft through) | a learned model on the feed's own evidence (`engine/news.rs`), with hand rules behind it |
 | **2. Event** | Do these articles report one thing that happened? | objective | the model, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`tools/metrics.rs`) | hand rules (`engine/cluster.rs`) |
 | **3. Situation** | Are these events part of one running story? | mixed: wars are objective, how wide is taste | the model with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`engine/situations.rs`), and Wikipedia's "Ongoing" list matched by country |
-| **4. Tier** | What is it about: flash, priority, routine or nothing? | taste | you, reading the page | is the page right | the language model with your rubric (`engine/judge.rs`), and two rules (`engine/tier.rs`) |
+| **4. Tier** | How far does it reach: flash, priority, routine or nothing? | taste | you, reading the page | is the page right | the language model with your rubric (`engine/judge.rs`), and two rules (`engine/tier.rs`) |
 
 On the side: **where** each event happens (`geo/`, or a place model trained on the labelled places).
 
@@ -129,7 +129,6 @@ The shipped model trains on the first two together (disputed labels left out), s
 
 **Situation**
 - Label running stories, a week at a time, and measure them.
-- Join Wikipedia's "Ongoing" list and running stories into one list.
 
 **The product**
 - A neutral headline and a "why it matters" line for each story, from the stack's model. Without the model, the most-shared outlet title stays.

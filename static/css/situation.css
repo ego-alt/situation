@@ -271,9 +271,6 @@ button.section-head:focus-visible { outline: 1px solid var(--color-accent); outl
 .sources a { color: var(--color-text-secondary); text-decoration: none; }
 @media (hover: hover) { .sources a:hover { color: var(--color-text-primary); text-decoration: underline; } }
 .sources .outlet { font: var(--text-xs) var(--font-mono); color: var(--color-text-muted); display: block; }
-.situations .topic { font: 600 var(--text-sm) var(--font-mono); color: var(--color-accent); letter-spacing: var(--tracking-label); text-transform: uppercase; }
-.situations .latest { margin: var(--space-1) 0 0; color: var(--color-text-secondary); font-size: var(--text-sm); }
-.situations .latest.quiet { color: var(--color-text-muted); }
 #feed.swap { animation: swap 0.22s ease-out; }
 @keyframes swap { from { opacity: 0; transform: translateY(4px); } }
 .empty { padding: var(--space-6) var(--space-4); color: var(--color-text-muted); font: var(--text-sm) var(--font-mono); }

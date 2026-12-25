@@ -18,15 +18,13 @@ use crate::support::llm::Model;
 const ARTICLES: usize = 20;
 const SUMMARY_WORDS: usize = 35;
 
-const RUBRIC: &str = "You sort the news for one reader who wants to know what is happening in the world. Sort the story these articles tell by what it is about, as a whole and not by its latest report, and never by how many outlets carry it or how loudly.
+const RUBRIC: &str = "You sort the news for one reader who wants to know what is happening in the world. Sort the story these articles tell by how far it reaches, whatever its subject, as a whole and not by its latest report, and never by how many outlets carry it or how loudly.
 
 - flash: grave, and it has happened. A war begins or ends, a coup, a government or national leader falls, a major escalation, a market crash, an attack or disaster so grave that a whole country stops for it. A threat or a warning is never flash.
-- priority: world affairs, however small or temporary today's step is.
-  - war and peace: fighting, strikes, truces, troops and weapons, threats of force between countries
-  - power: who governs a country or a world body, elections, crises of government
-  - a country's laws, national policies and the court rulings on them; deals, disputes, sanctions and trade between countries
-  - terror attacks, and deadly disasters: floods, landslides, earthquakes, crashes
-- routine: other real news. A company, product, industry or city; a criminal or private court case; weather and travel; budgets and forecasts; science, space, technology and health; a local accident or crime; a famous person's death.
+- priority: it reaches well beyond the place, company or people it happened to.
+  - always, however small or temporary today's step is: war and peace (fighting, strikes, truces, troops and weapons, threats of force between countries); who governs a country or a world body; national laws and policies and the court rulings on them; disputes, sanctions and deals between countries; terror attacks; deadly floods, landslides, earthquakes and crashes
+  - business, technology, courts and science too, when a great many people feel it or it sets the course for others: a giant company banned, broken up, charged or collapsing; a landmark ruling; a breach of a great many people's data; an outage across countries; a new power or danger in AI; a real breakthrough in medicine or science
+- routine: real news that stays with one company, industry, city, court or community. Share sales, results and products; ordinary trials; weather and travel; budgets and forecasts; trade rules for one kind of goods; remarks and opinions; a study or a mission going to plan; a local accident, freak accident or crime; a famous person's death.
 - none: not news. Ceremonies, traditions, profiles, a royal or celebrity's daily life, sport and entertainment.
 
 Write nothing yourself: answer only by calling judge, once.";

@@ -32,7 +32,7 @@ const JOIN: f64 = 0.5;
 const MIN_EVENTS: usize = 3;
 const MIN_SHARED: usize = 2;
 const DOMINANT: f64 = 0.7;
-pub const NEAR: f32 = 0.45;
+const NEAR: f32 = 0.45;
 
 pub fn day() -> Duration {
     Duration::hours(DAY_HOURS)
@@ -127,7 +127,7 @@ static PLACE_WORDS: LazyLock<HashSet<String>> =
     LazyLock::new(|| place_names().into_iter().flat_map(|n| tokens(n).into_keys()).collect());
 
 /// The articles' mean meaning vector, unit length; None without the model.
-pub fn meaning<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>) -> Option<Vec<f32>> {
+fn meaning<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>) -> Option<Vec<f32>> {
     let texts: Vec<String> = texts.into_iter().map(|(t, s)| embed::text(t, s)).collect();
     if texts.is_empty() {
         return None;

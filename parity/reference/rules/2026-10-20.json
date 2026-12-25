@@ -38828,9 +38828,6 @@
     "isos": [
      "ET"
     ],
-    "latest": null,
-    "singles": 2,
-    "story_ids": [],
     "topic": "Ethiopian offensive",
     "track": [
      {
@@ -38849,12 +38846,6 @@
    {
     "isos": [
      "IR"
-    ],
-    "latest": "Strait of Hormuz scoured for spilt cargo after Iran attacks container ships",
-    "singles": 2,
-    "story_ids": [
-     53,
-     46
     ],
     "topic": "Iran war",
     "track": [
@@ -38886,14 +38877,6 @@
     "isos": [
      "RU",
      "UA"
-    ],
-    "latest": "Zelenskyy says Ukraine got no early warning from partners as Russia hits the power grid again",
-    "singles": 9,
-    "story_ids": [
-     13,
-     12,
-     22,
-     46
     ],
     "topic": "Russo-Ukrainian war",
     "track": [
@@ -38957,12 +38940,6 @@
    {
     "isos": [
      "YE"
-    ],
-    "latest": "Saudi Arabia cancels 2026 ‘Davos in the Desert’ amid Houthi attacks",
-    "singles": 0,
-    "story_ids": [
-     6,
-     14
     ],
     "topic": "Yemen offensives",
     "track": [

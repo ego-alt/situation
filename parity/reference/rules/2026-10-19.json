@@ -17242,9 +17242,6 @@
     "isos": [
      "ET"
     ],
-    "latest": null,
-    "singles": 0,
-    "story_ids": [],
     "topic": "Ethiopian offensive",
     "track": []
    },
@@ -17252,9 +17249,6 @@
     "isos": [
      "IR"
     ],
-    "latest": null,
-    "singles": 2,
-    "story_ids": [],
     "topic": "Iran war",
     "track": [
      {
@@ -17274,14 +17268,6 @@
     "isos": [
      "RU",
      "UA"
-    ],
-    "latest": "US gave us no warning of Russian strikes on Kyiv power plants, Zelenskyy says",
-    "singles": 5,
-    "story_ids": [
-     4,
-     14,
-     25,
-     27
     ],
     "topic": "Russo-Ukrainian war",
     "track": [
@@ -17323,11 +17309,6 @@
    {
     "isos": [
      "YE"
-    ],
-    "latest": "GCC condemns Houthi attacks on Saudi Arabia as Yemen fighting intensifies",
-    "singles": 0,
-    "story_ids": [
-     10
     ],
     "topic": "Yemen offensives",
     "track": []

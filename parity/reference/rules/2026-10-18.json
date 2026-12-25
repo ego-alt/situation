@@ -16314,9 +16314,6 @@
     "isos": [
      "ET"
     ],
-    "latest": null,
-    "singles": 0,
-    "story_ids": [],
     "topic": "Ethiopian offensive",
     "track": [
      {
@@ -16336,9 +16333,6 @@
     "isos": [
      "IR"
     ],
-    "latest": null,
-    "singles": 1,
-    "story_ids": [],
     "topic": "Iran war",
     "track": [
      {
@@ -16358,13 +16352,6 @@
     "isos": [
      "RU",
      "UA"
-    ],
-    "latest": "Zelensky holds US talks as Trump accuses him of not wanting peace",
-    "singles": 4,
-    "story_ids": [
-     6,
-     21,
-     22
     ],
     "topic": "Russo-Ukrainian war",
     "track": [
@@ -16417,11 +16404,6 @@
    {
     "isos": [
      "YE"
-    ],
-    "latest": "GCC condemns Houthi attacks on Saudi Arabia as Yemen fighting intensifies",
-    "singles": 1,
-    "story_ids": [
-     8
     ],
     "topic": "Yemen offensives",
     "track": [

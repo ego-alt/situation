@@ -1,6 +1,8 @@
 //! Articles: the feeds' items stored as they come (once each), the places they name, and
 //! the ones in the window a regrouping looks at.
 
+use std::collections::HashMap;
+
 use anyhow::Result;
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -119,4 +121,17 @@ pub fn in_window(conn: &Connection, now: Time) -> Result<Vec<Article>> {
     let mut stmt = conn.prepare(&sql)?;
     let rows = stmt.query_map(params![since, since], article_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(rows)
+}
+
+pub fn articles_by_id(conn: &Connection, ids: &[i64]) -> Result<HashMap<i64, Article>> {
+    let mut out = HashMap::new();
+    for chunk in ids.chunks(500) {
+        let marks = vec!["?"; chunk.len()].join(",");
+        let mut stmt = conn.prepare(&format!("SELECT {} FROM articles WHERE articles.id IN ({marks})", ARTICLE_COLUMNS))?;
+        for a in stmt.query_map(rusqlite::params_from_iter(chunk), article_row)? {
+            let a = a?;
+            out.insert(a.id, a);
+        }
+    }
+    Ok(out)
 }

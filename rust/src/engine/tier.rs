@@ -67,27 +67,6 @@ fn half_day() -> Duration {
     Duration::hours(12)
 }
 
-static SOFT: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(concat!(
-        r"(?i)\b(football|soccer|premier league|champions league|la liga|serie a|bundesliga|fifa|uefa|",
-        r"world cup|olympics?|paralympics?|tennis|wimbledon|grand slam|cricket|rugby|golf|nba|nfl|mlb|nhl|",
-        r"formula (?:one|1)|f1|grand prix|boxing|ufc|marathon|transfer window|striker|midfielder|goalkeeper|",
-        r"coach|playoffs?|ronaldo|messi|celebrity|celebrities|actor|actress|singer|rapper|pop star|album|",
-        r"box office|oscars?|grammys?|emmys?|bafta|eurovision|fashion week|red carpet|k-pop|reality (?:tv|show))\b"
-    ))
-    .unwrap()
-});
-
-/// Most of a story's headlines are about sport or entertainment.
-pub fn is_soft<'a>(titles: impl IntoIterator<Item = &'a str>) -> bool {
-    let (mut hits, mut n) = (0, 0);
-    for t in titles {
-        n += 1;
-        hits += SOFT.is_match(t) as usize;
-    }
-    hits * 2 >= n && hits > 0
-}
-
 static NOT_A_HEADLINE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
         r"(?i)\b(live|watch|replay|in pictures|photos?|video|what to know|what we know|explainer|opinion|",

@@ -2,26 +2,25 @@
 
 An open-source intelligence wall for the home stack: the world map with the countries in today's serious stories lit up, and only the headlines that clear a high bar.
 
-![Situation](images/situation-2026-10.png)
+![Situation](images/situation-2026-12.png)
 
 <p>
   <img src="images/headline-2026-10.png" alt="A headline open: the map goes to the places it names, the French riots in Paris, Lyon, Limoges and Marseille" width="49%">
-  <img src="images/active-situation-2026-10.png" alt="An active situation, the Russo-Ukrainian war: every place named there this week" width="49%">
+  <img src="images/country-2026-12.png" alt="Ukraine picked: its card, its stories, and every place its war's reports named this week" width="49%">
 </p>
 
-![On a phone: today's stories, a country, and an active situation](images/phone-2026-10.png)
+![On a phone: today's stories, and a country at war](images/phone-2026-12.png)
 
 ## Features
 
 - **The map** is the centrepiece. Each country with FLASH or PRIORITY news is tinted, amber or blue, and named on the map; close up, cities in the news are small dots. Tap a country to see its stories. The map uses the Patterson projection, so countries keep their familiar shapes, and fills the screen edge to edge.
-- **Zoom in on a place.** Pinch, scroll or tap a country to zoom: regions and cities appear, and stories show as the places they name, such as the cities of the French riots. Tap an active situation to see every place named there in the past week, bigger the more often and fading with age. That shows where the reporting is, which isn't a verified front line.
-- **The map follows what you pick.** A country, a place or an active situation filters the list and zooms the map to it; *Show all* brings back both. Moving the map yourself never changes the list, and *World* only zooms out.
-- **A high bar.** Fifteen newsrooms on four continents, the AP and Reuters wires among them, are read every 15 minutes and grouped by event. The stack's language model then sorts each event by what it's about, never by how loudly it's covered. A story needs two outlets to be shown.
-- **Three tiers.** FLASH: grave and just happened (a war, a coup, a disaster a whole country stops for); after half a day it moves to PRIORITY. PRIORITY: world affairs (war and peace, who governs, national laws, dealings between countries, terror attacks and great disasters). ROUTINE: other real news. The rest isn't shown.
+- **Zoom in on a place.** Pinch, scroll or tap a country to zoom: regions and cities appear, and stories show as the places they name, such as the cities of the French riots. Tap a country at war to see every place named there in the past week, bigger the more often and fading with age. That shows where the reporting is, which isn't a verified front line.
+- **The map follows what you pick.** A country or a place filters the list and zooms the map to it; *Show all* brings back both. Moving the map yourself never changes the list, and *World* only zooms out.
+- **A high bar.** Fifteen newsrooms on four continents, the AP and Reuters wires among them, are read every 15 minutes and grouped by event. The stack's language model then sorts each event by how far it reaches, never by how loudly it's covered. A story needs two outlets to be shown.
+- **Three tiers.** FLASH: grave and just happened (a war, a coup, a disaster a whole country stops for); after half a day it moves to PRIORITY. PRIORITY: it reaches well beyond where it happened, whatever its subject. World affairs always do; so do a landmark ruling, a giant company banned or a real breakthrough. ROUTINE: real news that stays with one company, city or court. The rest isn't shown.
 - **LOCAL.** Hong Kong's own news in Chinese, from 香港電台, 明報, Yahoo 新聞, 集誌社 and the Observatory's warnings, under the newsroom's own headline: eight stories, the most carried first, then the newest. They're LOCAL by where they come from, and the model isn't asked.
 - **Running stories.** An election night, a disaster's aftermath, a summit: many events that are each small but part of one thing. Situation spots them from the news itself (the words their coverage suddenly uses, across many outlets and events, kept to one country) and shows each once, with its biggest developments under it, in the tier of its gravest event. An election is one item with its calls under it, instead of a scatter of race results.
 - **Signals.** What disaster monitors see, often before the news: GDACS's orange and red alerts for earthquakes, cyclones, eruptions and floods, and USGS earthquakes of magnitude 6.5 or more (or with damage expected, or a tsunami). Each is a thin coral ring on the map and a line in its own short section, shown while it happens and for two days after; when the news covers it, the story says how long before the first report it was seen.
-- **Active situations.** Wikipedia's "Ongoing" list (wars, offensives, outbreaks), each with its latest development that more than one outlet carries.
 - **Fold a section.** Tap its bar to fold it away and again to bring it back; the bar keeps its count, and the device remembers.
 - **Swipe away what you don't care about.** Swipe a headline right to left (or press Delete on it) and it leaves your list and the map, with Undo in its place for a few seconds. Each is kept on the server with the story as it was shown (`dismissed`).
 - **What's new since you last looked.** Stories you haven't seen are marked *new*, and those whose headline has moved on *updated*; opening one clears it. It's kept on your device, and a first visit marks nothing.
