@@ -22,7 +22,7 @@ An open-source intelligence wall for the home stack: the world map with the coun
 - **Running stories.** An election night, a disaster's aftermath, a summit: many events that are each small but part of one thing. Situation spots them from the news itself (the words their coverage suddenly uses, across many outlets and events, kept to one country) and shows each once, with its biggest developments under it, and FLASH while several are breaking at once. An election is one item with its calls under it, instead of a scatter of race results.
 - **Signals.** What disaster monitors see, often before the news: GDACS's orange and red alerts for earthquakes, cyclones, eruptions and floods, and USGS earthquakes of magnitude 6.5 or more (or with damage expected, or a tsunami). Each is a thin coral ring on the map and a line in its own short section, shown while it happens and for two days after; when the news covers it, the story says how long before the first report it was seen.
 - **Active situations.** Wikipedia's "Ongoing" list (wars, offensives, outbreaks), each with its latest development that more than one outlet carries.
-- **Swipe away what you don't care about.** Swipe a headline right to left (or press Delete on it) and it leaves your list and the map, with Undo in its place for a few seconds. Each is kept on the server with the story as it was shown (`dismissed`), as what you weren't interested in.
+- **Swipe away what you don't care about.** Swipe a headline right to left (or press Delete on it) and it leaves your list and the map, with Undo in its place for a few seconds. Each is kept on the server with the story as it was shown (`dismissed`).
 - **What's new since you last looked.** Stories you haven't seen are marked *new*, and those whose headline has moved on *updated*; opening one clears it. It's kept on your device, and a first visit marks nothing.
 - **Honest about itself.** If the news on screen is old, the server can't be reached or you've been signed out, the page says so; a feed that has gone quiet shows in the status bar.
 - **Regions as areas.** Close up, a region in the news (Alberta, the Donetsk region) is tinted as its outline; cities stay dots.
@@ -90,10 +90,10 @@ ingest/        reading them: the feeds and Wikipedia (fetch.rs, feed.rs), disast
 engine/        the news pipeline: is it news (news.rs), one event (cluster.rs, checked by the
                language model in review.rs), one running story (situations.rs), how much it matters (score.rs), and the round (pipeline/)
 geo/           where: countries, places inside them, time zones and facts, the map's projection
-ml/            the embedding (embed.rs, wordpiece.rs) and the models learned from your labels (learn.rs)
-reader/        what you do that's learned from: swiping away (dismissed.rs), /label (labels.rs)
+ml/            the embedding (embed.rs, wordpiece.rs) and the models learned from labelled news (learn.rs)
+reader/        what you do on the page: swiping away (dismissed.rs)
 dispatch/      the daily issue: sections/ (print, poem, bird, dates), forecast/
-server/        the routes (web/: news, issue, label, files), the page's data, the fetch loop
+server/        the routes (web/: news, issue, files), the page's data, the fetch loop
 support/       plumbing: http, the language model (llm.rs), db, failures, paths, the command line, randomness, small helpers
 tools/         run on the Mac, never by the server: train, export, parity, ground truth, metrics
 ```
@@ -102,16 +102,13 @@ Tuning (thresholds, weights, how often) is at the top of the module it tunes.
 
 ### Measuring it
 
-`/label` (linked at the foot of the page) asks what only you can answer: which of two stories matters more, and whether you'd want a story on your page at all. Swiping a headline away on News counts too: each swipe keeps the snapshot it was made on, and `situation train` reads it as every story you kept on that page beating the one you swiped.
-
 Which news articles report one event is labelled by the stack's model, a week at a time, into the ground truth for grouping (one file per week in `instance/groundtruth/`):
 
 ```sh
 rust/target/release/situation export week /tmp/situation.db /tmp/week.json   # last full week's windows, bundled
 uv run python -I tools/label_week.py /tmp/week.json   # label it (steps in its docstring)
 rust/target/release/situation train grouping                                 # score the grouping on it (--review: with the language model's check)
-rust/target/release/situation train evaluate /tmp/situation.db              # the ranking and the bar against your labels
-rust/target/release/situation train fit /tmp/situation.db --save             # fit the rank and place models
+rust/target/release/situation train fit --save                               # fit the place model
 ```
 
 Grouping is scored per article (B-cubed, `rust/src/tools/metrics.rs`), over all articles and over headline-size events, with bootstrap intervals. Stage 1's news model: `situation export news /tmp/news.json.gz`, then `uv run python -I tools/fit_news.py /tmp/news.json.gz [--save]`. Where each stage stands and what's next: [`docs/design.md`](docs/design.md).
@@ -137,10 +134,9 @@ Served at `/situation/` behind the [dashboard](../dashboard)'s nginx. How the st
 
 ## Data
 
-- `instance/situation.db`: articles from the last 30 days, the stories they form, Wikipedia snapshots, your labels, Dispatch's last seven issues, and each day's question with your answers.
+- `instance/situation.db`: articles from the last 30 days, the stories they form, Wikipedia snapshots, Dispatch's last seven issues, and each day's question with your answers.
 - `instance/models/`: the models `situation train fit --save` and `tools/fit_news.py --save` fitted.
 - `models/potion-base-8M/`: the embedding model (MIT licence, minishlab), downloaded into the image at build time.
-- `instance/snapshots/`: the articles as they were when you labelled (one every 6 hours while you do; ones without labels go after 30 days).
 - The map is built from Natural Earth's 1:110m countries (public domain) with `python -I tools/build_map.py <countries.geojson>`; it writes `static/map/world.json` and `data/countries.json`.
 - The zoomed-in map and the place names come from Natural Earth's 1:10m countries and states/provinces, and GeoNames' towns of over 15,000 people (CC BY 4.0, [geonames.org](https://www.geonames.org/)). `tools/build_regions.py` writes `static/map/regions/<country>.json` (loaded as you zoom) and `data/gazetteer.json`; its docstring says how to run it.
 - Fonts: Inter, IBM Plex Mono and, for the poem or passage, the seal and the woodcut, 昭源宋體 Chiron Sung HK cut to the characters they use (all SIL Open Font License), served by the app.

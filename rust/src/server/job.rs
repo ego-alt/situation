@@ -15,7 +15,6 @@ use crate::engine::ongoing::articles_by_id;
 use crate::engine::pipeline::{self, Article};
 use crate::engine::review;
 use crate::ingest::{fetch, signals};
-use crate::reader::labels;
 use crate::server::page;
 use crate::support::db;
 use crate::support::llm::{self, Model};
@@ -46,7 +45,6 @@ pub fn fetch_once(conn: &Connection, now: Time) -> Result<pipeline::RunResult> {
         eprintln!("signals: {e:#}");     // the disaster services are extra: the news goes on without them
     }
     pipeline::prune(conn, now)?;
-    labels::prune_snapshots(conn, now)?;
     page::publish(conn, now)?;
     Ok(result)
 }

@@ -22,11 +22,10 @@ use serde_json::{Value, json};
 use crate::engine::news;
 use crate::engine::model::Item;
 use crate::ml::embed;
-use crate::reader::labels::read_snapshot;
 use crate::sources::outlets::by_key;
 use crate::support::cli::arg;
 use crate::tools::groundtruth;
-use crate::tools::groundtruth::{piece, read_gz};
+use crate::tools::groundtruth::{piece, read_gz, read_snapshot};
 
 pub fn run(args: &[String]) -> Result<()> {
     match args.get(2).map(String::as_str) {

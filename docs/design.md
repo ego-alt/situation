@@ -85,7 +85,7 @@ The engine is Rust (`rust/src/`); measuring runs from the same binary on a datab
 - **`rust/src/tools/groundtruth.rs`**: reads the event ground truth, one file per ISO week in `instance/groundtruth/` (not in git, backed up on the Pi). Each file records its rubric and model, its windows (a weekday and a weekend) and the model's labels; `situation train grouping` reviews each window.
 - **`tools/label_week.py`**: labels a week, one request at a time (a run that stops carries on where it was), from `situation export week` on a database copy. The database keeps 30 days, so any recent week can be labelled after the fact.
 - **`situation train grouping`**: the deployed grouping against the ground truth, with intervals. A change to the rules is judged by its score before and after.
-- **`/label` and `situation train`**: your rankings and bar answers (`rust/src/reader/labels.rs`), their scoring (`train evaluate`) and the rank and place models fitted on them (`train fit`).
+- **`situation train fit`**: the place model, fitted on the ground truth's places.
 - **`tools/fit_news.py`**: stage 1's model, cross-validated and fitted on `situation export news`.
 
 #### The labelled data
@@ -120,7 +120,6 @@ The shipped model trains on the first two together (disputed labels left out), s
 
 **Tier**
 - Set the Headline bar and the ten-story cap from the daily counts in `day_tallies`.
-- Rank more stories on `/label`, then train the rank model. Keep it only if it beats the hand score on labels it hasn't seen.
 
 **News**
 - One final test on a week the model has never seen.

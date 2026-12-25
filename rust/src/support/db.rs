@@ -40,13 +40,6 @@ CREATE TABLE IF NOT EXISTS source_status (
 CREATE TABLE IF NOT EXISTS day_tallies (
 	day DATE NOT NULL, major INTEGER NOT NULL, headline INTEGER NOT NULL, cleared INTEGER NOT NULL,
 	PRIMARY KEY (day));
-CREATE TABLE IF NOT EXISTS labels (
-	id INTEGER NOT NULL, kind VARCHAR NOT NULL, snapshot VARCHAR NOT NULL, a JSON NOT NULL, b JSON NOT NULL,
-	answer VARCHAR NOT NULL, at DATETIME, source VARCHAR NOT NULL DEFAULT 'you', PRIMARY KEY (id));
-CREATE INDEX IF NOT EXISTS ix_labels_kind ON labels (kind);
-CREATE INDEX IF NOT EXISTS ix_labels_snapshot ON labels (snapshot);
-CREATE INDEX IF NOT EXISTS ix_labels_source ON labels (source);
-CREATE INDEX IF NOT EXISTS ix_labels_at ON labels (at);
 CREATE TABLE IF NOT EXISTS signals (
 	id VARCHAR NOT NULL, source VARCHAR NOT NULL, kind VARCHAR NOT NULL, level VARCHAR NOT NULL,
 	title VARCHAR NOT NULL, place VARCHAR, iso VARCHAR, lat FLOAT NOT NULL, lon FLOAT NOT NULL,
@@ -65,7 +58,7 @@ CREATE TABLE IF NOT EXISTS pages (id INTEGER NOT NULL, made DATETIME NOT NULL, b
 CREATE TABLE IF NOT EXISTS issues (edition VARCHAR NOT NULL, out DATETIME NOT NULL, sections JSON NOT NULL, PRIMARY KEY (edition));
 CREATE TABLE IF NOT EXISTS dismissed (
 	user VARCHAR NOT NULL, story_id INTEGER NOT NULL, at DATETIME NOT NULL, story JSON NOT NULL,
-	snapshot VARCHAR, urls JSON, PRIMARY KEY (user, story_id));
+	PRIMARY KEY (user, story_id));
 CREATE TABLE IF NOT EXISTS reviews (
 	id INTEGER NOT NULL, asker VARCHAR NOT NULL, events JSON NOT NULL, at DATETIME NOT NULL, PRIMARY KEY (id));
 CREATE TABLE IF NOT EXISTS shown (
@@ -81,17 +74,8 @@ pub fn open(path: &std::path::Path) -> Result<Connection> {
     // The nightly backup reads it through SQLite's backup API, which takes the log in.
     conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.execute_batch(SCHEMA)?;
-    for (table, column, kind) in ADDED {
-        let has: bool = conn.query_row(&format!("SELECT count(*) FROM pragma_table_info('{table}') WHERE name = ?"), [column], |r| r.get::<_, i64>(0))? > 0;
-        if !has {
-            conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {column} {kind}"))?;
-        }
-    }
     Ok(conn)
 }
-
-/// Columns added to a table after databases with it were made: added to those on opening.
-const ADDED: [(&str, &str, &str); 2] = [("dismissed", "snapshot", "VARCHAR"), ("dismissed", "urls", "JSON")];
 
 /// A connection to a database whose schema is already there.
 pub fn connect(path: &std::path::Path) -> Result<Connection> {

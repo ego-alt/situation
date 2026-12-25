@@ -12,9 +12,9 @@ use crate::engine::news::{formats, is_news};
 use crate::engine::score::{Assessment, BACKGROUND, HEADLINE, MAJOR, assess, clean_title, is_headline, match_itn, pick_headline};
 use crate::geo::{locate, places, spots};
 use crate::ml::learn;
-use crate::reader::labels::read_snapshot;
 use crate::server::page::develops;
 use crate::sources::outlets::by_key;
+use crate::tools::groundtruth::read_snapshot;
 
 fn now() -> Time {
     Utc.with_ymd_and_hms(2026, 10, 19, 2, 0, 0).unwrap()
@@ -23,8 +23,9 @@ fn now() -> Time {
 /// A real snapshot, as the fetcher read it, and its "In the news".
 fn snapshot(day: &str) -> (Vec<Item>, Vec<String>) {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../parity/snapshots/snapshot-{day}.json"));
-    let s = read_snapshot(&serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()).unwrap();
-    (s.items, s.itn)
+    let data = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let itn = |data: &serde_json::Value| data["itn"]["items"].as_array().unwrap().iter().map(|i| i.as_str().unwrap().to_string()).collect();
+    (read_snapshot(&data).unwrap().items, itn(&data))
 }
 
 fn find<'a>(groups: &'a [Vec<Item>], words: &[&str]) -> &'a Vec<Item> {

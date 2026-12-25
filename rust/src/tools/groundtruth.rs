@@ -3,7 +3,7 @@
 //! Each week holds two 48-hour windows of articles; for each, which are news (stage 1's
 //! truth) and their partition into events, each with where it happens (stage 2's).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
@@ -11,7 +11,38 @@ use anyhow::{Context, Result};
 use serde_json::Value;
 
 use crate::engine::model::Item;
-use crate::reader::labels::{Snapshot, read_snapshot};
+use crate::sources::outlets::by_key;
+use crate::support::db::iso_time;
+
+/// A window's articles.
+pub struct Snapshot {
+    pub items: Vec<Item>,
+}
+
+/// A snapshot's items deduplicated, with their outlets and times, as the pipeline sees them.
+pub fn read_snapshot(data: &Value) -> Result<Snapshot> {
+    let taken = iso_time(data["taken"].as_str().unwrap_or("")).ok_or_else(|| anyhow::anyhow!("no time taken"))?;
+    let mut seen = HashSet::new();
+    let mut items = vec![];
+    for (n, i) in data["items"].as_array().into_iter().flatten().enumerate() {
+        let url = i["url"].as_str().unwrap_or("").to_string();
+        let Some(src) = by_key(i["source"].as_str().unwrap_or("")) else { continue };
+        if !seen.insert(url.clone()) {
+            continue;
+        }
+        items.push(Item {
+            id: n as i64,
+            source: src.key.into(),
+            outlet: src.outlet.into(),
+            title: i["title"].as_str().unwrap_or("").into(),
+            summary: i["summary"].as_str().map(str::to_string),
+            url,
+            position: i["position"].as_i64(),
+            published: i["published"].as_str().and_then(iso_time).unwrap_or(taken),
+        });
+    }
+    Ok(Snapshot { items })
+}
 
 /// Evaluation uses at most the newest this many weeks.
 pub const KEEP_WEEKS: usize = 12;
@@ -106,7 +137,7 @@ pub fn windows(dir: &Path, newest: usize) -> Result<Vec<Window>> {
 /// many carry to headline size, how much the biggest dominate, how many are single articles.
 pub fn describe(w: &Window) -> String {
     let mut sizes: HashMap<&str, usize> = HashMap::new();
-    let mut outlets: HashMap<&str, std::collections::HashSet<&str>> = HashMap::new();
+    let mut outlets: HashMap<&str, HashSet<&str>> = HashMap::new();
     let mut title: HashMap<&str, &str> = HashMap::new();
     for a in w.items() {
         let e = w.truth[&a.url].as_str();

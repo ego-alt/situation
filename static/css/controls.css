@@ -2,7 +2,6 @@
  * Components may place or size a button, nothing more.
  *   .btn        a bordered mono chip, quiet until hovered (Show all, Try again)
  *   .btn-float  the same, on glass over the map (zoom)
- *   .btn-lg     a big choice to tap (the labelling page)
  *   .btn-ghost  bare words that act (Sync in the bar)
  * and its one slider:
  *   .range      a track filled up to a needle, over a No · 50 · Yes scale (the forecast's chance);
@@ -26,14 +25,6 @@
 .btn:disabled { opacity: 0.5; cursor: default; }
 
 .btn-float { background: var(--color-bg-overlay); font-size: var(--text-sm); }
-
-.btn-lg {
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-lg);
-    background: var(--color-bg-inset);
-    color: var(--color-text-primary);
-    font: var(--text-sm) var(--font-sans);
-}
 
 .btn-ghost { border-color: transparent; color: inherit; font: inherit; letter-spacing: inherit; }
 
@@ -68,7 +59,6 @@
 /* Hover only where there's a pointer to hover with: on a touch screen it sticks after a tap. */
 @media (hover: hover) {
     .btn:hover:not(:disabled) { color: var(--color-text-primary); border-color: var(--color-text-muted); }
-    .btn-lg:hover:not(:disabled) { color: var(--color-text-primary); border-color: var(--color-accent); }
     .btn-ghost:hover:not(:disabled) { border-color: var(--color-border); }
 }
 

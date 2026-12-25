@@ -73,7 +73,7 @@ fn main() -> Result<()> {
         Some("check") => {
             paths::from_env(&args);
             println!("embedding model at {}: {}", paths::embed().display(), if embed::available() { "loaded" } else { "MISSING" });
-            for name in ["news", "rank", "place", "meaning"] {
+            for name in ["news", "place", "meaning"] {
                 println!("model {name}: {}", if learn::load(name).is_some() { "saved" } else { "none (hand rules)" });
             }
             let until = sections::holidays_until();

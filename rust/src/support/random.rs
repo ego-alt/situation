@@ -1,6 +1,6 @@
 //! The few random draws the app makes: Dispatch's sections shuffle what they haven't run
 //! with a seed of the edition, so remaking an issue picks the same; the forecast breaks ties
-//! and /label picks its next question with a fresh one. SplitMix64: small, fast and even
+//! with a fresh one. SplitMix64: small, fast and even
 //! enough for choosing among a few hundred things. Nothing here is for secrets.
 
 use sha2::{Digest, Sha256};
@@ -26,11 +26,6 @@ impl Random {
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
         z ^ (z >> 31)
-    }
-
-    /// In [0, 1).
-    pub fn random(&mut self) -> f64 {
-        (self.next() >> 11) as f64 / (1u64 << 53) as f64
     }
 
     /// In [0, n), without the bias of a plain remainder.
@@ -78,12 +73,10 @@ mod tests {
     }
 
     #[test]
-    fn draws_are_in_range_and_spread() {
+    fn draws_are_spread() {
         let mut r = Random::from_str("x");
         let mut seen = [0usize; 4];
         for _ in 0..4000 {
-            let f = r.random();
-            assert!((0.0..1.0).contains(&f));
             seen[*r.choice(&[0, 1, 2, 3])] += 1;
         }
         assert!(seen.iter().all(|n| (850..1150).contains(n)), "{seen:?}");

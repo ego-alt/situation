@@ -1,4 +1,4 @@
-//! The small models learned from your labels, read from instance/models/<name>.json. Fitting
+//! The small models learned from labelled news, read from instance/models/<name>.json. Fitting
 //! them is `situation train` (tools/train.rs), and the news model's tools/fit_news.py.
 
 use std::collections::HashMap;
@@ -16,11 +16,12 @@ const LOOK_AGAIN: f64 = 60.0; // seconds between looks at a saved model's file
 type Cached = (Instant, Option<SystemTime>, Option<Value>);
 static CACHE: Mutex<Option<HashMap<String, Cached>>> = Mutex::new(None);
 thread_local! {
-    /// While training: the models in use on this thread instead of the saved ones (one not in it: the hand rules).
+    /// In tests: the models in use on this thread instead of the saved ones (one not in it: the hand rules).
     static USING: std::cell::RefCell<Option<HashMap<String, Value>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Run `f` with exactly these models in use, whatever is saved: `HashMap::new()` for the hand rules.
+#[cfg(test)]
 pub fn using<T>(models: HashMap<String, Value>, f: impl FnOnce() -> T) -> T {
     let before = USING.with(|u| u.borrow_mut().replace(models));
     let out = f();

@@ -1,4 +1,4 @@
-//! The web server: the news (news.rs), Dispatch (issue.rs), /label (label.rs) and static
+//! The web server: the news (news.rs), Dispatch (issue.rs), and static
 //! files (files.rs); here, what they share, the routes, the proxy's check and /healthz.
 //!
 //! The templates are rendered by minijinja. Behind the dashboard's nginx the app is
@@ -6,7 +6,6 @@
 
 mod files;
 mod issue;
-mod label;
 mod news;
 
 use std::collections::HashMap;
@@ -30,7 +29,6 @@ use crate::server::page;
 use crate::support::{db, html, paths};
 use files::{favicon, static_file, version};
 use issue::{dispatch_api, dispatch_edition, dispatch_index, forecast_answer};
-use label::{label_answer, label_next, label_page};
 use news::{News, STALE_SECS, country_card, dismiss, index, live_jamming, live_now, situation, undismiss};
 
 struct App {
@@ -170,8 +168,6 @@ fn router(app: Shared) -> Router {
         .route("/dispatch/{edition}", get(dispatch_edition))
         .route("/api/dispatch", get(dispatch_api))
         .route("/api/forecast/{edition}", post(forecast_answer))
-        .route("/label", get(label_page))
-        .route("/api/label", get(label_next).post(label_answer))
         .route("/favicon.ico", get(favicon))
         .route("/healthz", get(healthz))
         .route("/static/{*file}", get(static_file))
@@ -185,7 +181,7 @@ static INTERNAL_AUTH: std::sync::LazyLock<Option<String>> =
     std::sync::LazyLock::new(|| std::env::var("INTERNAL_AUTH_SECRET").ok().filter(|s| !s.is_empty()));
 
 /// Only requests that came through nginx, once the stack has a secret: another container on
-/// the network can't sync, answer or label as you. /healthz stays open for the container's check.
+/// the network can't sync or answer as you. /healthz stays open for the container's check.
 async fn through_the_proxy(req: Request, next: axum::middleware::Next) -> Response {
     if req.uri().path() == "/healthz" || proxied(req.headers(), INTERNAL_AUTH.as_deref()) {
         next.run(req).await

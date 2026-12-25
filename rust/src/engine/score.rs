@@ -10,7 +10,6 @@ use crate::geo;
 use crate::engine::text;
 use crate::engine::model::{Item, Place, Time};
 use crate::engine::text::{cosine, document, tfidf, tokens};
-use crate::ml::learn;
 use crate::sources::outlets::by_key;
 use crate::support::common;
 use crate::support::common::Counter;
@@ -275,14 +274,9 @@ pub fn assess(
     }
 }
 
-/// What each part of the score is worth: the learned "rank" model, else set by hand.
-pub fn weights() -> Vec<f64> {
-    if let Some(model) = learn::load("rank")
-        && let Some(w) = model["weights"].as_object()
-    {
-        return w.values().filter_map(|v| v.as_f64()).collect();
-    }
-    vec![1.0, 0.5, ITN_BONUS, 1.0]
+/// What each part of the score is worth.
+pub fn weights() -> [f64; 4] {
+    [1.0, 0.5, ITN_BONUS, 1.0]
 }
 
 /// The score's parts, breadth, lead, Wikipedia and home region, each times freshness.

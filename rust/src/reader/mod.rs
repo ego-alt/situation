@@ -1,5 +1,3 @@
-//! What you do on the page that the engine learns from: the headlines you swipe away
-//! (dismissed) and your answers on /label (labels).
+//! What you do on the page: the headlines you swipe away.
 
 pub mod dismissed;
-pub mod labels;
