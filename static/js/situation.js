@@ -875,22 +875,38 @@
         return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} smaller ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';
     }
 
-    function section(kind, stories) {
-        if (!stories.length) return '';
-        return `<div class="section-head ${kind}"><span>${kind}</span><span class="n">${stories.length}</span></div>
-            ${stories.map(itemHtml).join('')}`;
+    const FOLDED_KEY = 'situation.folded';
+    const folded = new Set(store(FOLDED_KEY) || []);
+
+    /** A section of the list under its bar, which folds it away. */
+    function section(name, count, rows, colour = '') {
+        if (!count) return '';
+        const open = !folded.has(name);
+        return `<button type="button" class="section-head ${colour}" data-section="${name}" aria-expanded="${open}"><span>${name}</span><span class="n">${count}</span></button>
+            ${open ? rows : ''}`;
+    }
+
+    function fold(head) {
+        const name = head.dataset.section;
+        if (!folded.delete(name)) {
+            folded.add(name);
+            // Scrolled into it: back to its top first, so the next section isn't pulled past.
+            const past = head.getBoundingClientRect().bottom - head.nextElementSibling.getBoundingClientRect().top;
+            if (past > 0) for (const el of [window, document.querySelector('.intel')]) el.scrollBy(0, -past);
+        }
+        store(FOLDED_KEY, [...folded]);
+        drawFeed();
+        document.querySelector(`[data-section="${name}"]`).focus({ preventScroll: true });
     }
 
     function situationsHtml(situations) {
-        if (!situations.length) return '';
         const rows = situations.map((o, i) => {
             const latest = o.latest ? `<p class="latest">${esc(o.latest)}</p>`
                 : `<p class="latest quiet">${o.singles ? 'Only single-outlet reports today.' : 'No new reports today.'}</p>`;
             return `<div class="item situation" data-situation="${i}" tabindex="0" role="button">
                 <div class="topic">${esc(o.topic)}</div>${latest}</div>`;
         }).join('');
-        return `<div class="section-head"><span>Active situations</span><span class="n">${situations.length}</span></div>
-            <div class="situations">${rows}</div>`;
+        return section('Active situations', situations.length, `<div class="situations">${rows}</div>`);
     }
 
     // ---------- signals: disaster alerts and strong earthquakes (rust/src/ingest/signals.rs) ----------
@@ -1098,7 +1114,6 @@
     }
 
     function signalsHtml(list) {
-        if (!list.length) return '';
         const rows = list.map((g) => {
             const story = g.story_id != null && data.stories.find((s) => s.id === g.story_id);
             const news = story ? `<p class="signal-news">In the news: <span>${esc(story.headline)}</span></p>` : '';
@@ -1117,7 +1132,7 @@
                 ${g.url ? `<p class="signal-link"><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.source)} report</a></p>` : ''}
             </article>`;
         }).join('');
-        return `<div class="section-head signal"><span>Signals</span><span class="n">${list.length}</span></div>${rows}`;
+        return section('Signals', list.length, rows, 'signal');
     }
 
     /** The legend names only what's on the map: no signal swatch on a day without signals. */
@@ -1218,7 +1233,10 @@
                 <button type="button" class="btn filter-clear">Show all</button></div>`;
             if (filter.country) html += cardHtml(filter.country);
         }
-        for (const kind of ['flash', 'priority', 'local', 'routine']) html += section(kind, stories.filter((s) => s.tier === kind));
+        for (const kind of ['flash', 'priority', 'local', 'routine']) {
+            const own = stories.filter((s) => s.tier === kind);
+            html += section(kind, own.length, own.map(itemHtml).join(''), kind);
+        }
         if (!stories.length) {
             html += filter
                 ? '<div class="empty">Nothing here today.</div>'
@@ -1350,6 +1368,8 @@
     }
 
     $('feed').addEventListener('click', (e) => {
+        const head = e.target.closest('.section-head');
+        if (head) { fold(head); return; }
         if (e.target.closest('a')) return;
         if (e.target.closest('.filter-clear')) return clearFilter();
         if (e.target.closest('.retry')) return refresh();
