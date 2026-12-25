@@ -870,7 +870,7 @@
                 </div>
                 <h3 class="headline"${s.tier === 'local' ? ' lang="zh-HK"' : ''}>${esc(s.headline)}</h3>
                 ${facts.length ? `<p class="facts">${facts.join('<span aria-hidden="true"> · </span>')}</p>` : ''}
-                ${s.latest ? `<p class="latest-line"${s.tier === 'local' ? ' lang="zh-HK"' : ''}><span class="latest-tag">${esc(s.latest.outlet)} · ${esc(ago(s.latest.at))}</span> ${esc(s.latest.title)}</p>` : ''}
+                ${s.also ? `<p class="also"${s.tier === 'local' ? ' lang="zh-HK"' : ''}><span class="also-tag">${esc(s.also.outlet)} · ${esc(ago(s.also.at))}</span> ${esc(s.also.title)}</p>` : ''}
                 ${s.running ? developmentsHtml(s) : ''}
                 <ul class="sources">${sources}</ul>
             </article>`;

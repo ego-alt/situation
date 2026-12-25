@@ -68,7 +68,6 @@ pub fn build(conn: &Connection, now: Time) -> Result<Value> {
             json!({"topic": w.topic, "isos": w.isos, "track": track})
         })
         .collect();
-    let watched: i64 = conn.query_row("SELECT count(*) FROM stories WHERE stories.closed = 0", [], |r| r.get(0))?;
     let count = |tier: Tier| shown.iter().filter(|s| s.tier == tier).count();
     Ok(json!({
         "fetched": iso(pipeline::last_fetch_ok(conn)?),
@@ -79,7 +78,6 @@ pub fn build(conn: &Connection, now: Time) -> Result<Value> {
         "sources": pipeline::source_health(conn, now)?,
         "counts": {
             "flash": count(Tier::Flash), "priority": count(Tier::Priority), "local": count(Tier::Local), "routine": count(Tier::Routine),
-            "watched": watched,
         },
     }))
 }
@@ -161,12 +159,11 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>) -> Resu
             None => geo::timezone(s.iso.as_deref(), None),
         }
     };
-    let latest = latest_of(s, &sources);
     let mut out = json!({
         "id": s.id, "headline": s.headline, "tier": s.tier.name(), "outlets": s.outlets,
         "itn": s.itn, "iso": s.iso, "place": s.place, "x": x, "y": y,
         "newest": iso(s.newest), "first_seen": iso(s.first_seen), "sources": sources,
-        "spots": spots, "zone": zone, "latest": latest,
+        "spots": spots, "zone": zone, "also": another(s, &sources),
     });
     if s.running {
         let events = pipeline::load_stories(
@@ -231,7 +228,7 @@ fn shared(title: &str, headline: &str) -> f64 {
 
 /// The line under a story's headline: another newsroom's, the newest that moves the story on,
 /// or else the one that repeats the least.
-fn latest_of(s: &Story, sources: &[Value]) -> Value {
+fn another(s: &Story, sources: &[Value]) -> Value {
     let title = |src: &Value| src["title"].as_str().unwrap_or("").to_string();
     let others: Vec<&Value> =
         sources.iter().filter(|src| title(src) != s.headline && (s.tier == Tier::Local || is_headline(&title(src)))).collect();

@@ -17226,8 +17226,7 @@
    "flash": 0,
    "local": 0,
    "priority": 12,
-   "routine": 0,
-   "watched": 235
+   "routine": 0
   },
   "fetched": null,
   "itn": [
@@ -17322,17 +17321,17 @@
   },
   "stories": [
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Emmanuel Macron slams 'failures' over protest unrest in France but refuses his interior minister's resignation",
-    "id": 1,
-    "iso": "FR",
-    "itn": null,
-    "latest": {
+    "also": {
      "at": "2026-10-19T11:18:39+00:00",
      "outlet": "The Guardian",
      "title": "French police ‘lost control’ during riots, concedes interior minister",
      "url": "https://www.theguardian.com/world/2026/oct/19/french-police-lost-control-during-riots-concedes-interior-minister"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Emmanuel Macron slams 'failures' over protest unrest in France but refuses his interior minister's resignation",
+    "id": 1,
+    "iso": "FR",
+    "itn": null,
     "newest": "2026-10-19T11:18:39+00:00",
     "outlets": 11,
     "place": "France",
@@ -17453,17 +17452,17 @@
     "zone": "Europe/Paris"
    },
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "US gave us no warning of Russian strikes on Kyiv power plants, Zelenskyy says",
-    "id": 2,
-    "iso": "UA",
-    "itn": null,
-    "latest": {
+    "also": {
      "at": "2026-10-19T10:38:03+00:00",
      "outlet": "NPR",
      "title": "Ukraine and Russia exchange strikes, as relations between Trump and Zelenskyy sour",
      "url": "https://www.npr.org/2026/10/19/nx-s1-6007371/ukraine-and-russia-exchange-strikes-as-relations-between-trump-and-zelenskyy-sour"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "US gave us no warning of Russian strikes on Kyiv power plants, Zelenskyy says",
+    "id": 2,
+    "iso": "UA",
+    "itn": null,
     "newest": "2026-10-19T10:38:03+00:00",
     "outlets": 9,
     "place": "Ukraine",
@@ -17550,17 +17549,17 @@
     "zone": "Europe/Kyiv"
    },
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Carney Says Fire at Canadian Forces Base Wainwright in Alberta Killed 4 and Injured Dozens",
-    "id": 3,
-    "iso": "CA",
-    "itn": null,
-    "latest": {
+    "also": {
      "at": "2026-10-19T09:40:44+00:00",
      "outlet": "BBC",
      "title": "Deadly fire at Canada military base moved a kilometre 'in 30 to 60 seconds'",
      "url": "https://www.bbc.co.uk/news/articles/ckj0ly6qnp1lo?at_medium=RSS&at_campaign=rss"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Carney Says Fire at Canadian Forces Base Wainwright in Alberta Killed 4 and Injured Dozens",
+    "id": 3,
+    "iso": "CA",
+    "itn": null,
     "newest": "2026-10-19T09:40:44+00:00",
     "outlets": 9,
     "place": "Canada",
@@ -17647,17 +17646,17 @@
     "zone": "America/Edmonton"
    },
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Israeli settlers target European diplomats in West Bank attacks",
-    "id": 4,
-    "iso": "IL",
-    "itn": null,
-    "latest": {
+    "also": {
      "at": "2026-10-19T10:43:55+00:00",
      "outlet": "Al Jazeera",
      "title": "Israeli police arrest 10 after settler attacks on journalist, diplomats",
      "url": "https://www.aljazeera.com/news/2026/10/19/israeli-police-arrest-10-after-settler-attacks-on-journalist-diplomats?traffic_source=rss"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Israeli settlers target European diplomats in West Bank attacks",
+    "id": 4,
+    "iso": "IL",
+    "itn": null,
     "newest": "2026-10-19T10:43:55+00:00",
     "outlets": 7,
     "place": "Israel",
@@ -17719,17 +17718,17 @@
     "zone": "Asia/Jerusalem"
    },
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Australian Lawmaker Helen Haines Injured After Attack, Prime Minister Says",
-    "id": 5,
-    "iso": "AU",
-    "itn": null,
-    "latest": {
+    "also": {
      "at": "2026-10-19T10:06:00+00:00",
      "outlet": "DW",
      "title": "Australian MP seriously hurt in suspected car attack",
      "url": "https://www.dw.com/en/australian-mp-seriously-hurt-in-suspected-car-attack/a-79697660?maca=en-rss-en-all-1573-rdf"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Australian Lawmaker Helen Haines Injured After Attack, Prime Minister Says",
+    "id": 5,
+    "iso": "AU",
+    "itn": null,
     "newest": "2026-10-19T10:35:48+00:00",
     "outlets": 7,
     "place": "Australia",
@@ -17812,17 +17811,17 @@
     "zone": "Australia/Melbourne"
    },
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Brazil: Lula, Bolsonaro clash in heated presidential debate",
-    "id": 7,
-    "iso": "BR",
-    "itn": null,
-    "latest": {
+    "also": {
      "at": "2026-10-19T03:07:54+00:00",
      "outlet": "Le Monde",
      "title": "Lula and Bolsonaro trade insults during debate: 'Liar,' 'thug'",
      "url": "https://www.lemonde.fr/en/international/article/2026/10/19/lula-and-bolsonaro-trade-insults-during-debate-liar-thug_6758744_4.html"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Brazil: Lula, Bolsonaro clash in heated presidential debate",
+    "id": 7,
+    "iso": "BR",
+    "itn": null,
     "newest": "2026-10-19T09:21:10+00:00",
     "outlets": 7,
     "place": "Brazil",
@@ -17884,17 +17883,17 @@
     "zone": "America/Sao_Paulo"
    },
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Bomb threat forces Austrian Airlines flight from Tel Aviv to divert to Bulgaria",
-    "id": 9,
-    "iso": "BG",
-    "itn": null,
-    "latest": {
+    "also": {
      "at": "2026-10-19T02:41:50+00:00",
      "outlet": "BBC",
      "title": "Threat forces Israel to Austria flight into emergency landing",
      "url": "https://www.bbc.co.uk/news/articles/c680zdmn100lo?at_medium=RSS&at_campaign=rss"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Bomb threat forces Austrian Airlines flight from Tel Aviv to divert to Bulgaria",
+    "id": 9,
+    "iso": "BG",
+    "itn": null,
     "newest": "2026-10-19T07:40:43+00:00",
     "outlets": 6,
     "place": "Bulgaria",
@@ -17970,17 +17969,17 @@
     "zone": "Europe/Sofia"
    },
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Trump endorses embattled Israeli Prime Minister Benjamin Netanyahu for reelection",
-    "id": 8,
-    "iso": "IL",
-    "itn": null,
-    "latest": {
+    "also": {
      "at": "2026-10-19T03:44:41+00:00",
      "outlet": "Euronews",
      "title": "Trump endorses Netanyahu nine days before Israeli election, breaking months of silence",
      "url": "https://www.euronews.com/2026/10/19/trump-endorses-netanyahu-days-before-israeli-election-breaking-months-of-silence"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Trump endorses embattled Israeli Prime Minister Benjamin Netanyahu for reelection",
+    "id": 8,
+    "iso": "IL",
+    "itn": null,
     "newest": "2026-10-19T05:35:39+00:00",
     "outlets": 6,
     "place": "Israel",
@@ -18035,17 +18034,17 @@
     "zone": "Asia/Jerusalem"
    },
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Pope greeted by crowds in first major appearance since lung cancer surgery",
-    "id": 6,
-    "iso": "VA",
-    "itn": null,
-    "latest": {
+    "also": {
      "at": "2026-10-19T02:49:27+00:00",
      "outlet": "New York Times",
      "title": "Pope Leo Addresses the Faithful a Day After Leaving the Hospital",
      "url": "https://www.nytimes.com/2026/10/18/world/europe/pope-leo-mass-lung-cancer.html"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Pope greeted by crowds in first major appearance since lung cancer surgery",
+    "id": 6,
+    "iso": "VA",
+    "itn": null,
     "newest": "2026-10-19T04:42:13+00:00",
     "outlets": 6,
     "place": "Vatican",
@@ -18100,17 +18099,17 @@
     "zone": "Europe/Rome"
    },
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Funding shortages force World Food Programme to cut aid to Gaza",
-    "id": 11,
-    "iso": "PS",
-    "itn": null,
-    "latest": {
+    "also": {
      "at": "2026-10-19T10:08:06+00:00",
      "outlet": "Al Jazeera",
      "title": "WFP cuts aid to ‌500,000 Palestinians in Gaza amid funding shortages",
      "url": "https://www.aljazeera.com/news/2026/10/19/wfp-cuts-aid-to-500000-palestinians-in-gaza-amid-funding-shortages?traffic_source=rss"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Funding shortages force World Food Programme to cut aid to Gaza",
+    "id": 11,
+    "iso": "PS",
+    "itn": null,
     "newest": "2026-10-19T10:08:06+00:00",
     "outlets": 5,
     "place": "Palestine",
@@ -18169,17 +18168,17 @@
     "zone": "Asia/Gaza"
    },
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "GCC condemns Houthi attacks on Saudi Arabia as Yemen fighting intensifies",
-    "id": 10,
-    "iso": "YE",
-    "itn": "The Houthis launch a series of attacks on Saudi Arabian airports , killing at least 20 people and injuring more than 370 others.",
-    "latest": {
+    "also": {
      "at": "2026-10-19T10:49:23+00:00",
      "outlet": "Al Jazeera",
      "title": "Iran support for Houthis probed as Yemen war re-erupts and Saudi cities hit",
      "url": "https://www.aljazeera.com/news/2026/10/19/iran-support-for-houthis-probed-as-yemen-war-re-erupts-and-saudi-cities-hit?traffic_source=rss"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "GCC condemns Houthi attacks on Saudi Arabia as Yemen fighting intensifies",
+    "id": 10,
+    "iso": "YE",
+    "itn": "The Houthis launch a series of attacks on Saudi Arabian airports , killing at least 20 people and injuring more than 370 others.",
     "newest": "2026-10-19T10:49:23+00:00",
     "outlets": 4,
     "place": "Yemen",
@@ -18220,17 +18219,17 @@
     "zone": "Asia/Riyadh"
    },
    {
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Ebola: Kenya cases rise to 8, spreads to 8th Congo province",
-    "id": 12,
-    "iso": "KE",
-    "itn": null,
-    "latest": {
+    "also": {
      "at": "2026-10-19T01:07:52+00:00",
      "outlet": "Al Jazeera",
      "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
      "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
     },
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Ebola: Kenya cases rise to 8, spreads to 8th Congo province",
+    "id": 12,
+    "iso": "KE",
+    "itn": null,
     "newest": "2026-10-19T01:07:52+00:00",
     "outlets": 4,
     "place": "Kenya",

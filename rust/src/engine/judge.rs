@@ -1,6 +1,6 @@
 //! The language model as duty editor: which tier each event of the world's news belongs in
-//! (tier.rs), whatever its coverage, and the country it happened in. An event is judged once, and again only when articles join it; its verdict is
-//! kept, and every regrouping reads it.
+//! (tier.rs), whatever its coverage, and the country it happened in. An event is judged once,
+//! and again only when articles join it; its verdict is kept, and every regrouping reads it.
 
 use std::cmp::Reverse;
 

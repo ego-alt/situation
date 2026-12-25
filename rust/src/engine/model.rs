@@ -29,7 +29,7 @@ impl Item {
     }
 }
 
-/// Where a story happens (geo.locate).
+/// Where a story happens.
 #[derive(Clone, Debug)]
 pub struct Place {
     pub iso: String,

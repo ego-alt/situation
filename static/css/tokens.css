@@ -13,7 +13,6 @@
     --text-lg: 17px;      /* titles: a country, a question */
     --text-xl: 24px;      /* Dispatch: the nameplate and the lead story */
     /* Tracking, from tight to spaced, and leading: every letter-spacing and line height is one of these. */
-    --tracking-tight: -0.01em;      /* large headlines */
     --tracking-text: 0.02em;        /* small sans text, names on the map */
     --tracking-label: 0.06em;       /* labels, kickers, mono facts */
     --tracking-caps: 0.12em;        /* section heads, tabs, the issue line */

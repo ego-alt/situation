@@ -18,8 +18,8 @@ use crate::engine::situations::Topic;
 use crate::engine::tier::{Tier, clean_title, headline, match_itn, world};
 use crate::geo::{country_place, locate};
 use crate::sources::outlets::is_local;
-use crate::support::common::Counter;
-use crate::support::{common, db, llm};
+use crate::support::common::{self, Counter};
+use crate::support::{db, llm};
 use crate::support::db::t;
 
 use super::articles::{Article, article_spots, in_window};
@@ -190,7 +190,7 @@ fn regroup_running(
 type Usual = Arc<(HashMap<String, f64>, usize)>;
 
 /// What usual_words has worked out: each whole day's counts (a day that's over doesn't
-/// change), and the fortnight's, by the hour it ends (pipeline._days and _usual).
+/// change), and the fortnight's, by the hour it ends.
 struct UsualCache {
     days: std::collections::BTreeMap<NaiveDate, Usual>,
     usual: Option<(Time, Usual)>,

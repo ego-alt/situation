@@ -30,7 +30,7 @@ pub struct Story {
     pub closed: bool,
     pub shown: bool,
     pub running: bool,
-    /// Hong Kong's own news
+    /// the running story it's part of
     pub run_id: Option<i64>,
     /// its articles' ids, most typical first
     pub articles: Vec<i64>,
