@@ -844,7 +844,7 @@
             return `<li><span class="outlet">${esc(a.outlet)}${times ? ` · ${times}` : ''}</span>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${title}</a>` : title}</li>`;
         }).join('');
         const fresh = before && !(s.id in before) ? 'New' : before && before[s.id] !== s.headline ? 'Updated' : '';
-        // The top story leads the list: a bigger headline, and where it is on a small map of its own.
+        // The top story has a small map of where it is.
         const lead = !filter && s.id === onMap()[0]?.id;
         // Kept for when it's opened: the time there, and Wikipedia's notice.
         const signal = (data.signals || []).find((g) => g.story_id === s.id);
