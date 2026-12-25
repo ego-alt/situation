@@ -1,5 +1,5 @@
 //! The language model as duty editor: which tier each event of the world's news belongs in
-//! (tier.rs), whatever its coverage. An event is judged once, and again only when articles join it; its verdict is
+//! (tier.rs), whatever its coverage, and the country it happened in. An event is judged once, and again only when articles join it; its verdict is
 //! kept, and every regrouping reads it.
 
 use std::cmp::Reverse;
@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 use crate::engine::model::{Item, Time};
 use crate::engine::tier::Tier;
+use crate::geo::country_place;
 use crate::support::common;
 use crate::support::db::{self, t};
 use crate::support::failure::Failure;
@@ -27,14 +28,17 @@ const RUBRIC: &str = "You sort the news for one reader who wants to know what is
 - routine: real news that stays with one company, industry, city, court or community. Share sales, results and products; ordinary trials; weather and travel; budgets and forecasts; trade rules for one kind of goods; remarks and opinions; a study or a mission going to plan; a local accident, freak accident or crime; a famous person's death.
 - none: not news. Ceremonies, traditions, profiles, a royal or celebrity's daily life, sport and entertainment.
 
+Also say where it happened: the two-letter code (ISO 3166-1) of the country it took place in, where the meeting was held, the attack landed or the law applies, not of those who comment on it. Hong Kong is HK, Taiwan TW, the Palestinian territories PS, Kosovo XK. \"none\" when it belongs to no one country.
+
 Write nothing yourself: answer only by calling judge, once.";
 const ANSWERS: [Tier; 4] = [Tier::Flash, Tier::Priority, Tier::Routine, Tier::None];
 
-/// What the model said of an event: the articles it read, and the tier.
+/// What the model said of an event: the articles it read, the tier, and the country, if it's in one.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Verdict {
     pub articles: Vec<i64>,
     pub tier: Tier,
+    pub iso: Option<String>,
 }
 
 fn tool() -> Value {
@@ -43,8 +47,9 @@ fn tool() -> Value {
         "description": "Record the judgement.",
         "input_schema": {
             "type": "object",
-            "properties": {"new": {"type": "string"}, "tier": {"type": "string", "enum": ANSWERS.map(Tier::name)}},
-            "required": ["new", "tier"],
+            "properties": {"new": {"type": "string"}, "tier": {"type": "string", "enum": ANSWERS.map(Tier::name)},
+                           "country": {"type": "string", "description": "ISO 3166-1 alpha-2 code, or \"none\"."}},
+            "required": ["new", "tier", "country"],
         },
     })
 }
@@ -59,7 +64,11 @@ fn prompt(event: &[Item]) -> String {
 }
 
 fn read(input: &Value, event: &[Item]) -> Option<Verdict> {
-    Some(Verdict { articles: event.iter().map(|a| a.id).collect(), tier: Tier::named(input["tier"].as_str()?)? })
+    Some(Verdict {
+        articles: event.iter().map(|a| a.id).collect(),
+        tier: Tier::named(input["tier"].as_str()?)?,
+        iso: input["country"].as_str().and_then(country_place).map(|p| p.iso),
+    })
 }
 
 /// Ask the model to judge an event; None if its answer can't be read.
@@ -78,30 +87,30 @@ pub fn settled(ids: &[i64], verdicts: &[Verdict]) -> bool {
 }
 
 /// The verdict on an event: the closest that covers half of it, the latest of equals.
-pub fn verdict(ids: &[i64], verdicts: &[Verdict]) -> Option<Tier> {
+pub fn verdict<'a>(ids: &[i64], verdicts: &'a [Verdict]) -> Option<&'a Verdict> {
     let likeness = |v: &Verdict| {
         let both = shared(ids, v);
         (both * 2 >= ids.len() && both > 0).then(|| both as f64 / (ids.len() + v.articles.len() - both) as f64)
     };
-    common::max_by(verdicts.iter().enumerate().filter_map(|(n, v)| Some((likeness(v)?, n, v))), |&(alike, n, _)| (alike, n)).map(|(_, _, v)| v.tier)
+    common::max_by(verdicts.iter().enumerate().filter_map(|(n, v)| Some((likeness(v)?, n, v))), |&(alike, n, _)| (alike, n)).map(|(_, _, v)| v)
 }
 
 /// The verdicts this model has given, oldest first; none without a model.
 pub fn load(conn: &Connection, model: Option<&Model>) -> Result<Vec<Verdict>> {
     let Some(model) = model else { return Ok(vec![]) };
-    let mut stmt = conn.prepare("SELECT articles, tier FROM verdicts WHERE asker = ? ORDER BY id")?;
-    let rows = stmt.query_map([model.asker(RUBRIC)], |r| Ok((r.get::<_, String>(0)?, r.get(1)?)))?;
+    let mut stmt = conn.prepare("SELECT articles, tier, iso FROM verdicts WHERE asker = ? ORDER BY id")?;
+    let rows = stmt.query_map([model.asker(RUBRIC)], |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?)))?;
     rows.map(|row| {
-        let (articles, tier) = row?;
-        Ok(Verdict { articles: serde_json::from_str(&articles)?, tier })
+        let (articles, tier, iso) = row?;
+        Ok(Verdict { articles: serde_json::from_str(&articles)?, tier, iso })
     })
     .collect()
 }
 
 pub fn save(conn: &Connection, model: &Model, v: &Verdict, now: Time) -> Result<()> {
     conn.execute(
-        "INSERT INTO verdicts (asker, articles, tier, at) VALUES (?, ?, ?, ?)",
-        params![model.asker(RUBRIC), db::json_text(&json!(v.articles)), v.tier, t(now)],
+        "INSERT INTO verdicts (asker, articles, tier, iso, at) VALUES (?, ?, ?, ?, ?)",
+        params![model.asker(RUBRIC), db::json_text(&json!(v.articles)), v.tier, v.iso, t(now)],
     )?;
     Ok(())
 }
@@ -111,7 +120,7 @@ mod tests {
     use super::*;
 
     fn verdict_on(articles: &[i64], tier: Tier) -> Verdict {
-        Verdict { articles: articles.to_vec(), tier }
+        Verdict { articles: articles.to_vec(), tier, iso: Some("FR".into()) }
     }
 
     #[test]
@@ -124,11 +133,19 @@ mod tests {
     }
 
     #[test]
+    fn a_story_in_no_one_country_has_none() {
+        let iso = |code: &str| read(&json!({"tier": "priority", "country": code}), &[]).unwrap().iso;
+        assert_eq!(iso("PK").as_deref(), Some("PK"));
+        assert_eq!(iso("none"), None);
+    }
+
+    #[test]
     fn until_then_its_last_verdict_stands() {
         let verdicts = [verdict_on(&[1, 2, 3, 4], Tier::Flash), verdict_on(&[1, 2], Tier::None), verdict_on(&[1, 2], Tier::Routine)];
-        assert_eq!(verdict(&[1, 2, 5], &verdicts), Some(Tier::Routine), "the closest, then the latest");
-        assert_eq!(verdict(&[3, 4], &verdicts), Some(Tier::Flash));
-        assert_eq!(verdict(&[4, 6, 7], &verdicts), None);
+        let tier = |ids: &[i64]| verdict(ids, &verdicts).map(|v| v.tier);
+        assert_eq!(tier(&[1, 2, 5]), Some(Tier::Routine), "the closest, then the latest");
+        assert_eq!(tier(&[3, 4]), Some(Tier::Flash));
+        assert_eq!(tier(&[4, 6, 7]), None);
     }
 
     #[test]

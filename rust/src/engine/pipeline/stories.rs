@@ -82,14 +82,9 @@ impl Story {
         self.shown = self.shown || tier != Tier::None;
     }
     fn set_place(&mut self, place: Option<Place>) {
-        if let Some(p) = place {
-            self.iso = Some(p.iso);
-            self.place = Some(p.name);
-            self.lat = Some(p.lat);
-            self.lon = Some(p.lon);
-            self.x = Some(p.x);
-            self.y = Some(p.y);
-        }
+        (self.lat, self.lon) = place.as_ref().map(|p| (p.lat, p.lon)).unzip();
+        (self.x, self.y) = place.as_ref().map(|p| (p.x, p.y)).unzip();
+        (self.iso, self.place) = place.map(|p| (p.iso, p.name)).unzip();
     }
 }
 

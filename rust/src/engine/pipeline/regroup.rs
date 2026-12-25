@@ -18,6 +18,7 @@ use crate::engine::situations::Topic;
 use crate::engine::tier::{Tier, clean_title, headline, match_itn, world};
 use crate::geo::{country_place, locate};
 use crate::sources::outlets::is_local;
+use crate::support::common::Counter;
 use crate::support::{common, db, llm};
 use crate::support::db::t;
 
@@ -128,8 +129,9 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let verdicts = judge::load(&tx, model.as_ref())?;
     for (k, group) in groups.iter().enumerate() {
         let mut story = carry_over(group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
-        let tier = world(group, judge::verdict(&ids(group), &verdicts), now);
-        story.fill(group, headline(group, now), tier, locate(group));
+        let verdict = judge::verdict(&ids(group), &verdicts);
+        let place = verdict.map_or_else(|| locate(group), |v| country_place(v.iso.as_deref()?));
+        story.fill(group, headline(group, now), world(group, verdict.map(|v| v.tier), now), place);
         story.itn = matched.get(&k).cloned();
         story.run_id = None;
         events.push(story);
@@ -168,7 +170,12 @@ fn regroup_running(
         let union: Vec<Item> = f.events.iter().flat_map(|&k| groups[k].iter().cloned()).collect();
         let mut story = carry_over(&union, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(true, now));
         let gravest = f.events.iter().map(|&k| events[k].tier).min().unwrap_or(Tier::None);
-        story.fill(&union, f.name.clone(), gravest, locate(&union));
+        let mut countries = Counter::new();
+        for iso in f.events.iter().filter_map(|&k| events[k].iso.clone()) {
+            *countries.entry(iso).or_insert(0.0) += 1.0;
+        }
+        let place = common::most_common(&countries).and_then(|(iso, _)| country_place(iso));
+        story.fill(&union, f.name.clone(), gravest, place);
         write_story(conn, &mut story)?;
         for &k in &f.events {
             events[k].run_id = story.id;

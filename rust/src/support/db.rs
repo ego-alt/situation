@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS dismissed (
 CREATE TABLE IF NOT EXISTS reviews (
 	id INTEGER NOT NULL, asker VARCHAR NOT NULL, events JSON NOT NULL, at DATETIME NOT NULL, PRIMARY KEY (id));
 CREATE TABLE IF NOT EXISTS verdicts (
-	id INTEGER NOT NULL, asker VARCHAR NOT NULL, articles JSON NOT NULL, tier VARCHAR NOT NULL, at DATETIME NOT NULL, PRIMARY KEY (id));
+	id INTEGER NOT NULL, asker VARCHAR NOT NULL, articles JSON NOT NULL, tier VARCHAR NOT NULL, iso VARCHAR, at DATETIME NOT NULL, PRIMARY KEY (id));
 CREATE TABLE IF NOT EXISTS shown (
 	section VARCHAR NOT NULL, "key" VARCHAR NOT NULL, edition VARCHAR NOT NULL, PRIMARY KEY (section, "key"));
 "#;
@@ -83,10 +83,11 @@ pub fn open(path: &std::path::Path) -> Result<Connection> {
 }
 
 /// Columns come and gone since databases were made.
-const CHANGES: [(&str, &str, &str); 3] = [
+const CHANGES: [(&str, &str, &str); 4] = [
     ("stories", "score", "DROP COLUMN score"),
     ("stories", "leads", "DROP COLUMN leads"),
     ("articles", "position", "DROP COLUMN position"),
+    ("verdicts", "iso", "ADD COLUMN iso VARCHAR"),
 ];
 
 /// A connection to a database whose schema is already there.

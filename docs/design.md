@@ -41,7 +41,7 @@ Every fetch (every 15 minutes):
 2. **Cluster** items about the same event. The cluster key is TF-IDF over titles and summaries; items join when they're similar enough within 48 hours. A linked group is then cut into tight cores, and cores stay one story only if they share what happened, not just names: the Wainwright base fire and Alberta's referendum share "Alberta" and "Carney" but not "fire" or "vote", so one article mentioning both can't fuse them. Clusters live across fetches, so a story keeps its identity as it develops.
 
    The language model then checks each story on the page (`rust/src/engine/review.rs`) and cuts apart any the rules ran together. What led up to an event and what came of it stay in its story: a truce, its breaches and the calls to extend it are one. It only cuts; it never joins.
-3. **Judge** each cluster (`rust/src/engine/judge.rs`): the language model reads up to twenty of its articles, the newest first, and answers with a tier, or none, by how far the story reaches. Every story carried by two or more outlets is judged once, and again only when articles join it. It's never told how many outlets there are.
+3. **Judge** each cluster (`rust/src/engine/judge.rs`): the language model reads up to twenty of its articles, the newest first, and answers with a tier, or none, by how far the story reaches, and the country it happened in. Every story carried by two or more outlets is judged once, and again only when articles join it. It's never told how many outlets there are.
 4. **Tier** each story (`rust/src/engine/tier.rs`) with two rules:
    - A story needs two outlets.
    - FLASH lasts half a day from when the second outlet had it, then it's PRIORITY.
@@ -63,7 +63,7 @@ Every article goes through four decisions, in order. Each has its own ground tru
 | **3. Situation** | Are these events part of one running story? | mixed: that they're linked is objective, how wide is taste | the model with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`engine/situations.rs`) |
 | **4. Tier** | How far does it reach: flash, priority, routine or nothing? | taste | you, reading the page | is the page right | the language model with your rubric (`engine/judge.rs`), and two rules (`engine/tier.rs`) |
 
-On the side: **where** each event happens, the country its articles name most (`geo/`).
+On the side: **where** each event happens, said by the language model in the same answer as the tier: right for 93% of the labelled week's 311 stories with two outlets, against 74% for the country their articles name most, which stands in when no model has answered (`geo/`).
 
 Errors flow downstream: a non-news piece that gets through can join an event, a wrong merge blurs what the event is, and that blurs its tier. So each stage is measured on its own, and the page is checked as a whole.
 
