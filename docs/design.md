@@ -2,7 +2,7 @@
 
 What Situation is for, how it decides what's on the page, how each decision is measured, and what's next. What it does today is in the README; how it looks is in the dashboard's `docs/design.md`.
 
-A home-stack app that tells you when something big is happening in the world, and stays quiet otherwise.
+A home-stack app that keeps you aware of what's happening in the world and in Hong Kong, with what reaches furthest first.
 
 ## The problem
 
@@ -10,26 +10,26 @@ A home-stack app that tells you when something big is happening in the world, an
 - Opening a news app every day never became a habit.
 - Twitter surfaces some of it, but only when the algorithm happens to. Big stories went unnoticed until a friend mentioned them.
 
-So the job isn't "more news". It's a **filter with a high bar**, delivered somewhere you'll see it without building a new habit.
+So the job isn't "more news". It's the day's news **once each and in order**, so a glance at the top is enough and the rest is there when you want it.
 
 ## Principles
 
-1. **Few, and only what matters.** A normal day shows five to ten stories out of several hundred. A quiet day shows fewer, and the page says so. Nothing is padded.
+1. **What matters first.** A normal day shows about fifty stories out of several hundred, in sections you can fold: the gravest, what reaches far, Hong Kong's own, the rest. Sport, ceremonies and celebrity life are left out, and nothing is padded.
 2. **Headlines first.** Each story is one line saying what happened, plus the outlets that carry it. Reading more is one tap away, at the source.
 3. **Importance is reach.** How far beyond its own place, company or people a story goes, whatever its subject. Not how many outlets carry it or how loudly, and not whether today's step is a big one: coverage only confirms a story and orders its tier.
 4. **No notifications.** Nothing is pushed: the page is there when you want to look.
 5. **Storylines over items.** A thing that runs for days (an election, a truce, a disaster's aftermath) is one story that develops, not re-announced every day.
-6. **Bends without AI.** The stack's language model (on the Mac mini) judges each event and checks that each story on the page is one, after the page is out. While it's away its saved verdicts stand, new events carried by four or more outlets show as PRIORITY.
+6. **Bends without AI.** The stack's language model (on the Mac mini) sorts each story and checks that it's only one, after the page is out. While it's away its saved answers stand, and new stories carried by four or more outlets show as PRIORITY.
 
 ## Sources
 
 | Kind | Sources | Why |
 |---|---|---|
 | Wires (Google News search) | Reuters World, AP | The two agencies most newsrooms build on; their own feeds are gone, so they're read through a Google News site search, titles only. |
-| World desks (RSS) | BBC World, Guardian World, NYT World, Al Jazeera, France 24, DW, NPR World, Le Monde (English), Euronews, Bloomberg Politics (videos skipped) | Independent newsrooms on different continents; agreement between them is the main signal. |
+| World desks (RSS) | BBC World, Guardian World, NYT World, Al Jazeera, France 24, DW, NPR World, Le Monde (English), Euronews, Bloomberg Politics (videos skipped) | Independent newsrooms on different continents; two of them on a story confirm it. |
 | Region (RSS) | SCMP, Taipei Times, CNA Asia | Asia seen from Asia. |
 | Hong Kong (RSS, in Chinese) | 香港電台, 明報, Yahoo 新聞, 集誌社, the Observatory's warnings | LOCAL. |
-| Curated (Wikipedia) | "In the news" and its "Ongoing" list; the Current events portal | Human editors with a high, global bar. A story it lists says so. |
+| Curated (Wikipedia) | "In the news" and its "Ongoing" list | Human editors with a high, global bar. A story it lists says so, and its wars get a track on the map. |
 
 Twitter/X is out: its API is expensive and its ranking is the problem being solved. Feeds are configured in `rust/src/sources/outlets.rs`.
 
@@ -39,7 +39,9 @@ Every fetch (every 15 minutes):
 
 1. **Collect** the latest items from every feed: title, summary, link and time.
 2. **Cluster** items about the same event. The cluster key is TF-IDF over titles and summaries; items join when they're similar enough within 48 hours. A linked group is then cut into tight cores, and cores stay one story only if they share what happened, not just names: the Wainwright base fire and Alberta's referendum share "Alberta" and "Carney" but not "fire" or "vote", so one article mentioning both can't fuse them. Clusters live across fetches, so a story keeps its identity as it develops.
-3. **Judge** each cluster (`rust/src/engine/judge.rs`): the language model reads up to twenty of its articles, the newest first, and answers with a tier, or none. Every story carried by two or more outlets is judged once, and again only when articles join it. It's never told how many outlets there are.
+
+   The language model then checks each story on the page (`rust/src/engine/review.rs`) and cuts apart any the rules ran together. What led up to an event and what came of it stay in its story: a truce, its breaches and the calls to extend it are one. It only cuts; it never joins.
+3. **Judge** each cluster (`rust/src/engine/judge.rs`): the language model reads up to twenty of its articles, the newest first, and answers with a tier, or none, by how far the story reaches. Every story carried by two or more outlets is judged once, and again only when articles join it. It's never told how many outlets there are.
 4. **Tier** each story (`rust/src/engine/tier.rs`) with two rules:
    - A story needs two outlets.
    - FLASH lasts half a day from when the second outlet had it, then it's PRIORITY.
@@ -57,8 +59,8 @@ Every article goes through four decisions, in order. Each has its own ground tru
 | Stage | Question | Objective or taste | Ground truth | Metric | Method today |
 |---|---|---|---|---|---|
 | **1. News** | Is this a report of something happening? | objective | the model | precision and recall of what's dropped (dropping real news costs more than letting cruft through) | a learned model on the feed's own evidence (`engine/news.rs`), with hand rules behind it |
-| **2. Event** | Do these articles report one thing that happened? | objective | the model, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`tools/metrics.rs`) | hand rules (`engine/cluster.rs`) |
-| **3. Situation** | Are these events part of one running story? | mixed: wars are objective, how wide is taste | the model with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`engine/situations.rs`), and Wikipedia's "Ongoing" list matched by country |
+| **2. Event** | Do these articles report one thing that happened? | objective | the model, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`tools/metrics.rs`) | hand rules (`engine/cluster.rs`), checked by the language model (`engine/review.rs`) |
+| **3. Situation** | Are these events part of one running story? | mixed: that they're linked is objective, how wide is taste | the model with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`engine/situations.rs`) |
 | **4. Tier** | How far does it reach: flash, priority, routine or nothing? | taste | you, reading the page | is the page right | the language model with your rubric (`engine/judge.rs`), and two rules (`engine/tier.rs`) |
 
 On the side: **where** each event happens (`geo/`, or a place model trained on the labelled places).
@@ -71,7 +73,7 @@ Errors flow downstream: a non-news piece that gets through can join an event, a 
 - **Objective questions get a model's labels; taste gets yours.** Stages 1–3 are labelled by a model in bulk; stage 4, and how wide a situation is, by you.
 - **Evaluate on production data, raw.** Clean freely inside a model's pipeline, as long as production runs the same cleaning, and in its training data. Never clean the test set in a way the live app can't.
 - **Simplest method first; escalate only on a measured need.** Rules, then off-the-shelf, then learned, then a language model.
-- **Language models as labellers, rarely in production.** They're right for labelling high-volume objective stages. Live, they're only worth it where volume is low (stages 3–4), and the app must still work without one.
+- **Language models label in bulk, and work live only where volume is low.** Live, that's checking the stories on the page and sorting them (stages 2 and 4), and the app must still work without one.
 - **Curate datasets, don't just grow them.** Check label quality, report by stratum, and review each new batch before trusting it.
 - **Every comparison comes with an interval,** against what's deployed, on the newest data.
 
@@ -105,6 +107,8 @@ The shipped model trains on the first two together (disputed labels left out), s
 - **Situation.** Checked by hand, day by day. There are no labels for it yet.
 - **Tier.** Checked by hand on a day's real news. There are no labels for it.
 
+The ground truth for events was labelled before a story took in what led up to it and what came of it, so the model's check can't be scored on it fairly until a week is labelled that way.
+
 ## What we've learned
 
 1. **Decide the unit before labelling.** Labels of situations can't measure how well events are grouped.
@@ -124,7 +128,7 @@ The shipped model trains on the first two together (disputed labels left out), s
 - Compare the page with the rules and with the model, on the same days.
 
 **Event**
-- Label a week regularly, and have a second model check a sample of each.
+- Label a week with a story as the model's check now draws it, then regularly, and have a second model check a sample of each.
 - Report results by event size, region and topic, and fix what the rules get wrong consistently.
 
 **Situation**
@@ -133,4 +137,4 @@ The shipped model trains on the first two together (disputed labels left out), s
 **The product**
 - A neutral headline and a "why it matters" line for each story, from the stack's model. Without the model, the most-shared outlet title stays.
 - The top headline on the dashboard's tile.
-- A weekly recap, and a timeline for each ongoing situation.
+- A weekly recap, and a timeline for each war.

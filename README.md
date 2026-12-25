@@ -1,6 +1,6 @@
 # Situation
 
-An open-source intelligence wall for the home stack: the world map with the countries in today's serious stories lit up, and only the headlines that clear a high bar.
+An open-source intelligence wall for the home stack: the day's news in the world and in Hong Kong, sorted by how far each story reaches, beside a map with the countries in the biggest stories lit up.
 
 ![Situation](images/situation-2026-12.png)
 
@@ -16,7 +16,7 @@ An open-source intelligence wall for the home stack: the world map with the coun
 - **The map** is the centrepiece. Each country with FLASH or PRIORITY news is tinted, amber or blue, and named on the map; close up, cities in the news are small dots. Tap a country to see its stories. The map uses the Patterson projection, so countries keep their familiar shapes, and fills the screen edge to edge.
 - **Zoom in on a place.** Pinch, scroll or tap a country to zoom: regions and cities appear, and stories show as the places they name, such as the cities of the French riots. Tap a country at war to see every place named there in the past week, bigger the more often and fading with age. That shows where the reporting is, which isn't a verified front line.
 - **The map follows what you pick.** A country or a place filters the list and zooms the map to it; *Show all* brings back both. Moving the map yourself never changes the list, and *World* only zooms out.
-- **A high bar.** Fifteen newsrooms on four continents, the AP and Reuters wires among them, are read every 15 minutes and grouped by event. The stack's language model then sorts each event by how far it reaches, never by how loudly it's covered. A story needs two outlets to be shown.
+- **Sorted by reach.** Fifteen newsrooms on four continents, the AP and Reuters wires among them, are read every 15 minutes and grouped by event. The stack's language model then sorts each event by how far it reaches, never by how loudly it's covered. A story needs two outlets to be shown.
 - **Three tiers.** FLASH: grave and just happened (a war, a coup, a disaster a whole country stops for); after half a day it moves to PRIORITY. PRIORITY: it reaches well beyond where it happened, whatever its subject. World affairs always do; so do a landmark ruling, a giant company banned or a real breakthrough. ROUTINE: real news that stays with one company, city or court. The rest isn't shown.
 - **LOCAL.** Hong Kong's own news in Chinese, from 香港電台, 明報, Yahoo 新聞, 集誌社 and the Observatory's warnings, under the newsroom's own headline: eight stories, the most carried first, then the newest. They're LOCAL by where they come from, and the model isn't asked.
 - **Running stories.** An election night, a disaster's aftermath, a summit: many events that are each small but part of one thing. Situation spots them from the news itself (the words their coverage suddenly uses, across many outlets and events, kept to one country) and shows each once, with its biggest developments under it, in the tier of its gravest event. An election is one item with its calls under it, instead of a scatter of race results.
@@ -26,7 +26,7 @@ An open-source intelligence wall for the home stack: the world map with the coun
 - **What's new since you last looked.** Stories you haven't seen are marked *new*, and those whose headline has moved on *updated*; opening one clears it. It's kept on your device, and a first visit marks nothing.
 - **Honest about itself.** If the news on screen is old, the server can't be reached or you've been signed out, the page says so; a feed that has gone quiet shows in the status bar.
 - **Regions as areas.** Close up, a region in the news (Alberta, the Donetsk region) is tinted as its outline; cities stay dots.
-- **Country cards.** Tap a country for its capital, leader, local time and when it was last in the news.
+- **Country cards.** Tap a country for its capital, leader, local time, any war it's in and when it was last in the news.
 - **Local time.** Each story shows when its latest report came on the clocks where it's happening, when they differ from yours.
 - **Sources a tap away.** Open a story to see every outlet's own headline and link; the map goes to the places it names, and back when you close it.
 - **Phone-first.** The map on top, the list under it.
@@ -88,8 +88,9 @@ sources/       everything read from outside, in one place: outlets.rs (the news)
 ingest/        reading them: the feeds and Wikipedia (fetch.rs, feed.rs), disasters (signals.rs),
                the live layers (live/: sirens, outages, jamming, aircraft, on their own loop)
 engine/        the news pipeline: is it news (news.rs), one event (cluster.rs, checked by the
-               language model in review.rs), one running story (situations.rs), Hong Kong's own events (local.rs), how much each
-               matters (the language model in judge.rs, tier.rs), and the round (pipeline/)
+               language model in review.rs; local.rs for Hong Kong's own), one running story
+               (situations.rs), how far each reaches (the language model in judge.rs, tier.rs),
+               where the wars are (ongoing.rs), and the round (pipeline/)
 geo/           where: countries, places inside them, time zones and facts, the map's projection
 ml/            the embedding (embed.rs, wordpiece.rs) and the models learned from labelled news (learn.rs)
 reader/        what you do on the page: swiping away (dismissed.rs)
@@ -122,7 +123,7 @@ Grouping is scored per article (B-cubed, `rust/src/tools/metrics.rs`), over all 
 | `FETCH_LOOP` | Set to `0` to fetch only by command |
 | `LEARNED` | Set to `0` to ignore trained models and use the hand rules |
 | `EMBED` | Set to `0` to turn off meaning likeness (the embedding model) |
-| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The language model that judges each event and checks the stories on the page are each one; without all three, what four outlets carry is PRIORITY |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The language model that sorts each story and checks that it's only one; without all three, what four outlets carry is PRIORITY |
 | `EMBED_MODEL_DIR` | Where the embedding model is (the image has it in `models/`) |
 
 Outlets are in `rust/src/sources/outlets.rs`; every other service is in `rust/src/sources/endpoints.rs`.
