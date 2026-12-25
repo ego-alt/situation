@@ -18,7 +18,7 @@ use crate::engine::text::tokens;
 use crate::geo::projection::project;
 use crate::ingest::signals;
 use crate::sources::outlets::by_key;
-use crate::support::db;
+use crate::support::{db, failure};
 use crate::support::db::t;
 
 /// The stories a country's card counts, those from before the tiers had these names too.
@@ -227,15 +227,17 @@ fn shared(title: &str, headline: &str) -> f64 {
 }
 
 /// The line under a story's headline: another newsroom's, the newest that moves the story on,
-/// or else the one that repeats the least.
+/// or else the one that repeats the least (in Chinese, whose words aren't told apart, the newest).
 fn another(s: &Story, sources: &[Value]) -> Value {
-    let title = |src: &Value| src["title"].as_str().unwrap_or("").to_string();
-    let others: Vec<&Value> =
-        sources.iter().filter(|src| title(src) != s.headline && (s.tier == Tier::Local || is_headline(&title(src)))).collect();
-    let repeats = |src: &Value| Some(shared(&title(src), &s.headline)).filter(|n| *n > 0.0).unwrap_or(1.0);
+    let title = |src| failure::s(src, "title");
+    let others: Vec<&Value> = sources.iter().filter(|src| title(src) != s.headline && is_headline(title(src))).collect();
+    let repeats = |src| match shared(title(src), &s.headline) {
+        0.0 => 1.0,   // about something else
+        n => n,
+    };
     others
         .iter()
-        .find(|src| develops(&title(src), &s.headline, s.iso.as_deref()))
+        .find(|src| develops(title(src), &s.headline, s.iso.as_deref()))
         .or_else(|| others.iter().min_by(|a, b| repeats(a).total_cmp(&repeats(b))))
         .map_or(Value::Null, |src| json!({"title": src["title"], "outlet": src["outlet"], "at": src["published"], "url": src["url"]}))
 }

@@ -37,7 +37,7 @@ pub fn run(args: &[String]) -> Result<()> {
 
 fn dropped_command(conn: &Connection, args: &[String]) -> Result<()> {
     let hours: i64 = arg(args, "--hours").map(|h| h.parse()).transpose()?.unwrap_or(24);
-    let Some(model) = learn::load("news") else {
+    let Some(model) = learn::load() else {
         println!("no news model in use: the rules decide (news::is_news)");
         return Ok(());
     };

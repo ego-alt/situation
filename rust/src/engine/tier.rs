@@ -9,12 +9,10 @@ use rusqlite::types::{FromSql, FromSqlResult, ToSql, ToSqlOutput, ValueRef};
 use regex::Regex;
 
 use crate::geo;
-use crate::engine::text;
 use crate::engine::model::{Item, Time};
 use crate::engine::situations::outlets;
 use crate::engine::text::{cosine, document, tfidf};
 use crate::support::common;
-use crate::support::common::Counter;
 
 /// The page's sections, in order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -89,9 +87,10 @@ pub fn clean_title(title: &str) -> String {
 
 const HEADLINE_OUTLETS: usize = 2;
 
-/// A title that states news (not a live blog, gallery, explainer or question).
+/// A title that states news (not a live blog, gallery, explainer or question): three words or
+/// more, where the language parts them.
 pub fn is_headline(title: &str) -> bool {
-    common::split(title).len() >= 3 && !NOT_A_HEADLINE.is_match(title)
+    (common::split(title).len() >= 3 || !title.contains(|c: char| c.is_ascii_alphabetic())) && !NOT_A_HEADLINE.is_match(title)
 }
 
 pub fn pick_headline(articles: &[&Item], place: Option<&str>) -> String {
@@ -110,12 +109,6 @@ pub fn pick_headline(articles: &[&Item], place: Option<&str>) -> String {
         }
     }
     clean_title(&articles[0].title)
-}
-
-fn main_country(articles: &[Item]) -> Option<String> {
-    let wheres: Vec<Counter> = articles.iter().map(|a| text::place_weights(&a.title, a.summary())).collect();
-    let total = common::sum(&wheres);
-    common::most_common(&total).map(|(k, _)| k.to_string())
 }
 
 /// {group index: ITN item} for groups an ITN item describes.
@@ -173,11 +166,11 @@ pub fn world(articles: &[Item], verdict: Option<Tier>, now: Time) -> Tier {
 }
 
 /// A story's headline from its articles (most typical first): one of the last half day's, once
-/// two outlets are in it.
-pub fn headline(articles: &[Item], now: Time) -> String {
+/// two outlets are in it, that names no country but the story's where there is one.
+pub fn headline(articles: &[Item], country: Option<&str>, now: Time) -> String {
     let mut recent: Vec<&Item> = articles.iter().filter(|a| now - a.published <= half_day()).collect();
     if outlets(recent.iter().copied()) < HEADLINE_OUTLETS {
         recent = articles.iter().collect();
     }
-    pick_headline(&recent, main_country(articles).as_deref())
+    pick_headline(&recent, country)
 }

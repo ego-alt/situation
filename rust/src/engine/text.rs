@@ -7,6 +7,7 @@ use std::sync::LazyLock;
 use indexmap::IndexMap;
 use regex::Regex;
 
+use crate::engine::model::Item;
 use crate::geo;
 use crate::support::common;
 use crate::support::common::Counter;
@@ -114,6 +115,16 @@ pub fn place_weights(title: &str, summary: &str) -> Counter {
     let mut found: Counter = geo::places(title).into_iter().map(|(k, v)| (k, v * 3.0)).collect();
     common::update(&mut found, &geo::places(summary));
     found
+}
+
+/// The countries a group of articles names.
+pub fn countries(group: &[Item]) -> Counter {
+    common::sum(&group.iter().map(|a| place_weights(&a.title, a.summary())).collect::<Vec<_>>())
+}
+
+/// The country a group of articles names most.
+pub fn main_country(group: &[Item]) -> Option<String> {
+    common::most_common(&countries(group)).map(|(iso, _)| iso.to_string())
 }
 
 /// Terms the coverage mostly capitalises mid-sentence: people and places.

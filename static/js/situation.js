@@ -851,6 +851,7 @@
             return `<li><span class="outlet">${esc(a.outlet)}${times ? ` · ${times}` : ''}</span>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${title}</a>` : title}</li>`;
         }).join('');
         const fresh = before && !(s.id in before) ? 'New' : before && before[s.id] !== s.headline ? 'Updated' : '';
+        const lang = s.tier === 'local' ? ' lang="zh-HK"' : '';
         // The top story has a small map of where it is.
         const lead = !filter && s.id === onMap()[0]?.id;
         // Kept for when it's opened: the time there, and Wikipedia's notice.
@@ -868,9 +869,9 @@
                     ${dayHtml(s)}
                 </div>
                 ${lead ? locatorHtml(s, s.tier) : ''}
-                <h3 class="headline"${s.tier === 'local' ? ' lang="zh-HK"' : ''}>${esc(s.headline)}</h3>
+                <h3 class="headline"${lang}>${esc(s.headline)}</h3>
                 ${facts.length ? `<p class="facts">${facts.join('<span aria-hidden="true"> · </span>')}</p>` : ''}
-                ${s.also ? `<p class="also"${s.tier === 'local' ? ' lang="zh-HK"' : ''}><span class="also-tag">${esc(s.also.outlet)} · ${esc(ago(s.also.at))}</span> ${esc(s.also.title)}</p>` : ''}
+                ${s.also ? `<p class="also"${lang}><span class="also-tag">${esc(s.also.outlet)} · ${esc(ago(s.also.at))}</span> ${esc(s.also.title)}</p>` : ''}
                 ${s.running ? developmentsHtml(s) : ''}
                 <ul class="sources">${sources}</ul>
             </article>`;

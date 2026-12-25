@@ -13,7 +13,7 @@ use regex::Regex;
 
 use crate::geo;
 use crate::engine::model::{Item, Time};
-use crate::engine::text::{STOPWORDS, names, place_weights, tokens};
+use crate::engine::text::{STOPWORDS, countries, names, tokens};
 use crate::geo::{ALIASES, alternates, place_names, places};
 use crate::ml::embed;
 use crate::support::common;
@@ -148,10 +148,6 @@ fn meaning<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>) -> Option<Ve
 
 fn is_place(term: &str) -> bool {
     !places(&common::title(term.trim_matches(|c| "'’".contains(c)))).is_empty()
-}
-
-fn country_of(group: &[Item]) -> Counter {
-    common::sum(&group.iter().map(|a| place_weights(&a.title, a.summary())).collect::<Vec<_>>())
 }
 
 fn home(mine: &Counter, home: Option<&str>) -> Option<String> {
@@ -295,7 +291,7 @@ pub fn find(groups: &[Vec<Item>], found_topics: &[Topic]) -> Vec<Found> {
         if members.len() < MIN_EVENTS {
             continue;
         }
-        let named: IndexMap<usize, Counter> = members.iter().map(|&k| (k, country_of(&groups[k]))).collect();
+        let named: IndexMap<usize, Counter> = members.iter().map(|&k| (k, countries(&groups[k]))).collect();
         let total = common::sum(named.values());
         let home_iso = common::most_common(&total).map(|(k, _)| k.to_string());
         let mut by_country: IndexMap<Option<String>, Vec<usize>> = IndexMap::new();

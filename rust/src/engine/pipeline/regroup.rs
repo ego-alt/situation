@@ -15,8 +15,8 @@ use crate::engine::{judge, local, review};
 use crate::engine::model::{Item, Time};
 use crate::engine::news::{is_news, news_only};
 use crate::engine::situations::Topic;
+use crate::engine::text::main_country;
 use crate::engine::tier::{Tier, clean_title, headline, match_itn, world};
-use crate::geo::{country_place, locate};
 use crate::sources::outlets::is_local;
 use crate::support::common::{self, Counter};
 use crate::support::{db, llm};
@@ -130,8 +130,9 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     for (k, group) in groups.iter().enumerate() {
         let mut story = carry_over(group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
         let verdict = judge::verdict(&ids(group), &verdicts);
-        let place = verdict.map_or_else(|| locate(group), |v| country_place(v.iso.as_deref()?));
-        story.fill(group, headline(group, now), world(group, verdict.map(|v| v.tier), now), place);
+        let country = verdict.map_or_else(|| main_country(group), |v| v.iso.clone());
+        let tier = world(group, verdict.map(|v| v.tier), now);
+        story.fill(group, headline(group, country.as_deref(), now), tier, country.as_deref());
         story.itn = matched.get(&k).cloned();
         story.run_id = None;
         events.push(story);
@@ -139,7 +140,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span()).collect();
     for group in local::groups(&today) {
         let mut story = carry_over(&group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
-        story.fill(&group, clean_title(&group[0].title), Tier::Local, country_place("HK"));
+        story.fill(&group, clean_title(&group[0].title), Tier::Local, Some("HK"));
         events.push(story);
     }
     for s in &mut events {
@@ -174,8 +175,7 @@ fn regroup_running(
         for iso in f.events.iter().filter_map(|&k| events[k].iso.clone()) {
             *countries.entry(iso).or_insert(0.0) += 1.0;
         }
-        let place = common::most_common(&countries).and_then(|(iso, _)| country_place(iso));
-        story.fill(&union, f.name.clone(), gravest, place);
+        story.fill(&union, f.name.clone(), gravest, common::most_common(&countries).map(|(iso, _)| iso));
         write_story(conn, &mut story)?;
         for &k in &f.events {
             events[k].run_id = story.id;

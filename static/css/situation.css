@@ -246,7 +246,6 @@ button.section-head:focus-visible { outline: 1px solid var(--color-accent); outl
 /* Under the headline: another newsroom's, the newest that says more. */
 .also { margin: var(--space-2) 0 0; color: var(--color-text-secondary); font-size: var(--text-sm); line-height: var(--leading-text); }
 .also-tag { font: 600 var(--text-xs) var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); margin-right: var(--space-1); }
-/* A running story: its events as developments under the headline, each with its outlets. */
 /* Signals: disaster alerts and strong earthquakes, in their own colour, quieter than the news. */
 .section-head.signal { color: var(--color-signal); }
 .item.signal .kind { font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-signal); }
@@ -263,6 +262,7 @@ button.section-head:focus-visible { outline: 1px solid var(--color-accent); outl
 .map .tag.signal-tag { fill: var(--color-signal); }
 /* New, or moved on, since your last visit. */
 .fresh { color: var(--color-accent); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; font-size: var(--text-xs); }
+/* A running story: its events as developments under the headline, each with its outlets. */
 .developments { margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); line-height: var(--leading-text); color: var(--color-text-secondary); }
 .developments li { display: flex; gap: var(--space-2); padding: 2px 0; }
 .developments .n { flex: none; min-width: 5.5ch; font: var(--text-xs)/var(--leading-label) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }

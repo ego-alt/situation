@@ -76,7 +76,7 @@ fn main() -> Result<()> {
         Some("check") => {
             paths::from_env(&args);
             println!("embedding model at {}: {}", paths::embed().display(), if embed::available() { "loaded" } else { "MISSING" });
-            println!("news model: {}", if learn::load("news").is_some() { "saved" } else { "none (hand rules)" });
+            println!("news model: {}", if learn::load().is_some() { "saved" } else { "none (hand rules)" });
             let until = sections::holidays_until();
             let soon = until.is_none_or(|u| u < (db::now_utc() + chrono::Duration::days(365)).date_naive());
             println!("Hong Kong holidays until {}{}", until.map_or("(none)".into(), db::date),

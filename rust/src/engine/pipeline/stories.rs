@@ -8,6 +8,7 @@ use rusqlite::{Connection, params};
 use crate::engine::model::{Item, Place, Time};
 use crate::engine::situations;
 use crate::engine::tier::Tier;
+use crate::geo::country_place;
 use crate::support::db;
 use crate::support::db::t;
 
@@ -72,11 +73,11 @@ impl Story {
         }
     }
     /// What a regrouping says of it (the only place a tier is set).
-    pub(super) fn fill(&mut self, group: &[Item], headline: String, tier: Tier, place: Option<Place>) {
+    pub(super) fn fill(&mut self, group: &[Item], headline: String, tier: Tier, country: Option<&str>) {
         self.outlets = situations::outlets(group) as i64;
         self.newest = group.iter().map(|a| a.published).max();
         self.articles = group.iter().map(|a| a.id).collect();
-        self.set_place(place);
+        self.set_place(country.and_then(country_place));
         self.headline = headline;
         self.tier = tier;
         self.shown = self.shown || tier != Tier::None;

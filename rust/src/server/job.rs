@@ -113,7 +113,7 @@ fn judge_new(conn: &Connection, model: &Model) -> Result<()> {
             Ok(Some(verdict)) => {
                 judge::save(conn, model, &verdict, db::now_utc())?;
                 judged += 1;
-                moved |= verdict.tier != s.tier || verdict.iso != s.iso;
+                moved |= verdict.tier != s.tier || (verdict.tier != Tier::None && verdict.iso != s.iso);
             }
             Ok(None) => {}
             Err(e) => {

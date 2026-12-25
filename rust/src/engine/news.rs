@@ -228,7 +228,7 @@ pub fn chances(articles: &[Item], model: &Value) -> Option<Vec<f64>> {
 
 /// The articles that are news: by the learned model when it's saved, else the rules.
 pub fn news_only(items: &[Item]) -> Vec<Item> {
-    let model = learn::load("news");
+    let model = learn::load();
     let p = match &model {
         Some(m) if !items.is_empty() => chances(items, m),
         _ => None,

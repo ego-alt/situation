@@ -2,7 +2,6 @@
 //! grouping, tiers, places, headlines and what counts as news. The parity tests hold the
 //! whole pipeline to its recorded output; these say, in words, what it's for.
 
-use std::collections::HashMap;
 
 use chrono::{Duration, TimeZone, Utc};
 
@@ -10,7 +9,8 @@ use crate::engine::cluster::{cluster, groups};
 use crate::engine::model::{Item, Time};
 use crate::engine::news::{formats, is_news};
 use crate::engine::tier::{Tier, clean_title, headline, is_headline, match_itn, pick_headline, world};
-use crate::geo::{locate, places, spots};
+use crate::engine::text::main_country;
+use crate::geo::{places, spots};
 use crate::ml::learn;
 use crate::server::page::develops;
 use crate::sources::outlets::by_key;
@@ -40,7 +40,7 @@ fn find<'a>(groups: &'a [Vec<Item>], words: &[&str]) -> &'a Vec<Item> {
 
 /// With the hand rules, not models saved on this machine.
 fn hand<T>(f: impl FnOnce() -> T) -> T {
-    learn::using(HashMap::new(), f)
+    learn::using(None, f)
 }
 
 fn article(source: &str, title: &str, hours: i64) -> Item {
@@ -112,11 +112,11 @@ fn riots_in_two_countries_are_two_stories() {
     let (italy, france): (Vec<&Vec<Item>>, Vec<&Vec<Item>>) = g.iter().partition(|g| g.iter().any(|a| a.title.contains("Milan")));
     assert!(!italy.is_empty(), "the Milan articles went missing");
     for g in italy {
-        assert_eq!(locate(g).unwrap().iso, "IT");
+        assert_eq!(main_country(g).unwrap(), "IT");
         assert!(!g.iter().any(|a| a.title.starts_with("France") || a.title.starts_with("French")));
     }
     for g in france {
-        assert_eq!(locate(g).unwrap().iso, "FR");
+        assert_eq!(main_country(g).unwrap(), "FR");
     }
 }
 
@@ -192,9 +192,9 @@ fn one_late_report_does_not_rename_a_story() {
         let truce = "Pope Leo hopes the truce could spur peace efforts";
         let mut s: Vec<Item> = ["ap", "bbc", "guardian"].iter().map(|o| article(o, vote, 20)).collect();
         s.push(article("reuters", truce, 2));
-        assert_eq!(headline(&s, now()), vote, "the headline moves on once two outlets carry it");
+        assert_eq!(headline(&s, main_country(&s).as_deref(), now()), vote, "the headline moves on once two outlets carry it");
         s.push(article("nyt", truce, 1));
-        assert_eq!(headline(&s, now()), truce);
+        assert_eq!(headline(&s, main_country(&s).as_deref(), now()), truce);
     });
 }
 
@@ -205,8 +205,8 @@ fn a_story_is_named_by_its_last_half_day() {
         let old = report(&FOUR[..3], "Riots spread across France", 30);
         let new = report(&["aljazeera", "dw"], "Curfew imposed in Paris after riots", 2);
         let both: Vec<Item> = old.iter().chain(&new).cloned().collect();
-        assert_eq!(headline(&both, now()), "Curfew imposed in Paris after riots");
-        assert_eq!(headline(&old, now()), "Riots spread across France", "nothing recent: its own");
+        assert_eq!(headline(&both, main_country(&both).as_deref(), now()), "Curfew imposed in Paris after riots");
+        assert_eq!(headline(&old, main_country(&old).as_deref(), now()), "Riots spread across France", "nothing recent: its own");
     });
 }
 
@@ -353,12 +353,11 @@ fn news_items() -> Vec<Item> {
 }
 
 /// A news model that only looks at the headline rule.
-fn headline_model(evidence: Option<Vec<&str>>, threshold: f64) -> HashMap<String, serde_json::Value> {
+fn headline_model(evidence: Option<Vec<&str>>, threshold: f64) -> Option<serde_json::Value> {
     let names = crate::engine::news::evidence_names();
     let weights: Vec<f64> = names.iter().map(|n| if *n == "headline" { 8.0 } else { 0.0 }).chain(std::iter::repeat_n(0.0, 65)).collect();
-    let model = serde_json::json!({"evidence": evidence.unwrap_or(names), "tokens": ["outlet:bbc"], "mean": vec![0.0; 256],
-                                   "components": vec![vec![0.0; 256]; 64], "weights": weights, "bias": -4.0, "threshold": threshold});
-    HashMap::from([("news".to_string(), model)])
+    Some(serde_json::json!({"evidence": evidence.unwrap_or(names), "tokens": ["outlet:bbc"], "mean": vec![0.0; 256],
+                                   "components": vec![vec![0.0; 256]; 64], "weights": weights, "bias": -4.0, "threshold": threshold}))
 }
 
 fn kept(items: &[Item]) -> Vec<String> {

@@ -7,9 +7,8 @@ use indexmap::IndexMap;
 use regex::Regex;
 use serde::Deserialize;
 
-use crate::engine::model::{Item, Place};
+use crate::engine::model::Place;
 use crate::geo::projection::project;
-use crate::support::common;
 use crate::support::common::Counter;
 
 pub const DEMONYMS: &[(&str, &str)] = &[
@@ -216,17 +215,6 @@ pub fn places(text: &str) -> Counter {
         };
     }
     found
-}
-
-/// The main place of a group of articles: the country they name most, a headline counting triple.
-pub fn locate(articles: &[Item]) -> Option<Place> {
-    let mut total = Counter::new();
-    for a in articles {
-        let title: Counter = places(&a.title).into_iter().map(|(k, v)| (k, v * 3.0)).collect();
-        common::update(&mut total, &title);
-        common::update(&mut total, &places(a.summary()));
-    }
-    country_place(common::most_common(&total)?.0)
 }
 
 /// A country as a place: its own point.

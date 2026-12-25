@@ -1,7 +1,7 @@
 //! The ground truth: which news articles report one event, labelled by Claude a week at a
 //! time (tools/label_week.py) into instance/groundtruth/<week>.json.gz (or GROUNDTRUTH_DIR).
 //! Each week holds two 48-hour windows of articles; for each, which are news (stage 1's
-//! truth) and their partition into events, each with where it happens (stage 2's).
+//! truth) and their partition into events (stage 2's).
 
 use std::collections::{HashMap, HashSet};
 use std::io::Read;

@@ -129,7 +129,7 @@ pub fn memory(args: &[String]) -> Result<()> {
     println!("countries {:.1} MB", peak());
     let _ = geo::spots("Protests in Lyon and Limoges");
     println!("gazetteer {:.1} MB", peak());
-    let _ = learn::load("news");
+    let _ = learn::load();
     println!("news model {:.1} MB", peak());
     let conn = db::open(&paths::instance().join("situation.db"))?;
     pipeline::regroup(&conn, db::now_utc())?;

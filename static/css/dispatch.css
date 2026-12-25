@@ -85,11 +85,11 @@
 
 /* The print's and the bird's pictures, always whole: only their text is shut. */
 .fig { margin: 0 0 var(--space-4); border-radius: var(--radius-sm); overflow: hidden; }
-.fig img { display: block; width: 100%; height: 100%; max-height: 520px; object-fit: contain; object-position: top center; }
+.fig img { display: block; width: 100%; height: 100%; max-height: var(--tall); object-fit: contain; object-position: top center; }
 /* Under a photograph, who took it and its licence. */
 .fig figcaption { padding-top: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
 .fig figcaption a { color: inherit; text-decoration: none; }
-.side .fig { float: left; width: 45%; margin: var(--space-1) var(--space-6) var(--space-3) 0; }
+.side .fig { float: left; width: min(45%, calc(var(--tall) * var(--r, 1))); margin: var(--space-1) var(--space-6) var(--space-3) 0; }
 .side .story-head { display: flow-root; }   /* beside the figure: the title, a button, can't wrap round it */
 /* ---- the sections; the dates coming a few lines each, down two columns ---- */
 .rest { margin-top: var(--space-6); }
@@ -111,7 +111,7 @@
 .story:not(:has(.story-open)) { cursor: auto; }   /* only a story that opens is pressed */
 /* Shut, the print, the bird and a passage have the first --lines of their text */
 :is(#print, #bird, #poem) .story:not(.open) .abstract { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; }
-:is(#print, #bird) { --lines: 2; }
+:is(#print, #bird) { --tall: 70vh; --lines: 2; }
 #poem { --lines: 6; }
 /* On a desktop the pictures are as wide as their height allows, the bird's shorter as its text is,
    and the print's and the passage's texts run as long as the print is tall. */
@@ -119,8 +119,6 @@
     #print { --tall: 520px; --lines: 18; }
     #bird { --tall: 320px; --lines: 12; }
     #poem { --lines: 17; }
-    :is(#print, #bird) .fig { width: min(45%, calc(var(--tall) * var(--r))); }
-    :is(#print, #bird) .fig img { max-height: var(--tall); }
 }
 .back { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--space-8); }
 .back > #print { grid-column: span 8; }
@@ -216,7 +214,7 @@
     .side .flow { display: flex; flex-direction: column; }
     .side .story-head { order: -1; }
     .side .fig { float: none; width: auto; margin: var(--space-4) 0 0; }
-    .side .fig img { height: auto; max-height: 70vh; }
+    .side .fig img { height: auto; }
     .links { row-gap: 0; margin-top: 0; }    /* the links' own finger-sized height (.tap) is the room above them */
     .asking > .story:first-child { padding-bottom: 0; border-bottom: 0; }
     .asking > .answer { padding-top: 0; }
