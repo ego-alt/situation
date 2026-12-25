@@ -220,6 +220,11 @@ button.section-head:focus-visible { outline: 1px solid var(--color-accent); outl
 .meta > * { white-space: nowrap; }
 .meta .where { color: var(--color-text-secondary); font-weight: 500; }
 .meta > * + .sep::before { content: "·"; margin-right: var(--space-2); }
+/* The story's last day, its marks lined up down the list. */
+.day { width: 96px; height: 8px; margin-left: auto; }
+.day line { stroke: var(--color-border); }
+.day rect { fill: var(--color-text-secondary); }
+.flash .day rect { fill: var(--color-flash); }
 .live { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-flash); font-size: var(--text-xs); }
 .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .headline { margin: var(--space-2) 0 0; font-size: var(--text-base); line-height: var(--leading-title); font-weight: 500; color: var(--color-text-primary); }

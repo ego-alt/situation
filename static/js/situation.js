@@ -832,6 +832,13 @@
         return `<svg class="locator" viewBox="${x} ${y} ${side} ${side}" aria-hidden="true">${paths}</svg>`;
     }
 
+    /** When each outlet reported, over the last day: a mark for each on a line that ends now. */
+    function dayHtml(s) {
+        const marks = s.sources.map((a) => 1 - (Date.now() - new Date(a.published)) / 864e5).filter((at) => at >= 0)
+            .map((at) => `<rect x="${(Math.min(at, 1) * 95).toFixed(1)}%" y="2" width="4" height="4"/>`).join('');
+        return `<svg class="day" aria-hidden="true"><title>When each outlet reported, over the last 24 hours</title><line x2="100%" y1="4" y2="4"/>${marks}</svg>`;
+    }
+
     function itemHtml(s) {
         if (s.id === hiding) {
             return `<div class="item undo" data-undo="${s.id}">Hidden from your list.
@@ -859,6 +866,7 @@
                     ${s.iso && s.tier !== 'local' ? `<span class="where" title="${esc(s.place)}">${esc(countryName(s.iso, s.place))}</span>` : ''}
                     <span class="sep">${ago(s.newest)}</span>
                     <span class="sep">${s.outlets} outlet${s.outlets === 1 ? '' : 's'}</span>
+                    ${dayHtml(s)}
                 </div>
                 <h3 class="headline"${s.tier === 'local' ? ' lang="zh-HK"' : ''}>${esc(s.headline)}</h3>
                 ${facts.length ? `<p class="facts">${facts.join('<span aria-hidden="true"> · </span>')}</p>` : ''}
