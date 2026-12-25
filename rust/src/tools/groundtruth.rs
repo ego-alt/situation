@@ -54,8 +54,6 @@ pub struct Window {
     pub news: HashMap<String, bool>,
     /// stage 2: a news article's url → its event
     pub truth: HashMap<String, String>,
-    /// event → where it happens (an ISO code, "none", or not said)
-    pub places: HashMap<String, Option<String>>,
 }
 
 impl Window {
@@ -106,7 +104,6 @@ pub fn load(dir: &Path, week: &str) -> Result<Vec<Window>> {
         }
         let events = data["events"][name].as_array().cloned().unwrap_or_default();
         let mut truth = HashMap::new();
-        let mut places = HashMap::new();
         for (k, e) in events.iter().enumerate() {
             let id = format!("{name}/{k}");
             for u in e["urls"].as_array().into_iter().flatten().filter_map(Value::as_str) {
@@ -114,9 +111,8 @@ pub fn load(dir: &Path, week: &str) -> Result<Vec<Window>> {
                     truth.insert(u.to_string(), id.clone());
                 }
             }
-            places.insert(id, e["place"].as_str().map(str::to_string));
         }
-        out.push(Window { week: week.to_string(), name: name.clone(), snapshot, news, truth, places });
+        out.push(Window { week: week.to_string(), name: name.clone(), snapshot, news, truth });
     }
     Ok(out)
 }

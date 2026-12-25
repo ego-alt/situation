@@ -126,8 +126,7 @@ fn week_command(args: &[String]) -> Result<()> {
         let bundles: Vec<Vec<&str>> = bundles(&snapshot.items, BUNDLE).into_iter().map(|b| b.into_iter().map(|i| snapshot.items[i].url.as_str()).collect()).collect();
         windows.insert(taken.format("%Y-%m-%dT%H%M").to_string(), json!({"window": window, "articles": articles, "bundles": bundles}));
     }
-    let countries: Vec<&str> = crate::geo::TABLE.countries.keys().map(String::as_str).collect();
-    std::fs::write(out, serde_json::to_string(&json!({"week": week, "windows": windows, "countries": countries}))?)?;
+    std::fs::write(out, serde_json::to_string(&json!({"week": week, "windows": windows}))?)?;
     println!("wrote {out}: {week}, {} windows", windows_len(Path::new(out))?);
     Ok(())
 }

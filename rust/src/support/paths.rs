@@ -1,5 +1,5 @@
 //! Where things are: the app's own folder (static/, templates/, data/, models/), and the
-//! instance folder with the database and the learned models. Set once at start.
+//! instance folder with the database and the news model. Set once at start.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -14,7 +14,7 @@ struct Paths {
 static PATHS: OnceLock<Paths> = OnceLock::new();
 
 /// `root`: the folder holding static/ and templates/ (the repo, or /app in the image).
-/// `instance`: the data folder. `models`: the learned models (instance/models by default).
+/// `instance`: the data folder. `models`: the news model (instance/models by default).
 pub fn init(root: PathBuf, instance: PathBuf, models: Option<PathBuf>) {
     let models = models.unwrap_or_else(|| instance.join("models"));
     let embed = std::env::var_os("EMBED_MODEL_DIR").map(PathBuf::from).unwrap_or_else(|| root.join("models/potion-base-8M"));

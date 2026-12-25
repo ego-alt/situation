@@ -1,14 +1,11 @@
 """Reading Claude's answers when labelling a week (tools/label_week.py)."""
 import label_week
 
-COUNTRIES = {"FR", "GB"}
-
 
 def test_events_must_cover_every_article_once():
-    answer = {"stories": [{"articles": [1, 2], "place": "fr"}, {"articles": [3], "place": "none"}]}
-    assert label_week.parse(answer, 3, COUNTRIES) == ([[0, 1], [2]], ["FR", "none"])
-    assert label_week.parse({"stories": [{"articles": [1], "place": "fr"}]}, 2, COUNTRIES) is None      # one left out
-    assert label_week.parse({"stories": [{"articles": [1], "place": "xx"}]}, 1, COUNTRIES) == ([[0]], [None])
+    assert label_week.parse({"stories": [{"articles": [1, 2]}, {"articles": [3]}]}, 3) == [[0, 1], [2]]
+    assert label_week.parse({"stories": [{"articles": [1]}]}, 2) is None                          # one left out
+    assert label_week.parse({"stories": [{"articles": [1, 2]}, {"articles": [2]}]}, 2) is None     # one in two
 
 
 def test_news_labels_must_cover_every_article_once():

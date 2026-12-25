@@ -4,7 +4,7 @@
                         week, made, model, rubric, news_rubric,
                         windows {name: {"taken", "items", "itn"}}   every article of two 48-hour windows
                         news    {name: {url: true | false}}          stage 1's truth: news or not
-                        events  {name: [{"urls", "place"}]}          stage 2's truth: the articles' events
+                        events  {name: [{"urls"}]}                   stage 2's truth: the articles' events
   news-train.json.gz    more news-or-not labels, for training only (tools/label_news.py)
   news-check.json.gz    a second labeller's (tools/check_news_labels.py)
 

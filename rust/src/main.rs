@@ -5,12 +5,12 @@
 //!   situation dispatch               make up today's issue now, if it isn't yet
 //!   situation forecast               ask today's question and look for results
 //!   situation healthcheck            exit 0 when the server's /healthz answers OK (the container's check)
-//!   situation check                  what's loaded: the embedding model, the learned models, the holidays
+//!   situation check                  what's loaded: the embedding model, the news model, the holidays
 //!   situation parity <snapshot.json> [--models DIR] [--out FILE]
 //!                                    one test snapshot through the pipeline, written as
 //!                                    parity/reference/ holds them (rust/tests/parity.rs)
 //!   situation memory                 where the memory goes, part by part
-//!   situation train ...              check and fit the learned models (tools/train.rs)
+//!   situation train ...              check the news model and the grouping (tools/train.rs)
 //!   situation export <news|week> ...  data for the Python tools (tools/export.rs)
 
 mod dispatch;
@@ -76,9 +76,7 @@ fn main() -> Result<()> {
         Some("check") => {
             paths::from_env(&args);
             println!("embedding model at {}: {}", paths::embed().display(), if embed::available() { "loaded" } else { "MISSING" });
-            for name in ["news", "place"] {
-                println!("model {name}: {}", if learn::load(name).is_some() { "saved" } else { "none (hand rules)" });
-            }
+            println!("news model: {}", if learn::load("news").is_some() { "saved" } else { "none (hand rules)" });
             let until = sections::holidays_until();
             let soon = until.is_none_or(|u| u < (db::now_utc() + chrono::Duration::days(365)).date_naive());
             println!("Hong Kong holidays until {}{}", until.map_or("(none)".into(), db::date),

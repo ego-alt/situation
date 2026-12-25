@@ -72,7 +72,7 @@ Tests and lint: `cargo test --release` and `cargo clippy --release --all-targets
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The language model. Without it, world stories four outlets carry are PRIORITY and the others aren't shown. |
 | `FETCH_EVERY_MINUTES` | How often to fetch (default 15) |
 | `FETCH_LOOP=0` | Fetch only by command |
-| `LEARNED=0` | Hand rules instead of the trained models |
+| `LEARNED=0` | Hand rules instead of the trained news model |
 | `EMBED=0` | No matching by meaning |
 | `EMBED_MODEL_DIR` | Where the embedding model is |
 
@@ -91,7 +91,7 @@ sources/    what's read from outside: the outlets, every other service
 ingest/     reading it: feeds, Wikipedia, disasters, the live layers
 engine/     the news: is it news, which story, how far it reaches
 geo/        countries, places, time zones, the map's projection
-ml/         the embedding and the learned models
+ml/         the embedding and the learned news model
 dispatch/   the daily issue
 reader/     what you swipe away
 server/     the routes, the page's data, the fetch loop
@@ -103,6 +103,6 @@ The Python in `tools/` labels news, fits one model and builds the data files. Ho
 
 ## Data
 
-`instance/situation.db` holds 30 days of articles and their stories, the last seven issues, and your answers. `instance/models/` holds the fitted models.
+`instance/situation.db` holds 30 days of articles and their stories, the last seven issues, and your answers. `instance/models/news.json` is the one model we train: it drops opinion, video and round-ups before grouping.
 
 Sources and licences: map from [Natural Earth](https://www.naturalearthdata.com/) (public domain); towns from [GeoNames](https://www.geonames.org/) (CC BY 4.0); embedding model potion-base-8M by minishlab (MIT); flags from flag-icons (MIT); fonts Inter, IBM Plex Mono and 昭源宋體 Chiron Sung HK (SIL OFL). `tools/build_map.py` and `tools/build_regions.py` build the map files.

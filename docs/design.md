@@ -63,7 +63,7 @@ Every article goes through four decisions, in order. Each has its own ground tru
 | **3. Situation** | Are these events part of one running story? | mixed: that they're linked is objective, how wide is taste | the model with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`engine/situations.rs`) |
 | **4. Tier** | How far does it reach: flash, priority, routine or nothing? | taste | you, reading the page | is the page right | the language model with your rubric (`engine/judge.rs`), and two rules (`engine/tier.rs`) |
 
-On the side: **where** each event happens (`geo/`, or a place model trained on the labelled places).
+On the side: **where** each event happens, the country its articles name most (`geo/`).
 
 Errors flow downstream: a non-news piece that gets through can join an event, a wrong merge blurs what the event is, and that blurs its tier. So each stage is measured on its own, and the page is checked as a whole.
 
@@ -85,7 +85,6 @@ The engine is Rust (`rust/src/`); measuring runs from the same binary on a datab
 - **`rust/src/tools/groundtruth.rs`**: reads the event ground truth, one file per ISO week in `instance/groundtruth/` (not in git, backed up on the Pi). Each file records its rubric and model, its windows (a weekday and a weekend) and the model's labels; `situation train grouping` reviews each window.
 - **`tools/label_week.py`**: labels a week, one request at a time (a run that stops carries on where it was), from `situation export week` on a database copy. The database keeps 30 days, so any recent week can be labelled after the fact.
 - **`situation train grouping`**: the deployed grouping against the ground truth, with intervals. A change to the rules is judged by its score before and after.
-- **`situation train fit`**: the place model, fitted on the ground truth's places.
 - **`tools/fit_news.py`**: stage 1's model, cross-validated and fitted on `situation export news`.
 
 To label a week and score the grouping on it:
@@ -94,7 +93,6 @@ To label a week and score the grouping on it:
 situation export week /tmp/situation.db /tmp/week.json   # the last full week's windows, bundled
 uv run python -I tools/label_week.py /tmp/week.json      # label it (steps in its docstring)
 situation train grouping                                 # score it (--review: with the language model's check)
-situation train fit --save                               # fit the place model
 situation export news /tmp/news.json.gz                  # then tools/fit_news.py /tmp/news.json.gz [--save]
 ```
 

@@ -51,16 +51,11 @@ A different thing happening is a different event, even within the same war, camp
 meeting with Putin and a battlefield offensive are two events; two separate attacks are two events. Every article \
 goes in exactly one event; an event can be a single article.
 
-For each event, say where it happens: the ISO 3166-1 alpha-2 code of the country where it takes place (where a \
-meeting or summit is held, where an attack lands), not of those commenting from afar. Hong Kong is HK, Taiwan TW, \
-the Palestinian territories PS, Kosovo XK. Use "none" when it doesn't happen in one country (world markets, a \
-global study).
-
 Answer only by calling record_stories, once, with every article in it."""
 
 TOOL = {
     "name": "record_stories",
-    "description": "Record how the articles split into events, and where each happens.",
+    "description": "Record how the articles split into events.",
     "input_schema": {
         "type": "object",
         "properties": {"stories": {"type": "array", "items": {
@@ -68,9 +63,8 @@ TOOL = {
             "properties": {
                 "articles": {"type": "array", "items": {"type": "integer"},
                              "description": "The numbers of the articles in this story."},
-                "place": {"type": "string", "description": "ISO 3166-1 alpha-2 code, or \"none\"."},
             },
-            "required": ["articles", "place"],
+            "required": ["articles"],
         }}},
         "required": ["stories"],
     },
@@ -125,25 +119,17 @@ def request(articles: list[dict], model: str) -> dict:
             "messages": [{"role": "user", "content": prompt(articles)}]}
 
 
-def _country(code, countries: set[str]) -> str | None:
-    code = str(code or "").strip()
-    return "none" if code.lower() == "none" else code.upper() if code.upper() in countries else None
-
-
-def parse(answer: dict, count: int, countries: set[str]) -> tuple[list[list[int]], list[str | None]] | None:
-    """(groups of article indexes, where each happens), or None if the answer
-    doesn't add up (an article left out or in two events)."""
-    groups, places, seen = [], [], set()
+def parse(answer: dict, count: int) -> list[list[int]] | None:
+    """Groups of article indexes, or None if the answer doesn't add up (an
+    article left out or in two events)."""
+    groups, seen = [], set()
     for story in answer.get("stories", []):
         members = [n - 1 for n in story.get("articles", []) if isinstance(n, int) and 1 <= n <= count]
         if not members or seen & set(members):
             return None
         seen |= set(members)
         groups.append(members)
-        places.append(_country(story.get("place"), countries))
-    if len(seen) != count:
-        return None
-    return groups, places
+    return groups if len(seen) == count else None
 
 
 def news_prompt(articles: list[dict]) -> str:
@@ -200,7 +186,7 @@ def main():
     p.add_argument("--dry-run", action="store_true", help="count the work; ask nothing")
     args = p.parse_args()
     export = json.loads(pathlib.Path(args.export).read_text())
-    week, countries = export["week"], set(export["countries"])
+    week = export["week"]
     articles_of = {name: {a["url"]: a for a in w["articles"]} for name, w in export["windows"].items()}
 
     model = model_of(args.model, args.dry_run)
@@ -262,14 +248,13 @@ def main():
             news[name] |= {a["url"]: is_news for a, is_news in zip(arts, labels, strict=True)}
         else:
             bundled[name] |= {a["url"] for a in arts}
-            parsed = parse(answers.get(key) or {}, len(arts), countries)
+            parsed = parse(answers.get(key) or {}, len(arts))
             if parsed is None:
                 bad.add(name)
                 continue
-            events[name] += [{"urls": [arts[i]["url"] for i in g], "place": place}
-                             for g, place in zip(*parsed, strict=True)]
+            events[name] += [{"urls": [arts[i]["url"] for i in g]} for g in parsed]
     for name in wins:
-        events[name] += [{"urls": [u], "place": None} for u in articles_of[name] if u not in bundled[name]]
+        events[name] += [{"urls": [u]} for u in articles_of[name] if u not in bundled[name]]
         if len(news[name]) != len(articles_of[name]):
             bad.add(name)
     if bad:

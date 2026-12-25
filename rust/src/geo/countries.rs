@@ -9,7 +9,6 @@ use serde::Deserialize;
 
 use crate::engine::model::{Item, Place};
 use crate::geo::projection::project;
-use crate::ml::learn;
 use crate::support::common;
 use crate::support::common::Counter;
 
@@ -219,20 +218,15 @@ pub fn places(text: &str) -> Counter {
     found
 }
 
-/// The main place of a group of articles.
+/// The main place of a group of articles: the country they name most, a headline counting triple.
 pub fn locate(articles: &[Item]) -> Option<Place> {
-    let iso = if let Some(model) = learn::load("place") {
-        learn::choose_place(&model, articles)
-    } else {
-        let mut total = Counter::new();
-        for a in articles {
-            let title: Counter = places(&a.title).into_iter().map(|(k, v)| (k, v * 3.0)).collect();
-            common::update(&mut total, &title);
-            common::update(&mut total, &places(a.summary()));
-        }
-        common::most_common(&total).map(|(k, _)| k.to_string())
-    }?;
-    country_place(&iso)
+    let mut total = Counter::new();
+    for a in articles {
+        let title: Counter = places(&a.title).into_iter().map(|(k, v)| (k, v * 3.0)).collect();
+        common::update(&mut total, &title);
+        common::update(&mut total, &places(a.summary()));
+    }
+    country_place(common::most_common(&total)?.0)
 }
 
 /// A country as a place: its own point.
