@@ -27,22 +27,12 @@ impl Model {
         hex::encode(Sha256::digest(format!("{}\n{question}", self.name)))[..16].to_string()
     }
 
-    /// What `read` makes of the answer, asked again once if it can't be read; None if it still
-    /// can't. An error is the model not answering at all.
-    pub fn ask<T>(&self, system: &str, tool: &Value, text: &str, read: impl Fn(&Value) -> Option<T>) -> Result<Option<T>, Failure> {
-        for _ in 0..2 {
-            if let Some(answer) = self.call(system, tool, text)?.and_then(|input| read(&input)) {
-                return Ok(Some(answer));
-            }
-        }
-        Ok(None)
-    }
-
-    /// What the model calls the tool with, or None if it doesn't.
-    fn call(&self, system: &str, tool: &Value, text: &str) -> Result<Option<Value>, Failure> {
+    /// What the model calls the tool with, or None if it doesn't. An error is the model not
+    /// answering at all.
+    pub fn ask(&self, system: &str, tool: &Value, text: &str) -> Result<Option<Value>, Failure> {
         let body = json!({
             "model": self.name, "max_tokens": MAX_TOKENS, "temperature": 0, "thinking": {"type": "disabled"},
-            "system": system, "tools": [tool], "tool_choice": {"type": "auto"},
+            "system": system, "tools": [tool], "tool_choice": {"type": "tool", "name": tool["name"]},
             "messages": [{"role": "user", "content": text}],
         });
         let url = format!("{}/v1/messages", self.url.trim_end_matches('/'));

@@ -19,20 +19,21 @@ use crate::support::llm::Model;
 
 const SUMMARY_WORDS: usize = 35;
 
-const RUBRIC: &str = r#"These news articles were put together because they share names, places or words. Sort them into the events they report.
+const RUBRIC: &str = r#"These news articles were put together because they share names, places or words. Sort them into the stories they tell.
 
-An event is one front-page headline and everything that hangs on it: other outlets' versions, in other words or with other numbers; what led up to it, and what followed (a rising toll, arrests, tributes, reactions). Don't split it into stages or angles.
+A story is one thing a reader follows from start to finish: what led up to it, the event itself, and all that came of it (a rising toll, arrests, reactions, breaches, calls for more, tributes, effects on markets). All of that is one story, however long it runs and however many turns it takes. Never split it into stages, angles or places.
 
-Something that would be a headline of its own even if the event had never happened is another event. Sharing a war, a country, a leader or a topic doesn't make two things one event.
+Two stories are different when each would have happened without the other. Sharing a war, a country, a leader or a topic doesn't make them one, nor does an article that mentions both: put that under the one its headline is mostly about.
 
 Examples:
-- "Quake kills 40 in Nepal", "Nepal quake toll passes 100", "India sends rescue teams to Nepal": one event.
-- "Quake kills 40 in Nepal", "Quake shakes Chile, no damage reported": two events.
-- "Singer dies at 80", "Stars pay tribute to singer", "A life in pictures": one event.
-- "President to meet Modi on Friday", "Modi and president agree trade deal": one event.
-- "President and Modi agree trade deal", "President sacks finance minister": two events.
+- "Quake kills 40 in Nepal", "Nepal quake toll passes 100", "India sends rescue teams to Nepal": one story.
+- "Strikes kill 9 hours before truce", "Truce begins", "Both sides report breaches", "Leaders urge a longer truce": one story.
+- "Quake kills 40 in Nepal", "Quake shakes Chile, no damage reported": two stories.
+- "Singer dies at 80", "Stars pay tribute to singer", "A life in pictures": one story.
+- "Singer dies at 80", "Remembering singer, president says he has no plan for war": two stories.
+- "President and Modi agree trade deal", "President sacks finance minister": two stories.
 
-First settle what the separate headlines are, then place each article under the one it hangs on. Answer only by calling record_events, once, with every article in exactly one event."#;
+First settle what the separate stories are, then place each article. Answer only by calling record_events, once, with every article in exactly one of them."#;
 
 /// One answer: the articles asked about, by id, as the events they report.
 pub type Answer = Vec<Vec<i64>>;
@@ -69,26 +70,29 @@ fn prompt(articles: &[&Item]) -> String {
     format!("Articles:\n\n{}", lines.join("\n\n"))
 }
 
-/// The answer as article ids, if it has every article exactly once and any two together:
-/// the rules found them alike, so all of them apart is the model giving up.
+/// The answer as article ids, if it has no article twice and has any two together: the rules
+/// found them alike, so all of them apart is the model giving up. One it leaves out is in the
+/// story when there's only one, and otherwise placed by likeness (sorted).
 fn read(input: &Value, articles: &[&Item]) -> Option<Answer> {
     let id = |n: &Value| Some(articles.get(usize::try_from(n.as_u64()?).ok()?.checked_sub(1)?)?.id);
     let events = input["events"].as_array()?.iter();
     let mut events: Answer = events.map(|e| e["articles"].as_array()?.iter().map(id).collect()).collect::<Option<_>>()?;
     events.retain(|e| !e.is_empty());
-    let (mut got, mut all) = (events.concat(), articles.iter().map(|a| a.id).collect::<Vec<_>>());
-    got.sort_unstable();
-    all.sort_unstable();
-    let apart = articles.len() > 2 && events.len() == articles.len();
-    (got == all && !apart).then_some(events)
+    if events.len() < 2 {
+        return Some(vec![articles.iter().map(|a| a.id).collect()]);
+    }
+    let got = events.concat();
+    let twice = got.iter().collect::<HashSet<_>>().len() < got.len();
+    let apart = articles.len() > 2 && events.iter().all(|e| e.len() == 1);
+    (!twice && !apart).then_some(events)
 }
 
-/// Ask the model to sort a story's articles into events: asked again if the answer doesn't add
-/// up, and taken as one event if it still doesn't. An error is the model not answering at all.
+/// Ask the model to sort a story's articles into events: taken as one event if the answer
+/// doesn't add up.
 pub fn ask(model: &Model, story: &[Item]) -> Result<Answer, Failure> {
     let mut articles: Vec<&Item> = story.iter().collect();
     articles.sort_by_key(|a| (a.published, a.id));
-    let answer = model.ask(RUBRIC, &tool(), &prompt(&articles), |input| read(input, &articles))?;
+    let answer = model.ask(RUBRIC, &tool(), &prompt(&articles))?.and_then(|input| read(&input, &articles));
     Ok(answer.unwrap_or_else(|| vec![articles.iter().map(|a| a.id).collect()]))
 }
 
@@ -224,11 +228,13 @@ mod tests {
     }
 
     #[test]
-    fn an_answer_has_every_article_once() {
+    fn an_answer_has_no_article_twice_and_some_together() {
         let items = floods();
         let articles: Vec<&Item> = items[..3].iter().collect();
         assert_eq!(read(&said(json!([[1, 2], [3]])), &articles), Some(vec![vec![1, 2], vec![3]]));
-        for bad in [json!([[1, 2]]), json!([[1, 2], [2, 3]]), json!([[0, 1, 2, 3]]), json!([[1], [2], [3]])] {
+        assert_eq!(read(&said(json!([[1, 2]])), &articles), Some(vec![vec![1, 2, 3]]), "one story has them all");
+        assert_eq!(read(&said(json!([[1, 2], [4]])), &items.iter().collect::<Vec<_>>()), Some(vec![vec![1, 2], vec![4]]), "the rest are placed by likeness");
+        for bad in [json!([[1, 2], [2, 3]]), json!([[0, 1, 2, 3]]), json!([[1], [2], [3]])] {
             assert_eq!(read(&said(bad.clone()), &articles), None, "{bad}");
         }
         assert_eq!(read(&json!({"events": "all"}), &articles), None);
@@ -262,10 +268,10 @@ mod tests {
     }
 
     #[test]
-    fn a_bad_answer_is_asked_again_then_taken_as_one_event() {
-        let (good, bad) = (Some(json!([[1, 2, 4], [3, 5]])), Some(json!([[1, 2]])));
-        assert_eq!(ask(&fake(vec![bad.clone(), good]), &floods()).unwrap(), [vec![1, 2, 4], vec![3, 5]]);
-        assert_eq!(ask(&fake(vec![bad.clone(), bad]), &floods()).unwrap(), [vec![1, 2, 3, 4, 5]]);
+    fn a_bad_answer_is_taken_as_one_event() {
+        let (good, bad) = (Some(json!([[1, 2, 4], [3, 5]])), Some(json!([[1, 2], [2, 3]])));
+        assert_eq!(ask(&fake(vec![good]), &floods()).unwrap(), [vec![1, 2, 4], vec![3, 5]]);
+        assert_eq!(ask(&fake(vec![bad]), &floods()).unwrap(), [vec![1, 2, 3, 4, 5]]);
         assert!(ask(&fake(vec![None]), &floods()).is_err());
     }
 

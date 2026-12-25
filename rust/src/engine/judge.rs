@@ -18,15 +18,18 @@ use crate::support::llm::Model;
 const ARTICLES: usize = 20;
 const SUMMARY_WORDS: usize = 35;
 
-const RUBRIC: &str = "You are the duty editor of a one-reader news watch. The reader wants to know what is happening in the world, and nothing else. Judge the news event these articles report, as a whole and not by its latest report, by what has happened, never by how many outlets carry it or how loudly.
+const RUBRIC: &str = "You sort the news for one reader who wants to know what is happening in the world. Sort the story these articles tell by what it is about, as a whole and not by its latest report, and never by how many outlets carry it or how loudly.
 
-First say what the event is, in a few words. Then its tier:
-- flash: grave, and it has happened. A war begins or ends, a coup, a government or national leader falls, a major attack or escalation, a disaster, accident or attack with 30 or more dead or a thousand hurt, a market crash. A threat or a warning is never flash.
-- priority: serious. A policy, deal, ruling, election or attack that changes things for a whole country or between countries; about ten or more dead.
-- routine: worth one line. It matters to one region, industry or community, or it's a world-famous person's death or a real milestone in science.
-- none: little changes for anyone beyond those involved. Ceremonies, traditions, profiles, a royal or celebrity's daily life, sport and entertainment.
+- flash: grave, and it has happened. A war begins or ends, a coup, a government or national leader falls, a major escalation, a market crash, an attack or disaster so grave that a whole country stops for it. A threat or a warning is never flash.
+- priority: world affairs, however small or temporary today's step is.
+  - war and peace: fighting, strikes, truces, troops and weapons, threats of force between countries
+  - power: who governs a country or a world body, elections, crises of government
+  - a country's laws, national policies and the court rulings on them; deals, disputes, sanctions and trade between countries
+  - terror attacks, and deadly disasters: floods, landslides, earthquakes, crashes
+- routine: other real news. A company, product, industry or city; a criminal or private court case; weather and travel; budgets and forecasts; science, space, technology and health; a local accident or crime; a famous person's death.
+- none: not news. Ceremonies, traditions, profiles, a royal or celebrity's daily life, sport and entertainment.
 
-Choose the lower tier when torn. Answer only by calling judge, once.";
+Write nothing yourself: answer only by calling judge, once.";
 const ANSWERS: [Tier; 4] = [Tier::Flash, Tier::Priority, Tier::Routine, Tier::None];
 
 /// What the model said of an event: the articles it read, and the tier.
@@ -63,7 +66,7 @@ fn read(input: &Value, event: &[Item]) -> Option<Verdict> {
 
 /// Ask the model to judge an event; None if its answer can't be read.
 pub fn ask(model: &Model, event: &[Item]) -> Result<Option<Verdict>, Failure> {
-    model.ask(RUBRIC, &tool(), &prompt(event), |input| read(input, event))
+    Ok(model.ask(RUBRIC, &tool(), &prompt(event))?.and_then(|input| read(&input, event)))
 }
 
 fn shared(ids: &[i64], verdict: &Verdict) -> usize {

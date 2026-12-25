@@ -16,7 +16,7 @@ So the job isn't "more news". It's a **filter with a high bar**, delivered somew
 
 1. **Few, and only what matters.** A normal day shows five to ten stories out of several hundred. A quiet day shows fewer, and the page says so. Nothing is padded.
 2. **Headlines first.** Each story is one line saying what happened, plus the outlets that carry it. Reading more is one tap away, at the source.
-3. **Importance is what missing it would cost you.** Judged by what has happened, not by how many outlets carry it or how loudly: coverage only confirms a story and orders its tier.
+3. **Importance is what a story is about.** Not how many outlets carry it or how loudly, and not whether today's step is a big one: coverage only confirms a story and orders its tier.
 4. **No notifications.** Nothing is pushed: the page is there when you want to look.
 5. **Storylines over items.** Ongoing situations (a war, an outbreak, unrest) are tracked as one thing that develops, not re-announced every day.
 6. **Bends without AI.** The stack's language model (on the Mac mini) judges each event and checks that each story on the page is one, after the page is out. While it's away its saved verdicts stand, new events carried by four or more outlets show as PRIORITY.
@@ -59,7 +59,7 @@ Every article goes through four decisions, in order. Each has its own ground tru
 | **1. News** | Is this a report of something happening? | objective | the model | precision and recall of what's dropped (dropping real news costs more than letting cruft through) | a learned model on the feed's own evidence (`engine/news.rs`), with hand rules behind it |
 | **2. Event** | Do these articles report one thing that happened? | objective | the model, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`tools/metrics.rs`) | hand rules (`engine/cluster.rs`) |
 | **3. Situation** | Are these events part of one running story? | mixed: wars are objective, how wide is taste | the model with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`engine/situations.rs`), and Wikipedia's "Ongoing" list matched by country |
-| **4. Tier** | What would missing it cost you: flash, priority, routine or nothing? | taste | you, reading the page | is the page right | the language model with your rubric (`engine/judge.rs`), and two rules (`engine/tier.rs`) |
+| **4. Tier** | What is it about: flash, priority, routine or nothing? | taste | you, reading the page | is the page right | the language model with your rubric (`engine/judge.rs`), and two rules (`engine/tier.rs`) |
 
 On the side: **where** each event happens (`geo/`, or a place model trained on the labelled places).
 
