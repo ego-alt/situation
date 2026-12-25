@@ -88,6 +88,18 @@ The engine is Rust (`rust/src/`); measuring runs from the same binary on a datab
 - **`situation train fit`**: the place model, fitted on the ground truth's places.
 - **`tools/fit_news.py`**: stage 1's model, cross-validated and fitted on `situation export news`.
 
+To label a week and score the grouping on it:
+
+```sh
+situation export week /tmp/situation.db /tmp/week.json   # the last full week's windows, bundled
+uv run python -I tools/label_week.py /tmp/week.json      # label it (steps in its docstring)
+situation train grouping                                 # score it (--review: with the language model's check)
+situation train fit --save                               # fit the place model
+situation export news /tmp/news.json.gz                  # then tools/fit_news.py /tmp/news.json.gz [--save]
+```
+
+The parity tests hold the whole pipeline to its recorded outputs on real days (`parity/`). After a deliberate change, `situation parity <snapshot> --out <file>` writes them again.
+
 #### The labelled data
 
 Three files in `instance/groundtruth/`, each with one job. A piece (the same headline under any url, `rust/src/tools/groundtruth.rs` `piece`) is only ever on one side of a train/test split.
