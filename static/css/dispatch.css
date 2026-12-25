@@ -107,16 +107,21 @@
 @media (hover: hover) {
     :is(.links, .standfirst-head) a:hover { color: var(--color-text-primary); }
 }
-/* On a desktop the print and the bird are as wide as their height allows. */
-@media (min-width: 861px) {
-    :is(#print, #bird) .fig { width: min(45%, calc(520px * var(--r))); }
-}
 
 .story:not(:has(.story-open)) { cursor: auto; }   /* only a story that opens is pressed */
 /* Shut, the print, the bird and a passage have the first --lines of their text */
 :is(#print, #bird, #poem) .story:not(.open) .abstract { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; }
-:is(#print, #bird) { --lines: 4; }
+:is(#print, #bird) { --lines: 2; }
 #poem { --lines: 6; }
+/* On a desktop the pictures are as wide as their height allows, the bird's shorter as its text is,
+   and the print's and the passage's texts run as long as the print is tall. */
+@media (min-width: 861px) {
+    #print { --tall: 520px; --lines: 18; }
+    #bird { --tall: 320px; --lines: 12; }
+    #poem { --lines: 17; }
+    :is(#print, #bird) .fig { width: min(45%, calc(var(--tall) * var(--r))); }
+    :is(#print, #bird) .fig img { max-height: var(--tall); }
+}
 .back { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--space-8); }
 .back > #print { grid-column: span 8; }
 .back > #poem { grid-column: span 4; }
@@ -212,7 +217,6 @@
     .side .story-head { order: -1; }
     .side .fig { float: none; width: auto; margin: var(--space-4) 0 0; }
     .side .fig img { height: auto; max-height: 70vh; }
-    :is(#print, #bird) { --lines: 2; }
     .links { row-gap: 0; margin-top: 0; }    /* the links' own finger-sized height (.tap) is the room above them */
     .asking > .story:first-child { padding-bottom: 0; border-bottom: 0; }
     .asking > .answer { padding-top: 0; }
