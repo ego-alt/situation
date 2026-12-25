@@ -37,8 +37,8 @@ pub fn shown_span() -> Duration {
     Duration::hours(24)
 }
 
-/// How many LOCAL and ROUTINE stories the page shows; every FLASH and PRIORITY.
-const MOST: usize = 8;
+/// How many LOCAL stories the page shows, as nothing judges them; every one of the rest.
+const MOST_LOCAL: usize = 8;
 
 fn silent_after() -> Duration {
     Duration::hours(6)
@@ -85,11 +85,10 @@ pub fn on_screen(conn: &Connection, now: Time) -> Result<Vec<Story>> {
         params![t(now - shown_span()), Tier::None],
     )?;
     today.sort_by_key(|s| s.tier);
-    let mut seen: HashMap<Tier, usize> = HashMap::new();
+    let mut local = 0;
     today.retain(|s| {
-        let n = seen.entry(s.tier).or_default();
-        *n += 1;
-        *n <= MOST || matches!(s.tier, Tier::Flash | Tier::Priority)
+        local += usize::from(s.tier == Tier::Local);
+        s.tier != Tier::Local || local <= MOST_LOCAL
     });
     Ok(today)
 }

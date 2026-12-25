@@ -44,9 +44,9 @@ Every fetch (every 15 minutes):
    - A story needs two outlets.
    - FLASH lasts half a day from when the second outlet had it, then it's PRIORITY.
 
-   The page shows every FLASH and PRIORITY, and up to eight of LOCAL and of ROUTINE; within a tier, the most carried first, then the newest.
+   The page shows them all; within a tier, the most carried first, then the newest.
 
-   **Hong Kong's own news** is LOCAL by its source: grouped on its own (`rust/src/engine/local.rs`: shared pairs of characters, over 24 hours), never judged, and one outlet is enough.
+   **Hong Kong's own news** is LOCAL by its source: grouped on its own (`rust/src/engine/local.rs`: shared pairs of characters, over 24 hours), never judged, and one outlet is enough. As nothing sorts them, the page shows eight.
 5. **Running stories** (`rust/src/engine/situations.rs`): many events that are part of one thing, found from the news itself. Words whose use jumps over the last day against the fortnight before (at least 12 articles, 6 outlets, three times the usual rate; never a name that's always in the news, like "Trump") and mostly appear together are one candidate. An event joins when most of its articles use its words and it's near the candidate in meaning; a story stays in one country, needs three events, two of them carried by two or more outlets and none holding more than 70% of its articles (one big event is already a story), and words besides place names ("White House" is where, not what). It's named for a phrase at least three of its events use ("US midterm elections"), as their headlines write it; with none, its words were only shared by the day's stories ("president"), and there's no running story. It has its gravest event's tier. The page shows it once, its events as developments. Within a running story, an article the learned news filter doubts counts when the stricter rules call it news ("US midterms: Democrat wins North Carolina" is how running stories are headlined); election results pages are never news.
 6. **Ongoing:** each item in ITN's "Ongoing" list becomes a storyline. A story attaches to it when its headline names one of the situation's countries, it or most of its articles do so in the words of conflict, and it's near the week's coverage in meaning; the page shows its latest development.
 

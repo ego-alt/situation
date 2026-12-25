@@ -16,8 +16,8 @@ use crate::engine::text::{cosine, document, tfidf};
 use crate::support::common;
 use crate::support::common::Counter;
 
-/// The page's sections, in order: what it would cost the reader to miss an event.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// The page's sections, in order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Tier {
     Flash,
     Priority,
