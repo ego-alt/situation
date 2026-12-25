@@ -234,9 +234,9 @@ button.section-head:focus-visible { outline: 1px solid var(--color-accent); outl
 .routine .headline { margin: 0; font-size: var(--text-sm); font-weight: 400; color: var(--color-text-secondary); }
 .routine:not(.open) .meta, .routine .also { display: none; }
 .routine.open .meta { margin-bottom: var(--space-1); }
-/* The top story has a small map of where it is beside it. */
+/* The top story has a small map of where it is beside its headline. */
 .item.lead { display: flow-root; }
-.locator { float: right; width: 84px; height: 84px; margin: 0 0 var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-sea); }
+.locator { float: right; width: 84px; height: 84px; margin: var(--space-2) 0 0 var(--space-3); border-radius: var(--radius-md); background: var(--color-sea); }
 .locator path { fill: var(--color-land); stroke: var(--color-land-edge); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
 .locator path.here.flash { fill: var(--color-land-flash); stroke: var(--color-land-flash-edge); }
 .locator path.here.priority { fill: var(--color-land-priority); stroke: var(--color-land-priority-edge); }

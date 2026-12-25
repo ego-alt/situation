@@ -859,7 +859,6 @@
             signal?.lead ? `<span>${esc(signal.source)} saw it ${signal.lead < 90 ? `${signal.lead} min` : `${Math.round(signal.lead / 60)}h`} before the first report</span>` : ''].filter(Boolean);
         return `
             <article class="item ${s.tier}${lead ? ' lead' : ''}${openId === s.id ? ' open' : ''}" data-id="${s.id}" data-iso="${esc(s.iso || '')}" tabindex="0">
-                ${lead ? locatorHtml(s, s.tier) : ''}
                 <div class="meta">
                     ${s.running ? '<span class="live" title="A running story: many events that are part of one thing">Live</span>' : ''}
                     ${fresh ? `<span class="fresh" title="Since your last visit">${fresh}</span>` : ''}
@@ -868,6 +867,7 @@
                     <span class="sep">${s.outlets} outlet${s.outlets === 1 ? '' : 's'}</span>
                     ${dayHtml(s)}
                 </div>
+                ${lead ? locatorHtml(s, s.tier) : ''}
                 <h3 class="headline"${s.tier === 'local' ? ' lang="zh-HK"' : ''}>${esc(s.headline)}</h3>
                 ${facts.length ? `<p class="facts">${facts.join('<span aria-hidden="true"> · </span>')}</p>` : ''}
                 ${s.also ? `<p class="also"${s.tier === 'local' ? ' lang="zh-HK"' : ''}><span class="also-tag">${esc(s.also.outlet)} · ${esc(ago(s.also.at))}</span> ${esc(s.also.title)}</p>` : ''}
