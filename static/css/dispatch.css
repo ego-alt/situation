@@ -187,10 +187,13 @@
 /* ---- phone: a list, each picture over its text ---- */
 @media (max-width: 860px) {
     .press { padding: 0 var(--space-4) calc(var(--tap) + var(--space-8) + env(safe-area-inset-bottom)); }
-    .masthead { padding-top: var(--space-4); }
-    .woodcut { margin-top: var(--space-3); }
+    /* It opens on the woodcut, the seal stamped on its corner; the name is in the bar's tabs. */
+    .masthead { position: relative; padding-top: 0; }
+    .woodcut { margin-top: 0; }
     .woodcut { margin-inline: calc(-1 * var(--space-4)); }   /* a banner across the whole screen (woodcut.js) */
-    .plate { gap: var(--space-3); }
+    .plate { position: absolute; left: calc(-1 * var(--space-1)); bottom: var(--space-4); z-index: 1; }
+    .masthead:has(.woodcut[hidden]) .plate { visibility: hidden; }
+    .nameplate { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
     .seal { width: 44px; height: 44px; }
     /* The issue line and its steps stay at the foot of the screen, in the thumb's reach. */
     .folio {
