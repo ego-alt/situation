@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use axum::extract::{Path, Request, State};
+use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use minijinja::value::Value as JValue;
@@ -39,19 +39,17 @@ fn news(app: &App, c: &rusqlite::Connection) -> Result<News> {
     Ok(fresh)
 }
 
-pub(super) async fn index(State(app): State<Shared>, headers: HeaderMap, req: Request) -> Answer {
+pub(super) async fn index(State(app): State<Shared>, headers: HeaderMap) -> Answer {
     let a = app.clone();
     let who = user(&headers);
     let (news, dismissed) = query(&app, move |c| Ok((news(&a, c)?, crate::reader::dismissed::recent(c, &who, db::now_utc())?))).await?;
     let tag = news.etag.to_string();
     let safe = news.body.replace('<', "\\u003c");
-    let specific = req.uri().query().is_some_and(|q| !q.is_empty());
     let text = app.templates.get_template("index.html")?.render(minijinja::context! {
         news => JValue::from_safe_string(safe),
         etag => tag,
         dismissed => dismissed,
         root => script_root(&headers),
-        specific => specific,
     })?;
     Ok(html_page(text))
 }

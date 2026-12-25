@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use axum::extract::{Path, Query, Request, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use minijinja::value::Value as JValue;
@@ -26,27 +26,24 @@ fn issue_with_forecast(c: &rusqlite::Connection, edition: Option<String>, user: 
     Ok(Value::Object(data))
 }
 
-async fn dispatch_page(State(app): State<Shared>, headers: HeaderMap, edition: Option<Path<String>>, req: Request) -> Answer {
+async fn dispatch_page(State(app): State<Shared>, headers: HeaderMap, edition: Option<Path<String>>) -> Answer {
     let edition = edition.map(|Path(e)| e);
-    let linked = edition.is_some();
     let who = user(&headers);
     let issue = query(&app, move |c| issue_with_forecast(c, edition, &who)).await?;
-    let specific = req.uri().query().is_some_and(|q| !q.is_empty());
     let text = app.templates.get_template("dispatch.html")?.render(minijinja::context! {
         issue => JValue::from(minijinja::value::Serde(&issue)),
         coast => JValue::from_safe_string(COAST.clone()),
         root => script_root(&headers),
-        specific => specific || linked,
     })?;
     Ok(html_page(text))
 }
 
-pub(super) async fn dispatch_index(state: State<Shared>, headers: HeaderMap, req: Request) -> Answer {
-    dispatch_page(state, headers, None, req).await
+pub(super) async fn dispatch_index(state: State<Shared>, headers: HeaderMap) -> Answer {
+    dispatch_page(state, headers, None).await
 }
 
-pub(super) async fn dispatch_edition(state: State<Shared>, headers: HeaderMap, edition: Path<String>, req: Request) -> Answer {
-    dispatch_page(state, headers, Some(edition), req).await
+pub(super) async fn dispatch_edition(state: State<Shared>, headers: HeaderMap, edition: Path<String>) -> Answer {
+    dispatch_page(state, headers, Some(edition)).await
 }
 
 pub(super) async fn dispatch_api(State(app): State<Shared>, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Answer {
