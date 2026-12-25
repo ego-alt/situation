@@ -68,9 +68,9 @@ jobs:
   # The Pi runs this image instead of building it (dashboard/scripts/deploy.sh
   # pulls the one tagged with the commit whose CI passed). Built for pull requests
   # too, so a Dockerfile that doesn't build is found before main; published only for
-  # pushes to main, once the checks above pass.
+  # pushes to main. It's built alongside the checks above: an image whose checks fail
+  # is published, but the Pi never runs it.
   image:
-    needs: [python, rust]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     permissions:
