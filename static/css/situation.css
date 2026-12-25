@@ -198,8 +198,6 @@ body {
 }
 button.section-head { width: 100%; text-align: left; cursor: pointer; }
 button.section-head:focus-visible { outline: 1px solid var(--color-accent); outline-offset: -1px; }
-button.section-head .n::after { content: '−'; display: inline-block; width: 2ch; text-align: right; }
-button.section-head[aria-expanded="false"] .n::after { content: '+'; }
 .section-head.flash { color: var(--color-flash); }
 .section-head.priority { color: var(--color-priority); }
 .section-head .n { color: var(--color-text-muted); font-weight: 400; letter-spacing: var(--tracking-label); }
