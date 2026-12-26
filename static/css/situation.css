@@ -240,6 +240,9 @@ button.section-head:focus-visible { outline: 1px solid var(--color-accent); outl
 .item.open .facts { display: block; }
 /* Under the headline: another newsroom's, the newest that says more. */
 .also { margin: var(--space-2) 0 0; color: var(--color-text-secondary); font-size: var(--text-sm); line-height: var(--leading-text); }
+/* Under a Hong Kong headline: how the story begins, three lines until it's opened. */
+.opening { display: -webkit-box; margin: var(--space-2) 0 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; color: var(--color-text-secondary); font-size: var(--text-sm); line-height: var(--leading-text); }
+.item.open .opening { display: block; }
 .also-tag { font: 600 var(--text-xs) var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); margin-right: var(--space-1); }
 /* Signals: disaster alerts and strong earthquakes, in their own colour, quieter than the news. */
 .section-head.signal { color: var(--color-signal); }

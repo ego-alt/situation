@@ -871,7 +871,7 @@
                 ${lead ? locatorHtml(s, s.tier) : ''}
                 <h3 class="headline"${lang}>${esc(s.headline)}</h3>
                 ${facts.length ? `<p class="facts">${facts.join('<span aria-hidden="true"> · </span>')}</p>` : ''}
-                ${s.also ? `<p class="also"${lang}><span class="also-tag">${esc(s.also.outlet)} · ${esc(ago(s.also.at))}</span> ${esc(s.also.title)}</p>` : ''}
+                ${s.opening ? `<p class="opening"${lang}>${esc(s.opening)}</p>` : s.also ? `<p class="also"${lang}><span class="also-tag">${esc(s.also.outlet)} · ${esc(ago(s.also.at))}</span> ${esc(s.also.title)}</p>` : ''}
                 ${s.running ? developmentsHtml(s) : ''}
                 <ul class="sources">${sources}</ul>
             </article>`;

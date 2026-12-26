@@ -25,6 +25,7 @@ use crate::support::db::t;
 const SERIOUS: &str = "stories.tier NOT IN ('background', 'none', 'routine', 'local')";
 const DEVELOPMENTS: usize = 5;
 const SPOTS: usize = 8;
+const OPENING_CHARS: usize = 300;
 
 /// A moment as the page sends it: ISO 8601 with "+00:00", microseconds when it has them.
 pub fn iso(at: Option<Time>) -> Value {
@@ -165,6 +166,9 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>) -> Resu
         "newest": iso(s.newest), "first_seen": iso(s.first_seen), "sources": sources,
         "spots": spots, "zone": zone, "also": another(s, &sources),
     });
+    if s.tier == Tier::Local {
+        out["opening"] = opening(s, &arts);
+    }
     if s.running {
         let events = pipeline::load_stories(
             conn,
@@ -240,6 +244,17 @@ fn another(s: &Story, sources: &[Value]) -> Value {
         .find(|src| develops(title(src), &s.headline, s.iso.as_deref()))
         .or_else(|| others.iter().min_by(|a, b| repeats(a).total_cmp(&repeats(b))))
         .map_or(Value::Null, |src| json!({"title": src["title"], "outlet": src["outlet"], "at": src["published"], "url": src["url"]}))
+}
+
+/// How a Hong Kong story begins, from the article its headline is from, or else the newest
+/// that says, without RTHK's credit at the end.
+fn opening(s: &Story, arts: &[&Article]) -> Value {
+    let text = |a: &&Article| {
+        let own = a.summary.as_deref()?.split("編輯：").next()?.trim();
+        (!own.is_empty()).then(|| own.chars().take(OPENING_CHARS).collect::<String>())
+    };
+    let own = arts.iter().filter(|a| clean_title(&a.title) == s.headline);
+    json!(own.chain(arts).find_map(text))
 }
 
 fn signals_json(conn: &Connection, now: Time, shown: &[Story], articles: &HashMap<i64, Article>) -> Result<Vec<Value>> {

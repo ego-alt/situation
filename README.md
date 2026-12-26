@@ -24,7 +24,7 @@ Twenty feeds are read every 15 minutes and grouped into stories. The stack's lan
 
 Sport, ceremonies and celebrity life are left out. A world story needs two outlets.
 
-- **Stories** carry a second newsroom's headline and a line of their last 24 hours, with a mark for when each outlet reported. They open to every outlet's headline and link. Many small events that are part of one thing, like an election night, show as one running story.
+- **Stories** carry a second newsroom's headline (Hong Kong's, how the story begins) and a line of their last 24 hours, with a mark for when each outlet reported. They open to every outlet's headline and link. Many small events that are part of one thing, like an election night, show as one running story.
 - **Signals** are disaster alerts and strong earthquakes, often seen before the news.
 - **Your list**: tap a section's bar to fold it, swipe a headline away (with Undo), and see what's *new* or *updated* since your last visit.
 - **Honest about itself**: the page says when its news is old, a feed has gone quiet or you're signed out.
