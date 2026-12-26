@@ -1,7 +1,7 @@
-//! The language model's check of every story: is it one event, or several the rules (cluster,
-//! local) ran together? A story is asked about whole, its answer kept, and every
-//! regrouping cuts its groups as the answers say. The parts of a cut story are asked about in
-//! turn, until each is said to be one event. With no answers the rules' groups stand.
+//! The language model's split: is a story one event, or several the rules (cluster, local) ran
+//! together? A story is asked about whole, its answer kept, and every
+//! regrouping cuts its groups as the answers say. The parts of a cut story are asked about the
+//! next round, like any story that has changed. With no answers the rules' groups stand.
 
 use std::cmp::Reverse;
 use std::collections::HashSet;
@@ -19,7 +19,7 @@ use crate::support::llm::Model;
 
 const SUMMARY_WORDS: usize = 35;
 
-const RUBRIC: &str = r#"These news articles were put together because they share names, places or words. Sort them into the stories they tell.
+pub const RUBRIC: &str = r#"These news articles were put together because they share names, places or words. Sort them into the stories they tell.
 
 A story is one thing a reader follows from start to finish: what led up to it, the event itself, and all that came of it (a rising toll, arrests, reactions, breaches, calls for more, tributes, effects on markets). All of that is one story, however long it runs and however many turns it takes. Never split it into stages, angles or places.
 
@@ -156,16 +156,16 @@ fn sorted(group: Vec<Item>, answer: &Answer, terms: fn(&Item) -> Terms) -> Vec<V
     parts
 }
 
-/// The answers this model has given, oldest first; none without a model.
-pub fn load(conn: &Connection, model: Option<&Model>) -> Result<Vec<Answer>> {
+/// The answers this model has given to a rubric (this one's, or merge's), oldest first; none without a model.
+pub fn load(conn: &Connection, model: Option<&Model>, rubric: &str) -> Result<Vec<Answer>> {
     let Some(model) = model else { return Ok(vec![]) };
     let mut stmt = conn.prepare("SELECT events FROM reviews WHERE asker = ? ORDER BY id")?;
-    let rows = stmt.query_map([model.asker(RUBRIC)], |r| r.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+    let rows = stmt.query_map([model.asker(rubric)], |r| r.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(rows.iter().map(|e| serde_json::from_str(e)).collect::<serde_json::Result<_>>()?)
 }
 
-pub fn save(conn: &Connection, model: &Model, answer: &Answer, now: Time) -> Result<()> {
-    conn.execute("INSERT INTO reviews (asker, events, at) VALUES (?, ?, ?)", params![model.asker(RUBRIC), db::json_text(&json!(answer)), t(now)])?;
+pub fn save(conn: &Connection, model: &Model, rubric: &str, answer: &Answer, now: Time) -> Result<()> {
+    conn.execute("INSERT INTO reviews (asker, events, at) VALUES (?, ?, ?)", params![model.asker(rubric), db::json_text(&json!(answer)), t(now)])?;
     Ok(())
 }
 
@@ -282,9 +282,9 @@ mod tests {
         let conn = crate::support::db::open(std::path::Path::new(":memory:")).unwrap();
         let model = |name: &str| Model { url: String::new(), key: String::new(), name: name.into() };
         let answer = vec![vec![1, 2], vec![3]];
-        save(&conn, &model("a"), &answer, chrono::Utc::now()).unwrap();
-        assert_eq!(load(&conn, Some(&model("a"))).unwrap(), [answer]);
-        assert!(load(&conn, Some(&model("b"))).unwrap().is_empty());
-        assert!(load(&conn, None).unwrap().is_empty());
+        save(&conn, &model("a"), RUBRIC, &answer, chrono::Utc::now()).unwrap();
+        assert_eq!(load(&conn, Some(&model("a")), RUBRIC).unwrap(), [answer]);
+        assert!(load(&conn, Some(&model("b")), RUBRIC).unwrap().is_empty());
+        assert!(load(&conn, None, RUBRIC).unwrap().is_empty());
     }
 }

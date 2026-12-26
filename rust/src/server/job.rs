@@ -14,7 +14,7 @@ use crate::engine::model::{Item, Time};
 use crate::engine::pipeline::{self, Story};
 use crate::engine::tier::Tier;
 use crate::engine::judge::{self, Verdict};
-use crate::engine::{local, review};
+use crate::engine::{local, merge, review};
 use crate::ingest::{fetch, signals};
 use crate::server::page;
 use crate::support::db;
@@ -77,20 +77,20 @@ pub fn after_news(conn: &Connection, now: Time, rng: &mut Random) {
     }
 }
 
-/// How many times over a round's stories are checked: the parts of a cut one are checked in turn.
-const CHECKS: usize = 4;
-
-/// Have the model read the stories it hasn't yet, the same way for all: check that each is one
-/// event, then judge how far it reaches. Nothing is held while it's asked, so Sync goes on.
+/// Have the model read the stories it hasn't yet, the same way for all and each step once: split
+/// those that are several events, merge those told twice, judge how far each reaches. Nothing
+/// is held while it's asked, so Sync goes on.
 pub fn read(conn: &Connection, model: &Model) -> Result<()> {
-    for _ in 0..CHECKS {
-        if !check(conn, model)? {
-            break;
-        }
-    }
-    let (local, world): (Vec<Story>, Vec<Story>) = pipeline::to_read(conn, db::now_utc())?.into_iter().partition(|s| s.tier == Tier::Local);
+    split(conn, model)?;
+    merge(conn, model)?;
+    let (world, local) = to_read(conn)?;
     judge(conn, model, "world", world, judge::RUBRIC, judge::AT_ONCE, judge::ask)?;
     judge(conn, model, "local", local, local::RUBRIC, local::AT_ONCE, local::ask)
+}
+
+/// The world's stories for the model to read, and Hong Kong's.
+fn to_read(conn: &Connection) -> Result<(Vec<Story>, Vec<Story>)> {
+    Ok(pipeline::to_read(conn, db::now_utc())?.into_iter().partition(|s| s.tier != Tier::Local))
 }
 
 /// Tier the stories by what the model has said since, and make the page up again.
@@ -106,16 +106,39 @@ fn items(conn: &Connection, story: &Story) -> Result<Vec<Item>> {
     Ok(story.reports(&pipeline::articles_by_id(conn, &story.articles)?))
 }
 
-/// Whether any story was cut.
-fn check(conn: &Connection, model: &Model) -> Result<bool> {
-    let answers = review::load(conn, Some(model))?;
+/// Join the stories told twice: a call for the world's headlines and one for Hong Kong's, when
+/// there's a new one among them.
+fn merge(conn: &Connection, model: &Model) -> Result<()> {
+    let answers = review::load(conn, Some(model), merge::RUBRIC)?;
+    let (world, local) = to_read(conn)?;
+    let mut joined = 0;
+    for stories in [world, local] {
+        if stories.iter().all(|s| merge::settled(&s.articles, &answers)) {
+            continue;
+        }
+        let told: Vec<merge::Told> = stories.into_iter().map(|s| (s.headline, s.articles)).collect();
+        if let Some(answer) = merge::ask(model, &told).context("the model didn't answer")? {
+            review::save(conn, model, merge::RUBRIC, &answer, db::now_utc())?;
+            joined += told.len() - answer.len();
+        }
+    }
+    if joined > 0 {
+        eprintln!("merge: {joined} stories joined to others");
+        apply(conn)?;
+    }
+    Ok(())
+}
+
+/// Cut apart the stories that are several events.
+fn split(conn: &Connection, model: &Model) -> Result<()> {
+    let answers = review::load(conn, Some(model), review::RUBRIC)?;
     let mut stories = pipeline::to_read(conn, db::now_utc())?;
     stories.retain(|s| s.articles.len() > 1 && !review::settled(&s.articles, &answers));
     let (mut asked, mut cut, mut outcome) = (0, 0, Ok(()));
     for s in &stories {
         match review::ask(model, &items(conn, s)?) {
             Ok(answer) => {
-                review::save(conn, model, &answer, db::now_utc())?;
+                review::save(conn, model, review::RUBRIC, &answer, db::now_utc())?;
                 asked += 1;
                 cut += usize::from(answer.len() > 1);
             }
@@ -126,13 +149,12 @@ fn check(conn: &Connection, model: &Model) -> Result<bool> {
         }
     }
     if asked > 0 {
-        eprintln!("check: {asked} stories checked, {cut} cut");
+        eprintln!("split: {asked} stories read, {cut} cut");
     }
     if cut > 0 {
         apply(conn)?;
     }
-    outcome.context("the model didn't answer")?;
-    Ok(cut > 0)
+    outcome.context("the model didn't answer")
 }
 
 type Ask = fn(&Model, &[Vec<Item>]) -> Result<Vec<Verdict>, Failure>;
