@@ -62,7 +62,7 @@ fn dropped_command(conn: &Connection, args: &[String]) -> Result<()> {
 fn reviewed(groups: Vec<Vec<Item>>, model: &llm::Model) -> Result<Vec<Vec<Item>>> {
     let mut answers = vec![];
     loop {
-        let now = review::apply(groups.clone(), &answers);
+        let now = review::apply(groups.clone(), &answers, cluster::terms);
         let due: Vec<&Vec<Item>> = now
             .iter()
             .filter(|g| situations::outlets(g.iter()) >= metrics::HEADLINE_OUTLETS)

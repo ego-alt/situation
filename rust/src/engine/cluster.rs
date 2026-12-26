@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use indexmap::IndexMap;
 
 use crate::engine::model::Item;
-use crate::engine::text::{Vector, cosine, document, names, place_weights, tfidf};
+use crate::engine::text::{Terms, Vector, cosine, document, names, place_weights, tfidf};
 use crate::support::common;
 use crate::support::common::Counter;
 
@@ -128,9 +128,14 @@ pub fn groups(articles: &[Item]) -> Vec<Vec<Item>> {
     cluster(articles).into_iter().map(|g| g.into_iter().map(|i| articles[i].clone()).collect()).collect()
 }
 
+/// What a report is compared by: the words of its title and beginning.
+pub fn terms(a: &Item) -> Terms {
+    document(&a.title, a.summary())
+}
+
 /// Indexes of `articles` grouped into events, biggest first, each group's most typical first.
 pub fn cluster(articles: &[Item]) -> Vec<Vec<usize>> {
-    let vectors = tfidf(&articles.iter().map(|a| document(&a.title, a.summary())).collect::<Vec<_>>());
+    let vectors = tfidf(&articles.iter().map(terms).collect::<Vec<_>>());
     let named = names(articles.iter().map(|a| (a.title.as_str(), a.summary())));
     let mut parent: Vec<usize> = (0..articles.len()).collect();
     fn find(parent: &mut [usize], mut i: usize) -> usize {

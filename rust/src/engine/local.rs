@@ -29,7 +29,7 @@ pub const RUBRIC: &str = "Sort Hong Kong's local news for someone who lives ther
 
 If unsure between two, take the lower. Call sort once, with every story.";
 
-fn pairs(a: &Item) -> Terms {
+pub fn pairs(a: &Item) -> Terms {
     let text = a.title.chars().chain(a.summary().chars().take(ALIKE_CHARS));
     let kept: Vec<char> = text.filter(|c| c.is_alphanumeric()).collect();
     let mut out = Terms::new();
@@ -90,8 +90,8 @@ fn read(input: &Value, events: &[Vec<Item>]) -> Vec<Verdict> {
     input["stories"].as_array().into_iter().flatten().filter_map(verdict).collect()
 }
 
-/// Ask the model to sort events, `AT_ONCE` at most.
-pub fn sort(model: &Model, events: &[Vec<Item>]) -> Result<Vec<Verdict>, Failure> {
+/// Ask the model to judge events, `AT_ONCE` at most.
+pub fn ask(model: &Model, events: &[Vec<Item>]) -> Result<Vec<Verdict>, Failure> {
     Ok(model.ask(RUBRIC, &tool(), &prompt(events))?.map_or(vec![], |input| read(&input, events)))
 }
 

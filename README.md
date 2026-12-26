@@ -37,30 +37,32 @@ A story climbs as outlets pick it up and sinks once they stop. **Breaking** mark
 ```mermaid
 flowchart TD
     feeds["<b>24 news feeds</b><br>every 15 minutes"]
-    feeds -->|World| news["<b>Is it news?</b><br>small trained model"]
-    feeds -->|Hong Kong| pairs["<b>Group by event</b><br>shared characters"]
-    news --> group["<b>Group by event</b><br>shared words"]
-    group --> judge["<b>LLM 1 · Judge</b><br>tier and country"]
-    judge --> review["<b>LLM 2 · Check</b><br>one event or more?"]
-    review -.->|cut in parts| judge
-    review --> running["<b>Running stories</b><br>events, one topic"]
-    pairs --> sort["<b>LLM 3 · Sort</b><br>reach in the city"]
+    feeds --> news["<b>Is it news?</b>"]
+    news --> group["<b>Group by event</b>"]
+    group --> check["<b>LLM 1 · Check</b><br>one event or more?"]
+    check -.->|cut in parts| check
+    check --> judge["<b>LLM 2 · Judge</b><br>how far it reaches"]
+    judge --> running["<b>Running stories</b><br>events, one topic"]
     running --> order["<b>Momentum</b><br>impact × coverage"]
-    sort --> order
     order --> page["<b>The page</b>"]
     classDef llm fill:#1f4e8c,stroke:#1f4e8c,color:#ffffff
-    class judge,review,sort llm
+    class check,judge llm
 ```
 
 Blue is the language model, on the Mac mini. Everything else runs on the Pi.
 
-| Call | How many | When |
-|---|---|---|
-| **1. Judge** | One for each world story two outlets carry | It's new, or reports have joined it |
-| **2. Check** | One for each world story on the page | The same |
-| **3. Sort** | One for every 40 Hong Kong stories | The same |
+Every story takes the same steps, whether or not it ends up on the page. Only what suits the news itself differs:
 
-The page never waits for the model: it's made up by the rules first, then again with the answers, which are kept for the next rounds. It only sorts: every headline is an outlet's own.
+| Step | World | Hong Kong |
+|---|---|---|
+| **Is it news?** | A small trained model | A list of what isn't, such as podcasts |
+| **Group** | By shared words, over 48 hours | By shared characters, over 24 hours |
+| **Go on to the model** | With two outlets | With one |
+| **Check** | One call a story with two reports or more | The same |
+| **Judge** | Reach in the world, and the country: one call a story | Reach in the city: one call for every 40 |
+| **Running stories** | Found | Not looked for |
+
+A story is read again only when reports join it. The page never waits for the model: it's made up by the rules first, then again with the answers, which are kept for the next rounds. It only sorts: every headline is an outlet's own.
 
 ## The map
 

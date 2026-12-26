@@ -121,7 +121,8 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
         items.extend(extra);
     }
     let model = llm::model();
-    let groups = review::apply(cluster::groups(&items), &review::load(&tx, model.as_ref())?);
+    let checked = review::load(&tx, model.as_ref())?;
+    let groups = review::apply(cluster::groups(&items), &checked, cluster::terms);
     let matched = match_itn(&groups, &latest_itn(&tx)?.items, 0.2);
     let (mut old, holding) = open(&tx, false)?;
     let mut claimed = HashSet::new();
@@ -139,7 +140,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     }
     let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span() && !is_feature(&a.title)).collect();
     let verdicts = judge::load(&tx, model.as_ref(), local::RUBRIC)?;
-    for group in local::groups(&today) {
+    for group in review::apply(local::groups(&today), &checked, local::pairs) {
         let mut story = carry_over(&group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
         story.fill(&group, clean_title(&local::lead(&group).unwrap().title), Tier::Local, Some("HK"));
         story.reach = judge::verdict(&ids(&group), &verdicts).map(|v| v.tier);

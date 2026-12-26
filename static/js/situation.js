@@ -861,7 +861,7 @@
         const facts = [localTime(s.newest, s.zone), s.itn ? '<span>In Wikipedia\'s In the news</span>' : '',
             signal?.lead ? `<span>${esc(signal.source)} saw it ${signal.lead < 90 ? `${signal.lead} min` : `${Math.round(signal.lead / 60)}h`} before the first report</span>` : ''].filter(Boolean);
         return `
-            <article class="item ${s.tier}${lead ? ' lead' : ''}${openId === s.id ? ' open' : ''}" data-id="${s.id}" data-iso="${esc(s.iso || '')}" tabindex="0">
+            <article class="item ${s.impact}${lead ? ' lead' : ''}${openId === s.id ? ' open' : ''}" data-id="${s.id}" data-iso="${esc(s.iso || '')}" tabindex="0">
                 <div class="meta">
                     <span class="impact ${s.impact}" title="${IMPACT[s.impact]}"></span>
                     ${s.breaking ? '<span class="breaking" title="Several outlets picked it up in the last 3 hours">Breaking</span>' : ''}

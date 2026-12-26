@@ -1,5 +1,5 @@
-//! The language model's second look at the stories on the page: is each one event, or several
-//! the rules (cluster) ran together? A story is asked about whole, its answer kept, and every
+//! The language model's check of every story: is it one event, or several the rules (cluster,
+//! local) ran together? A story is asked about whole, its answer kept, and every
 //! regrouping cuts its groups as the answers say. The parts of a cut story are asked about in
 //! turn, until each is said to be one event. With no answers the rules' groups stand.
 
@@ -11,7 +11,7 @@ use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 
 use crate::engine::model::{Item, Time};
-use crate::engine::text::{cosine, document, tfidf};
+use crate::engine::text::{Terms, cosine, tfidf};
 use crate::support::common;
 use crate::support::db::{self, t};
 use crate::support::failure::Failure;
@@ -101,16 +101,17 @@ pub fn settled(ids: &[i64], answers: &[Answer]) -> bool {
     answers.iter().any(|a| a.len() == 1 && ids.iter().all(|i| a[0].contains(i)))
 }
 
-/// The groups cut as the answers (oldest first) say, biggest first.
-pub fn apply(groups: Vec<Vec<Item>>, answers: &[Answer]) -> Vec<Vec<Item>> {
-    let mut out: Vec<Vec<Item>> = groups.into_iter().flat_map(|g| cut(g, answers, 0)).collect();
+/// The groups cut as the answers (oldest first) say, biggest first. `terms` are what the
+/// groups' reports are compared by.
+pub fn apply(groups: Vec<Vec<Item>>, answers: &[Answer], terms: fn(&Item) -> Terms) -> Vec<Vec<Item>> {
+    let mut out: Vec<Vec<Item>> = groups.into_iter().flat_map(|g| cut(g, answers, 0, terms)).collect();
     out.sort_by_key(|g| Reverse(g.len()));
     out
 }
 
 /// A group cut by the answer that knows most of it (at least half), and its parts by the
 /// answers since that one, or by one about exactly them.
-fn cut(group: Vec<Item>, answers: &[Answer], since: usize) -> Vec<Vec<Item>> {
+fn cut(group: Vec<Item>, answers: &[Answer], since: usize, terms: fn(&Item) -> Terms) -> Vec<Vec<Item>> {
     if group.len() < 2 {
         return vec![group];
     }
@@ -125,21 +126,21 @@ fn cut(group: Vec<Item>, answers: &[Answer], since: usize) -> Vec<Vec<Item>> {
         })
         .max();
     let Some((_, n)) = best else { return vec![group] };
-    let parts = sorted(group, &answers[n]);
+    let parts = sorted(group, &answers[n], terms);
     if parts.len() < 2 {
         return parts;
     }
-    parts.into_iter().flat_map(|p| cut(p, answers, since.max(n + 1))).collect()
+    parts.into_iter().flat_map(|p| cut(p, answers, since.max(n + 1), terms)).collect()
 }
 
 /// The group's articles by the answer's events; one it doesn't have goes to the most alike.
-fn sorted(group: Vec<Item>, answer: &Answer) -> Vec<Vec<Item>> {
+fn sorted(group: Vec<Item>, answer: &Answer, terms: fn(&Item) -> Terms) -> Vec<Vec<Item>> {
     let known: Vec<Option<usize>> = group.iter().map(|a| answer.iter().position(|e| e.contains(&a.id))).collect();
     let present: Vec<usize> = (0..answer.len()).filter(|e| known.contains(&Some(*e))).collect();
     if present.len() < 2 {
         return vec![group];
     }
-    let vectors = tfidf(&group.iter().map(|a| document(&a.title, a.summary())).collect::<Vec<_>>());
+    let vectors = tfidf(&group.iter().map(terms).collect::<Vec<_>>());
     let likeness = |i: usize, e: usize| {
         let members: Vec<usize> = (0..group.len()).filter(|&j| known[j] == Some(e)).collect();
         members.iter().map(|&j| cosine(&vectors[i], &vectors[j])).sum::<f64>() / members.len() as f64
@@ -171,6 +172,7 @@ pub fn save(conn: &Connection, model: &Model, answer: &Answer, now: Time) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::engine::cluster::terms;
 
     fn item(id: i64, title: &str) -> Item {
         Item {
@@ -201,22 +203,22 @@ mod tests {
 
     #[test]
     fn without_an_answer_the_rules_stand() {
-        assert_eq!(ids(&apply(vec![floods()], &[])), [vec![1, 2, 3, 4, 5]]);
-        assert_eq!(ids(&apply(vec![floods()], &[vec![vec![8], vec![9]]])), [vec![1, 2, 3, 4, 5]]);
+        assert_eq!(ids(&apply(vec![floods()], &[], terms)), [vec![1, 2, 3, 4, 5]]);
+        assert_eq!(ids(&apply(vec![floods()], &[vec![vec![8], vec![9]]], terms)), [vec![1, 2, 3, 4, 5]]);
     }
 
     #[test]
     fn a_later_report_joins_the_event_it_resembles() {
         let answers = [vec![vec![1, 2], vec![3]]];
-        assert_eq!(ids(&apply(vec![floods()], &answers)), [vec![1, 2, 4], vec![3, 5]]);
+        assert_eq!(ids(&apply(vec![floods()], &answers, terms)), [vec![1, 2, 4], vec![3, 5]]);
     }
 
     #[test]
     fn parts_are_cut_by_later_answers_not_earlier_ones() {
         let (first, then) = (vec![vec![1, 2, 4], vec![3, 5]], vec![vec![1, 2], vec![4]]);
-        assert_eq!(ids(&apply(vec![floods()], &[first.clone(), then.clone()])), [vec![1, 2], vec![3, 5], vec![4]]);
+        assert_eq!(ids(&apply(vec![floods()], &[first.clone(), then.clone()], terms)), [vec![1, 2], vec![3, 5], vec![4]]);
         let stale = vec![vec![1], vec![2, 4, 9]];
-        assert_eq!(ids(&apply(vec![floods()], &[stale, first])), [vec![1, 2, 4], vec![3, 5]]);
+        assert_eq!(ids(&apply(vec![floods()], &[stale, first], terms)), [vec![1, 2, 4], vec![3, 5]]);
     }
 
     #[test]

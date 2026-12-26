@@ -13,10 +13,12 @@ use crate::dispatch::forecast;
 use crate::engine::model::{Item, Time};
 use crate::engine::pipeline::{self, Story};
 use crate::engine::tier::Tier;
-use crate::engine::{judge, local, review};
+use crate::engine::judge::{self, Verdict};
+use crate::engine::{local, review};
 use crate::ingest::{fetch, signals};
 use crate::server::page;
 use crate::support::db;
+use crate::support::failure::Failure;
 use crate::support::llm::{self, Model};
 use crate::support::random::Random;
 
@@ -75,19 +77,20 @@ pub fn after_news(conn: &Connection, now: Time, rng: &mut Random) {
     }
 }
 
-/// How many times over a round's events are read: the parts of a cut one are judged in turn.
-const READINGS: usize = 4;
+/// How many times over a round's stories are checked: the parts of a cut one are checked in turn.
+const CHECKS: usize = 4;
 
-/// Have the model judge the events it hasn't yet, then check that each story it puts on the
-/// page is one event. Nothing is held while it's asked, so Sync goes on.
+/// Have the model read the stories it hasn't yet, the same way for all: check that each is one
+/// event, then judge how far it reaches. Nothing is held while it's asked, so Sync goes on.
 pub fn read(conn: &Connection, model: &Model) -> Result<()> {
-    for _ in 0..READINGS {
-        judge_new(conn, model)?;
-        if !review_shown(conn, model)? {
+    for _ in 0..CHECKS {
+        if !check(conn, model)? {
             break;
         }
     }
-    sort_local(conn, model)
+    let (local, world): (Vec<Story>, Vec<Story>) = pipeline::to_read(conn, db::now_utc())?.into_iter().partition(|s| s.tier == Tier::Local);
+    judge(conn, model, "world", world, judge::RUBRIC, judge::AT_ONCE, judge::ask)?;
+    judge(conn, model, "local", local, local::RUBRIC, local::AT_ONCE, local::ask)
 }
 
 /// Tier the stories by what the model has said since, and make the page up again.
@@ -103,67 +106,13 @@ fn items(conn: &Connection, story: &Story) -> Result<Vec<Item>> {
     Ok(story.reports(&pipeline::articles_by_id(conn, &story.articles)?))
 }
 
-fn judge_new(conn: &Connection, model: &Model) -> Result<()> {
-    let events = pipeline::to_judge(conn, false, db::now_utc())?;
-    let verdicts = judge::load(conn, Some(model), judge::RUBRIC)?;
-    let (mut judged, mut moved, mut outcome) = (0, false, Ok(()));
-    for s in events.iter().filter(|s| !judge::settled(&s.articles, &verdicts)) {
-        match judge::ask(model, &items(conn, s)?) {
-            Ok(Some(verdict)) => {
-                judge::save(conn, model, judge::RUBRIC, &verdict, db::now_utc())?;
-                judged += 1;
-                moved |= verdict.tier != s.tier || (verdict.tier != Tier::None && verdict.iso != s.iso);
-            }
-            Ok(None) => {}
-            Err(e) => {
-                outcome = Err(e);
-                break;
-            }
-        }
-    }
-    if judged > 0 {
-        eprintln!("judge: {judged} events judged");
-    }
-    if moved {
-        apply(conn)?;
-    }
-    outcome.context("the model didn't answer")
-}
-
-/// Have the model sort Hong Kong's events it hasn't yet.
-fn sort_local(conn: &Connection, model: &Model) -> Result<()> {
-    let verdicts = judge::load(conn, Some(model), local::RUBRIC)?;
-    let mut new = pipeline::to_judge(conn, true, db::now_utc())?;
-    new.retain(|s| !judge::settled(&s.articles, &verdicts));
-    let (mut count, mut outcome) = (0, Ok(()));
-    for some in new.chunks(local::AT_ONCE) {
-        let events = some.iter().map(|s| items(conn, s)).collect::<Result<Vec<_>>>()?;
-        match local::sort(model, &events) {
-            Ok(sorted) => {
-                for verdict in &sorted {
-                    judge::save(conn, model, local::RUBRIC, verdict, db::now_utc())?;
-                    count += 1;
-                }
-            }
-            Err(e) => {
-                outcome = Err(e);
-                break;
-            }
-        }
-    }
-    if count > 0 {
-        eprintln!("local: {count} events sorted");
-        apply(conn)?;
-    }
-    outcome.context("the model didn't answer")
-}
-
 /// Whether any story was cut.
-fn review_shown(conn: &Connection, model: &Model) -> Result<bool> {
+fn check(conn: &Connection, model: &Model) -> Result<bool> {
     let answers = review::load(conn, Some(model))?;
-    let (stories, _) = pipeline::on_screen(conn, db::now_utc())?;
+    let mut stories = pipeline::to_read(conn, db::now_utc())?;
+    stories.retain(|s| s.articles.len() > 1 && !review::settled(&s.articles, &answers));
     let (mut asked, mut cut, mut outcome) = (0, 0, Ok(()));
-    for s in stories.iter().filter(|s| !s.running && s.tier != Tier::Local && s.articles.len() > 1 && !review::settled(&s.articles, &answers)) {
+    for s in &stories {
         match review::ask(model, &items(conn, s)?) {
             Ok(answer) => {
                 review::save(conn, model, &answer, db::now_utc())?;
@@ -177,13 +126,42 @@ fn review_shown(conn: &Connection, model: &Model) -> Result<bool> {
         }
     }
     if asked > 0 {
-        eprintln!("review: {asked} stories asked about, {cut} cut");
+        eprintln!("check: {asked} stories checked, {cut} cut");
     }
     if cut > 0 {
         apply(conn)?;
     }
     outcome.context("the model didn't answer")?;
     Ok(cut > 0)
+}
+
+type Ask = fn(&Model, &[Vec<Item>]) -> Result<Vec<Verdict>, Failure>;
+
+/// Judge the stories a rubric hasn't yet, `at_once` to a call.
+fn judge(conn: &Connection, model: &Model, whose: &str, mut stories: Vec<Story>, rubric: &str, at_once: usize, ask: Ask) -> Result<()> {
+    let verdicts = judge::load(conn, Some(model), rubric)?;
+    stories.retain(|s| !judge::settled(&s.articles, &verdicts));
+    let (mut judged, mut outcome) = (0, Ok(()));
+    for some in stories.chunks(at_once) {
+        let events = some.iter().map(|s| items(conn, s)).collect::<Result<Vec<_>>>()?;
+        match ask(model, &events) {
+            Ok(said) => {
+                for verdict in &said {
+                    judge::save(conn, model, rubric, verdict, db::now_utc())?;
+                }
+                judged += said.len();
+            }
+            Err(e) => {
+                outcome = Err(e);
+                break;
+            }
+        }
+    }
+    if judged > 0 {
+        eprintln!("judge: {judged} {whose} stories judged");
+        apply(conn)?;
+    }
+    outcome.context("the model didn't answer")
 }
 
 /// "fetched", "joined" (one was running: this waited for it) or "recent".

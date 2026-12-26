@@ -17,6 +17,8 @@ use crate::support::db::{self, t};
 use crate::support::failure::Failure;
 use crate::support::llm::Model;
 
+/// One event to a call: each is read whole.
+pub const AT_ONCE: usize = 1;
 const ARTICLES: usize = 20;
 const SUMMARY_WORDS: usize = 35;
 
@@ -72,9 +74,10 @@ fn read(input: &Value, event: &[Item]) -> Option<Verdict> {
     })
 }
 
-/// Ask the model to judge an event; None if its answer can't be read.
-pub fn ask(model: &Model, event: &[Item]) -> Result<Option<Verdict>, Failure> {
-    Ok(model.ask(RUBRIC, &tool(), &prompt(event))?.and_then(|input| read(&input, event)))
+/// Ask the model to judge events, a call each; one whose answer can't be read is left out.
+pub fn ask(model: &Model, events: &[Vec<Item>]) -> Result<Vec<Verdict>, Failure> {
+    let answers = events.iter().map(|event| Ok(model.ask(RUBRIC, &tool(), &prompt(event))?.and_then(|input| read(&input, event))));
+    Ok(answers.collect::<Result<Vec<_>, Failure>>()?.into_iter().flatten().collect())
 }
 
 fn shared(ids: &[i64], verdict: &Verdict) -> usize {

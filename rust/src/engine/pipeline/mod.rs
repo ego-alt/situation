@@ -99,13 +99,12 @@ pub fn on_screen(conn: &Connection, now: Time) -> Result<(Vec<Story>, HashMap<i6
     Ok((shown, articles))
 }
 
-/// Today's events to be judged, the most carried first: Hong Kong's, or the world's that two
-/// outlets bear out.
-pub fn to_judge(conn: &Connection, local: bool, now: Time) -> Result<Vec<Story>> {
-    let whose = if local { "stories.tier = ?" } else { "stories.outlets > 1 AND stories.tier != ?" };
+/// Today's events for the model to read, the most carried first: those with the outlets to be
+/// shown, two for the world's and one for Hong Kong's.
+pub fn to_read(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     load_stories(
         conn,
-        &format!("WHERE {TODAY} AND stories.running = 0 AND {whose} ORDER BY stories.outlets DESC, stories.id"),
+        &format!("WHERE {TODAY} AND stories.running = 0 AND (stories.outlets > 1 OR stories.tier = ?) ORDER BY stories.outlets DESC, stories.id"),
         params![t(now - shown_span()), Tier::Local],
     )
 }
