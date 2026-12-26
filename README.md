@@ -15,14 +15,17 @@ The day's news in the world and in Hong Kong, sorted by how far each story reach
 
 Twenty-four feeds are read every 15 minutes and grouped into stories. The stack's language model sorts them by how far they reach, never by how loudly they're covered.
 
-| Section | What's in it |
-|---|---|
-| **FLASH** | Grave and just happened: a war, a coup, a disaster a whole country stops for. PRIORITY after half a day. |
-| **PRIORITY** | Reaches well beyond where it happened: world affairs, a landmark ruling, a giant company banned, a real breakthrough. |
-| **LOCAL** | Hong Kong's own news, in Chinese, from its newsrooms and the Observatory. The eight that reach the most of the city. |
-| **ROUTINE** | Real news that stays with one company, city or court. |
+It reads as a front page: **World**, then **Hong Kong**, each in the order of its momentum.
 
-Sport, ceremonies and celebrity life are left out. A world story needs two outlets.
+> momentum = impact × the outlets reporting it, each counting half as much every 6 hours
+
+| Impact | Weight | What it is |
+|---|---|---|
+| **Flash** (amber) | 3 | Grave and just happened: a war, a coup, a disaster a whole country stops for. Priority after half a day. |
+| **Priority** (blue) | 2 | Reaches well beyond where it happened: world affairs, a landmark ruling, a giant company banned, a real breakthrough. |
+| **Routine** (grey) | 1 | Real news that stays with one company, city or court. It never leads while something that reaches further is moving. |
+
+A story climbs as outlets pick it up and sinks once they stop. **Breaking** marks a flash or priority story that three or more outlets have just taken up, within 3 hours. Sport, ceremonies and celebrity life are left out. A world story needs two outlets; Hong Kong's is in Chinese, from its newsrooms and the Observatory, eight stories.
 
 - **Stories** carry a second newsroom's headline (Hong Kong's, how the story begins) and a line of their last 24 hours, with a mark for when each outlet reported. They open to every outlet's headline and link. Many small events that are part of one thing, like an election night, show as one running story.
 - **Signals** are disaster alerts and strong earthquakes, often seen before the news.
@@ -42,8 +45,9 @@ flowchart TD
     review -.->|cut in parts| judge
     review --> running["<b>Running stories</b><br>events, one topic"]
     pairs --> sort["<b>LLM 3 · Sort</b><br>reach in the city"]
-    running --> page["<b>The page</b>"]
-    sort --> page
+    running --> order["<b>Momentum</b><br>impact × coverage"]
+    sort --> order
+    order --> page["<b>The page</b>"]
     classDef llm fill:#1f4e8c,stroke:#1f4e8c,color:#ffffff
     class judge,review,sort llm
 ```
@@ -98,7 +102,7 @@ Tests and lint: `cargo test --release` and `cargo clippy --release --all-targets
 
 | Variable | Does |
 |---|---|
-| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The language model. Without it, world stories four outlets carry are PRIORITY and the others aren't shown, and Hong Kong's go by how many outlets carry them. |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The language model. Without it, world stories four outlets carry are PRIORITY and the others aren't shown, and Hong Kong's all weigh the same. |
 | `FETCH_EVERY_MINUTES` | How often to fetch (default 15) |
 | `FETCH_LOOP=0` | Fetch only by command |
 | `LEARNED=0` | Hand rules instead of the trained news model |
@@ -118,7 +122,7 @@ One Rust binary, `rust/src/`. Each folder's `mod.rs` says what's in it.
 ```
 sources.rs  what's read from outside: the outlets, every other service
 ingest/     reading it: feeds, Wikipedia, disasters, the live layers
-engine/     the news: is it news, which story, how far it reaches
+engine/     the news: is it news, which story, how far it reaches, where it stands
 geo/        countries, places, time zones, the map's projection
 ml/         the embedding and the learned news model
 dispatch/   the daily issue

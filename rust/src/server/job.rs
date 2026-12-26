@@ -11,7 +11,7 @@ use rusqlite::Connection;
 use crate::dispatch;
 use crate::dispatch::forecast;
 use crate::engine::model::{Item, Time};
-use crate::engine::pipeline::{self, Article, Story};
+use crate::engine::pipeline::{self, Story};
 use crate::engine::tier::Tier;
 use crate::engine::{judge, local, review};
 use crate::ingest::{fetch, signals};
@@ -100,8 +100,7 @@ fn apply(conn: &Connection) -> Result<()> {
 }
 
 fn items(conn: &Connection, story: &Story) -> Result<Vec<Item>> {
-    let articles = pipeline::articles_by_id(conn, &story.articles)?;
-    Ok(story.articles.iter().filter_map(|id| articles.get(id)).map(Article::as_item).collect())
+    Ok(story.reports(&pipeline::articles_by_id(conn, &story.articles)?))
 }
 
 fn judge_new(conn: &Connection, model: &Model) -> Result<()> {

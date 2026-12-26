@@ -38965,11 +38965,14 @@
      "title": "Paris weekend riots raise concerns for tourism industry",
      "url": "https://www.france24.com/en/paris-weekend-riots-raise-concerns-for-tourism-industry"
     },
+    "breaking": false,
     "first_seen": "2026-10-20T01:29:59.404961+00:00",
     "headline": "France: Curfews issued in Paris, Nice after unrest",
     "id": 1,
+    "impact": "priority",
     "iso": "FR",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T21:14:53+00:00",
     "outlets": 14,
     "place": "France",
@@ -39122,103 +39125,113 @@
    },
    {
     "also": {
-     "at": "2026-10-19T17:24:28+00:00",
-     "outlet": "Al Jazeera",
-     "title": "Brazilian court orders Meta to prove Lula and Bolsonaro get equal treatment",
-     "url": "https://www.aljazeera.com/news/2026/10/19/brazilian-court-orders-meta-to-prove-lula-and-bolsonaro-get-equal-treatment?traffic_source=rss"
+     "at": "2026-10-19T22:29:57+00:00",
+     "outlet": "NPR",
+     "title": "Alberta voters decide whether to take a step toward separating from Canada",
+     "url": "https://www.npr.org/2026/10/19/nx-s1-6005810/alberta-voters-decide-whether-to-take-a-step-toward-separating-from-canada"
     },
+    "breaking": false,
     "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Lula, Bolsonaro trade insults in Brazil poll debate",
-    "id": 4,
-    "iso": "BR",
+    "headline": "Alberta votes on path to independence as Carney fights to keep Canada united",
+    "id": 9,
+    "impact": "priority",
+    "iso": "CA",
     "itn": null,
-    "newest": "2026-10-20T00:00:00+00:00",
-    "outlets": 11,
-    "place": "Brazil",
+    "joined": 1,
+    "newest": "2026-10-19T23:03:17+00:00",
+    "outlets": 9,
+    "place": "Canada",
     "sources": [
      {
-      "outlet": "Taipei Times",
-      "published": "2026-10-20T00:00:00+00:00",
-      "title": "Lula, Bolsonaro trade insults in Brazil poll debate",
+      "outlet": "SCMP",
+      "published": "2026-10-19T23:03:17+00:00",
+      "title": "Alberta votes on path to independence as Carney fights to keep Canada united",
       "updated": null,
-      "url": "https://www.taipeitimes.com/News/world/archives/2026/10/20/2003866302"
+      "url": "https://www.scmp.com/news/world/united-states-canada/article/3371435/alberta-votes-path-independence-carney-fights-keep-canada-united?utm_source=rss_feed"
      },
      {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T17:24:28+00:00",
-      "title": "Brazilian court orders Meta to prove Lula and Bolsonaro get equal treatment",
+      "outlet": "NPR",
+      "published": "2026-10-19T22:29:57+00:00",
+      "title": "Alberta voters decide whether to take a step toward separating from Canada",
       "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/brazilian-court-orders-meta-to-prove-lula-and-bolsonaro-get-equal-treatment?traffic_source=rss"
-     },
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T14:38:11+00:00",
-      "title": "Brazil's Lula and Flávio Bolsonaro trade barbs in 1st debate only days before presidential runoff",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQdzhpRTFSN0FYMUloVTdBQkNic2ZwelFGLVZFVjZGbW5pUDNlQXVaLUF5dXo2bXhkNHBMZ2w5dUZtVXN3VmYwUU5EdEhyWm9aZlhBaHR3ZVJ5UkQ4dzVlNmpfM3RVWEFndEVjUTk5SWMzQ1FOQmFyQXJmVXpEVFEzWXpUZG1ISVhteTlLb1Nob2JpWTM3UGRqbzBGWVVQWFFyd0Q1S3lCbw?oc=5"
-     },
-     {
-      "outlet": "France 24",
-      "published": "2026-10-19T14:16:05+00:00",
-      "title": "Brazil court orders Meta to prove it gives Lula, Bolsonaro campaign content equal treatment",
-      "updated": null,
-      "url": "https://www.france24.com/en/americas/20261019-brazil-court-orders-meta-prove-gives-lula-bolsonaro-campaign-content-equal-treatment"
-     },
-     {
-      "outlet": "BBC",
-      "published": "2026-10-19T11:41:24+00:00",
-      "title": "Personal attacks fire up debate before Brazil's run-off vote",
-      "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/ck98zlzyqle3o?at_medium=RSS&at_campaign=rss"
+      "url": "https://www.npr.org/2026/10/19/nx-s1-6005810/alberta-voters-decide-whether-to-take-a-step-toward-separating-from-canada"
      },
      {
       "outlet": "Reuters",
-      "published": "2026-10-19T10:47:59+00:00",
-      "title": "Bolsonaro's lead over Lula narrows ahead of Brazil runoff, polls show",
+      "published": "2026-10-19T21:39:43+00:00",
+      "title": "Alberta votes on leaving Canada; separatist movement likely to outlast expected defeat",
       "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPdFVwLXM5N3lyN0xRc2hnNnFXU0VCZ1lub3RVT3ZBVTRuMlZxMUtaS0V2aFJ4NWhZNll1TWNkbTJUU1FtRWtVUjZNVzE4aWJHN0RJSHFVNm52Z09FTXVyZ3p2MlNoaXJ0X3ByZDhMUGRNemV4dGNMRDhOMzdKZWtDaXpKa2JRUVpHSFJaam9hYVkxQm5FbEpGLUN1NVdTNlQ2eEszdENTZEhVak5QRWU0VUtjTkJQZw?oc=5"
+      "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNcVhpOEEtQU9ScjZPUU5YUnZfaG9LVXh6VHlxYzBrbzJzSGlzc2kweEZqMDZZMGpwNFNSQUtvNmF1bnVidmFNdU5ELUR5MTVaLTNhaTUwdTB3Rnd2cUhOM0ZIQ0k3TTd3VTFucWc4clltY3M4YnNrTGMzcnY0R2dmaXdZQnUxbEQ1eHd1ai1ldV9EUXQ3QTNlRXUwWjZWQlVEUWFCTmVYR05fYXFTbVdidElWcHoyV1RVYWdJVmZPbHA3Q1NheEZjd09B?oc=5"
      },
      {
-      "outlet": "Euronews",
-      "published": "2026-10-19T09:21:10+00:00",
-      "title": "Lula and Bolsonaro trade insults in TV debate ahead of weekend presidential runoff",
+      "outlet": "AP",
+      "published": "2026-10-19T20:58:00+00:00",
+      "title": "Albertans vote on path to independence as Carney fights to keep Canada united",
       "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/lula-and-bolsonaro-trade-insults-in-tv-debate-ahead-of-weekend-presidential-runoff"
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPVEF6b1VtZEhfTjVRbnJ2WGFBUUVVaU1BYnJndVVSOVp2R1NValFBX2JnVGk1TVNLYkZTaTc0NTQwSkItZlpUUlRpLTVtMS1PeTFHbDZBeVpTeDhXbmxDSzdkZ3VyLXg4Q2xLNWluZ2hJVDVHZlU3U29KVjExNGJiOENTNG81RnJwelJZcmR6elNGMWtHdDJLM1BFMURpYTZ5ZFMzeDM0bm96dGowOFRB?oc=5"
      },
      {
       "outlet": "DW",
-      "published": "2026-10-19T06:01:00+00:00",
-      "title": "Brazil: Lula, Bolsonaro clash in heated presidential debate",
+      "published": "2026-10-19T15:09:00+00:00",
+      "title": "Canada: Alberta votes on holding independence referendum",
       "updated": null,
-      "url": "https://www.dw.com/en/brazil-lula-bolsonaro-clash-in-heated-presidential-debate/a-79695420?maca=en-rss-en-all-1573-rdf"
+      "url": "https://www.dw.com/en/canada-alberta-votes-on-holding-independence-referendum/a-79700283?maca=en-rss-en-top-1022-rdf"
      },
      {
-      "outlet": "SCMP",
-      "published": "2026-10-19T04:09:43+00:00",
-      "title": "Lula and Bolsonaro trade barbs in fiery Brazil run-off debate",
+      "outlet": "BBC",
+      "published": "2026-10-19T09:24:33+00:00",
+      "title": "Alberta heads to polls to decide whether to hold vote on separation from Canada",
       "updated": null,
-      "url": "https://www.scmp.com/news/world/americas/article/3371343/lula-and-bolsonaro-trade-barbs-fiery-brazil-run-debate?utm_source=rss_feed"
+      "url": "https://www.bbc.co.uk/news/articles/cxvgd0ymgzgyo?at_medium=RSS&at_campaign=rss"
      },
      {
-      "outlet": "Le Monde",
-      "published": "2026-10-19T03:07:54+00:00",
-      "title": "Lula and Bolsonaro trade insults during debate: 'Liar,' 'thug'",
+      "outlet": "New York Times",
+      "published": "2026-10-19T09:02:39+00:00",
+      "title": "As Alberta Holds a Referendum on Separatism, Premier Danielle Smith Has Alienated Both Sides",
       "updated": null,
-      "url": "https://www.lemonde.fr/en/international/article/2026/10/19/lula-and-bolsonaro-trade-insults-during-debate-liar-thug_6758744_4.html"
+      "url": "https://www.nytimes.com/2026/10/19/world/canada/alberta-referendum-danielle-smith.html"
      },
      {
-      "outlet": "CNA",
-      "published": "2026-10-19T01:49:37+00:00",
-      "title": "Lula and Bolsonaro spar in Brazil poll debate",
+      "outlet": "Euronews",
+      "published": "2026-10-19T05:49:09+00:00",
+      "title": "Albertans vote on path to independence as Carney fights to keep Canada united",
       "updated": null,
-      "url": "https://www.channelnewsasia.com/world/lula-bolsonaro-brazil-election-debate-6470691"
+      "url": "https://www.euronews.com/2026/10/19/albertans-vote-on-path-to-independence-as-carney-fights-to-keep-canada-united"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-19T05:00:22+00:00",
+      "title": "‘This is not poker’: Alberta goes to polls in referendum that has exposed divisions, not least among separatists",
+      "updated": null,
+      "url": "https://www.theguardian.com/world/2026/oct/19/alberta-goes-to-polls-in-referendum-divisions-separatists-canada"
      }
     ],
-    "spots": [],
+    "spots": [
+     {
+      "iso": "CA",
+      "kind": "region",
+      "lat": 55.282,
+      "lon": -115.0,
+      "n": 8,
+      "name": "Alberta",
+      "x": 180.56,
+      "y": 99.1
+     },
+     {
+      "iso": "CA",
+      "kind": "city",
+      "lat": 45.411,
+      "lon": -75.698,
+      "n": 1,
+      "name": "Ottawa",
+      "x": 289.73,
+      "y": 135.11
+     }
+    ],
     "tier": "priority",
-    "x": 362.33,
-    "y": 304.72,
-    "zone": "America/Sao_Paulo"
+    "x": 216.91,
+    "y": 79.82,
+    "zone": "America/Edmonton"
    },
    {
     "also": {
@@ -39227,11 +39240,14 @@
      "title": "Australia's Albanese says attacker's car made U-turn before critically injuring lawmaker",
      "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPdWQzdEgzbkhWZUVlRUJyazZBYTlZblpOMzhKVEp5ZTZ2a2MzQWc3TFpqT0NPTDFKeW42ZkNVNVVaV3JvTlAwOUNKRjlpMHV1VEQxR1V1VDFZZ2phMTN0TEl6T0JZVnJPeEVodTR5Tl82T21jS3AyVU1NZF9qb05WeW1xalEtMk1BdTVkdDVIY3dpc19XUGhOQV9DSWhmaEhiZTktUlU4OC1NeEtBcVQ4UC1DMmd2UmJDTEpKOWlnOVYzdDRuckMxUUFRdjY?oc=5"
     },
+    "breaking": false,
     "first_seen": "2026-10-20T01:29:59.404961+00:00",
     "headline": "Australian MP critically injured after being hit by car in apparent attack",
     "id": 2,
+    "impact": "priority",
     "iso": "AU",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T23:39:23+00:00",
     "outlets": 11,
     "place": "Australia",
@@ -39353,16 +39369,1402 @@
    },
    {
     "also": {
+     "at": "2026-10-19T20:20:55+00:00",
+     "outlet": "SCMP",
+     "title": "Trump says he’s open to Xi, Putin meeting in China for nuclear talks",
+     "url": "https://www.scmp.com/news/us/article/3371428/trump-says-hes-open-xi-putin-meeting-china-nuclear-talks?utm_source=rss_feed"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Trump open to idea of joint meeting with Xi, Putin next month",
+    "id": 15,
+    "impact": "priority",
+    "iso": "RU",
+    "itn": null,
+    "joined": 1,
+    "newest": "2026-10-20T00:48:00+00:00",
+    "outlets": 5,
+    "place": "Russia",
+    "sources": [
+     {
+      "outlet": "CNA",
+      "published": "2026-10-20T00:48:00+00:00",
+      "title": "Trump open to idea of joint meeting with Xi, Putin next month",
+      "updated": null,
+      "url": "https://www.channelnewsasia.com/world/donald-trump-xi-jinping-vladimir-putin-meeting-apec-summit-6473396"
+     },
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T22:28:49+00:00",
+      "title": "Trump open to idea of joint meeting with Xi, Putin next month",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOQmJWZHJkN1BxLWxRVzZPdmpDV1V6aGVVRk1iNlJkTUU1aVFnRnBKUl81M0FvdDFDc0tHZ0Q0OU1tY3BmZlEyTDVaak1zVDdxZHJzVXp3ZmpyQjhsNU8wNEpobmdWQlNwNzNjQmFzb2hiYWh1Z1R5cGZQamFWajlZNUwzdkdkdEpiWm9jeXVMRUktVWhwMzV4YUI3WmNsaDQ1V2RpdzgyQ0Z2Tzc5dTZV?oc=5"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T20:20:55+00:00",
+      "title": "Trump says he’s open to Xi, Putin meeting in China for nuclear talks",
+      "updated": null,
+      "url": "https://www.scmp.com/news/us/article/3371428/trump-says-hes-open-xi-putin-meeting-china-nuclear-talks?utm_source=rss_feed"
+     },
+     {
+      "outlet": "Bloomberg",
+      "published": "2026-10-19T19:56:12+00:00",
+      "title": "Trump Open to Putin, Xi Summit But Would Focus on Nukes",
+      "updated": null,
+      "url": "https://www.bloomberg.com/news/articles/2026-10-19/trump-open-to-putin-xi-summit-but-would-focus-on-nuclear-arms"
+     },
+     {
+      "outlet": "France 24",
+      "published": "2026-10-19T19:21:00+00:00",
+      "title": "Russia-China-US summit would prolong the war, Kyiv says",
+      "updated": null,
+      "url": "https://www.france24.com/en/russia-china-us-summit-would-prolong-the-war-kyiv-says"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 624.13,
+    "y": 87.78,
+    "zone": "Europe/Moscow"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T20:37:00+00:00",
+     "outlet": "AP",
+     "title": "Houthi rebels strike Yemen’s government forces, killing at least 53",
+     "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxON01aUDFyR0hVZ3ZyLTRLNFpxbGJ4SlBTM0ZyMEpfRFRsZU9UOFZlR0l5TnY2WVBwVmd2TTNVT21pc3FBdVlrd04zRndnNmZoWDFKRUJjWFB0RG5qcllhY2U4bEhVakg5ZHNTQWxRVnE2RjlydXFCb3hmMk5VamV1cmpOYXI5elB4el9NV2ZES1FHdw?oc=5"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Houthi attack kills 53 at Yemen government training camp",
+    "id": 14,
+    "impact": "priority",
+    "iso": "YE",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T22:26:26+00:00",
+    "outlets": 8,
+    "place": "Yemen",
+    "sources": [
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T22:26:26+00:00",
+      "title": "Houthi attack kills 58 at Yemen government training camp, governor says",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOSXFqMTJmVlRrSjR1NmNocW1VRWFpV1pSMjlNZDh1YXBsS2gyRkE0c19uRXJCQXN4Nklqajh6Tk4yeHhlRWRpWG81WXJMRVJmWXREaXZ2UkJfT3FNOFJndW9PNHBTZFRvVGJnbmFkeU10ZDlWdWY2N0kzVkFDVTh5NG0zZlZiM0N3bWthZmF2LUJjUXlEd29WOVRLZFdodFA0YlcwRl9fX0ptQ2dyN2I5RjVfRWJxRW1vYmF6VURGWQ?oc=5"
+     },
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T20:37:00+00:00",
+      "title": "Houthi rebels strike Yemen’s government forces, killing at least 53",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxON01aUDFyR0hVZ3ZyLTRLNFpxbGJ4SlBTM0ZyMEpfRFRsZU9UOFZlR0l5TnY2WVBwVmd2TTNVT21pc3FBdVlrd04zRndnNmZoWDFKRUJjWFB0RG5qcllhY2U4bEhVakg5ZHNTQWxRVnE2RjlydXFCb3hmMk5VamV1cmpOYXI5elB4el9NV2ZES1FHdw?oc=5"
+     },
+     {
+      "outlet": "BBC",
+      "published": "2026-10-19T16:20:51+00:00",
+      "title": "Houthi missile strike on Yemen camp kills 50 security recruits, local authorities say",
+      "updated": null,
+      "url": "https://www.bbc.co.uk/news/articles/cv0ld6lrr2zeo?at_medium=RSS&at_campaign=rss"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-19T15:26:44+00:00",
+      "title": "Houthi Strikes Kill Dozens in Yemeni Desert Military Camp, Officials Say",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/19/world/middleeast/houthis-strike-yemen-military-camp.html"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-19T15:25:56+00:00",
+      "title": "Houthi attack kills 53 in biggest single loss of life since Yemen civil war reignited",
+      "updated": null,
+      "url": "https://www.theguardian.com/world/2026/oct/19/houthi-attack-yemen-al-alam-camp-biggest-single-loss-of-life-civil-war"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T15:19:26+00:00",
+      "title": "Houthi attack kills 53 at Yemen government training camp",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/middle-east/article/3371416/houthi-attack-kills-53-yemen-government-training-camp?utm_source=rss_feed"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-19T14:39:00+00:00",
+      "title": "Houthi strike on Yemen government military camp kills at least 50",
+      "updated": null,
+      "url": "https://www.dw.com/en/houthi-strike-on-yemen-government-military-camp-kills-at-least-50/a-79702163?maca=en-rss-en-top-1022-rdf"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T12:51:46+00:00",
+      "title": "At least 18 killed in Houthi attack on military camp in Yemen’s Shabwa",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/at-least-18-killed-in-houthi-attack-on-military-camp-in-yemens-shabwa?traffic_source=rss"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "YE",
+      "kind": "region",
+      "lat": 14.896,
+      "lon": 47.099,
+      "n": 3,
+      "name": "Shabwa",
+      "x": 630.83,
+      "y": 228.56
+     }
+    ],
+    "tier": "priority",
+    "x": 627.43,
+    "y": 227.34,
+    "zone": "Asia/Riyadh"
+   },
+   {
+    "also": {
+     "at": "2026-10-20T00:00:00+00:00",
+     "outlet": "Taipei Times",
+     "title": "WFP cuts aid to 500,000 Palestinians as funds shrink",
+     "url": "https://www.taipeitimes.com/News/front/archives/2026/10/20/2003866275"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "UN agency slashes Gaza food 'lifeline' over funding shortfall",
+    "id": 7,
+    "impact": "priority",
+    "iso": "PS",
+    "itn": null,
+    "joined": 1,
+    "newest": "2026-10-20T00:00:00+00:00",
+    "outlets": 10,
+    "place": "Palestine",
+    "sources": [
+     {
+      "outlet": "Taipei Times",
+      "published": "2026-10-20T00:00:00+00:00",
+      "title": "WFP cuts aid to 500,000 Palestinians as funds shrink",
+      "updated": null,
+      "url": "https://www.taipeitimes.com/News/front/archives/2026/10/20/2003866275"
+     },
+     {
+      "outlet": "CNA",
+      "published": "2026-10-19T21:48:57+00:00",
+      "title": "UN agency slashes Gaza food 'lifeline' over funding shortfall",
+      "updated": null,
+      "url": "https://www.channelnewsasia.com/world/gaza-food-shortage-un-funding-cut-monthly-aid-6473591"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T15:05:16+00:00",
+      "title": "Famine fears as aid cuts and shipment restrictions coincide in Gaza",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/famine-fears-as-aid-cuts-and-shipment-restrictions-coincide-in-gaza?traffic_source=rss"
+     },
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T13:46:51+00:00",
+      "title": "UN food agency to cut aid to 500,000 people in Gaza as funding dries up",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/un-food-agency-to-cut-aid-to-500000-people-in-gaza-as-funding-dries-up"
+     },
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T13:24:18+00:00",
+      "title": "World Food Programme cuts aid to 500,000 Palestinians in Gaza, cites funding shortages",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNenIya2dWLVowN3ZJZjB5eXlJekpqc3VCajlVN0N3eldBMzg4d05JSG9MQXVKQWdqbVZRYnZ3VXlVSGktNEE2MndNU1dZX2FFd0YyeW9teDFfN19WNk9RS09rV0JlM2dnbEluVlgydFFJc3QtQ0RNRkRSWkkxV0V6WjNRM21NX0FqRVZLdnp0WWFtNmFWZEh6YUJXXzJRRVU5Sy1MbmtjRm5pc1VVc1daWk9MTmFScG5yRmh4SHZBNno1eUloQXVDRkRVNU5kUQ?oc=5"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-19T11:41:00+00:00",
+      "title": "UN food program cuts aid to 500,000 Palestinians in Gaza",
+      "updated": null,
+      "url": "https://www.dw.com/en/un-food-program-cuts-aid-to-500-000-palestinians-in-gaza/a-79699408?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-19T09:54:33+00:00",
+      "title": "Cuts force World Food Programme to end support for half a million Palestinians in Gaza",
+      "updated": null,
+      "url": "https://www.theguardian.com/world/2026/oct/19/cuts-world-food-programme-end-support-palestinians-gaza"
+     },
+     {
+      "outlet": "France 24",
+      "published": "2026-10-19T07:33:32+00:00",
+      "title": "World Food Programme to end aid for half a million in Gaza due to funding shortfall",
+      "updated": null,
+      "url": "https://www.france24.com/en/middle-east/20261019-world-food-programme-to-end-aid-for-half-a-million-in-gaza-due-to-funding-shortfall"
+     },
+     {
+      "outlet": "BBC",
+      "published": "2026-10-19T06:00:18+00:00",
+      "title": "Funding shortages force World Food Programme to cut aid to Gaza",
+      "updated": null,
+      "url": "https://www.bbc.co.uk/news/articles/cm79plrvpl4vo?at_medium=RSS&at_campaign=rss"
+     },
+     {
+      "outlet": "NPR",
+      "published": "2026-10-18T21:00:08+00:00",
+      "title": "'Life is absolutely brutal in Gaza,' says World Food Programme head",
+      "updated": null,
+      "url": "https://www.npr.org/2026/10/18/nx-s1-6001709/life-is-absolutely-brutal-in-gaza-says-world-food-programme-head"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "PS",
+      "kind": "region",
+      "lat": 31.426,
+      "lon": 34.365,
+      "n": 1,
+      "name": "Gaza Strip",
+      "x": 595.46,
+      "y": 180.51
+     }
+    ],
+    "tier": "priority",
+    "x": 598.03,
+    "y": 178.61,
+    "zone": "Asia/Gaza"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T17:24:28+00:00",
+     "outlet": "Al Jazeera",
+     "title": "Brazilian court orders Meta to prove Lula and Bolsonaro get equal treatment",
+     "url": "https://www.aljazeera.com/news/2026/10/19/brazilian-court-orders-meta-to-prove-lula-and-bolsonaro-get-equal-treatment?traffic_source=rss"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Lula, Bolsonaro trade insults in Brazil poll debate",
+    "id": 4,
+    "impact": "priority",
+    "iso": "BR",
+    "itn": null,
+    "joined": 1,
+    "newest": "2026-10-20T00:00:00+00:00",
+    "outlets": 11,
+    "place": "Brazil",
+    "sources": [
+     {
+      "outlet": "Taipei Times",
+      "published": "2026-10-20T00:00:00+00:00",
+      "title": "Lula, Bolsonaro trade insults in Brazil poll debate",
+      "updated": null,
+      "url": "https://www.taipeitimes.com/News/world/archives/2026/10/20/2003866302"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T17:24:28+00:00",
+      "title": "Brazilian court orders Meta to prove Lula and Bolsonaro get equal treatment",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/brazilian-court-orders-meta-to-prove-lula-and-bolsonaro-get-equal-treatment?traffic_source=rss"
+     },
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T14:38:11+00:00",
+      "title": "Brazil's Lula and Flávio Bolsonaro trade barbs in 1st debate only days before presidential runoff",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQdzhpRTFSN0FYMUloVTdBQkNic2ZwelFGLVZFVjZGbW5pUDNlQXVaLUF5dXo2bXhkNHBMZ2w5dUZtVXN3VmYwUU5EdEhyWm9aZlhBaHR3ZVJ5UkQ4dzVlNmpfM3RVWEFndEVjUTk5SWMzQ1FOQmFyQXJmVXpEVFEzWXpUZG1ISVhteTlLb1Nob2JpWTM3UGRqbzBGWVVQWFFyd0Q1S3lCbw?oc=5"
+     },
+     {
+      "outlet": "France 24",
+      "published": "2026-10-19T14:16:05+00:00",
+      "title": "Brazil court orders Meta to prove it gives Lula, Bolsonaro campaign content equal treatment",
+      "updated": null,
+      "url": "https://www.france24.com/en/americas/20261019-brazil-court-orders-meta-prove-gives-lula-bolsonaro-campaign-content-equal-treatment"
+     },
+     {
+      "outlet": "BBC",
+      "published": "2026-10-19T11:41:24+00:00",
+      "title": "Personal attacks fire up debate before Brazil's run-off vote",
+      "updated": null,
+      "url": "https://www.bbc.co.uk/news/articles/ck98zlzyqle3o?at_medium=RSS&at_campaign=rss"
+     },
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T10:47:59+00:00",
+      "title": "Bolsonaro's lead over Lula narrows ahead of Brazil runoff, polls show",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPdFVwLXM5N3lyN0xRc2hnNnFXU0VCZ1lub3RVT3ZBVTRuMlZxMUtaS0V2aFJ4NWhZNll1TWNkbTJUU1FtRWtVUjZNVzE4aWJHN0RJSHFVNm52Z09FTXVyZ3p2MlNoaXJ0X3ByZDhMUGRNemV4dGNMRDhOMzdKZWtDaXpKa2JRUVpHSFJaam9hYVkxQm5FbEpGLUN1NVdTNlQ2eEszdENTZEhVak5QRWU0VUtjTkJQZw?oc=5"
+     },
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T09:21:10+00:00",
+      "title": "Lula and Bolsonaro trade insults in TV debate ahead of weekend presidential runoff",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/lula-and-bolsonaro-trade-insults-in-tv-debate-ahead-of-weekend-presidential-runoff"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-19T06:01:00+00:00",
+      "title": "Brazil: Lula, Bolsonaro clash in heated presidential debate",
+      "updated": null,
+      "url": "https://www.dw.com/en/brazil-lula-bolsonaro-clash-in-heated-presidential-debate/a-79695420?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T04:09:43+00:00",
+      "title": "Lula and Bolsonaro trade barbs in fiery Brazil run-off debate",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/americas/article/3371343/lula-and-bolsonaro-trade-barbs-fiery-brazil-run-debate?utm_source=rss_feed"
+     },
+     {
+      "outlet": "Le Monde",
+      "published": "2026-10-19T03:07:54+00:00",
+      "title": "Lula and Bolsonaro trade insults during debate: 'Liar,' 'thug'",
+      "updated": null,
+      "url": "https://www.lemonde.fr/en/international/article/2026/10/19/lula-and-bolsonaro-trade-insults-during-debate-liar-thug_6758744_4.html"
+     },
+     {
+      "outlet": "CNA",
+      "published": "2026-10-19T01:49:37+00:00",
+      "title": "Lula and Bolsonaro spar in Brazil poll debate",
+      "updated": null,
+      "url": "https://www.channelnewsasia.com/world/lula-bolsonaro-brazil-election-debate-6470691"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 362.33,
+    "y": 304.72,
+    "zone": "America/Sao_Paulo"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T22:11:00+00:00",
+     "outlet": "AP",
+     "title": "Supreme Court to hear case on race in middle school admissions",
+     "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQbUJac19kZzNmdkJTRDJOWU5yWHV5REFial83S0JSUWxzS3h2YWNXMXJfYlc4WVo0LTQtcm00TkI3bWlRVDZqdHRvNWFMXzF2VTQ1Zmx1ZkNianNTeVpnSkZodGZXRWxvdnpXMkswQ3NPRkFyaWRmQU5lT0FUZ2wzaldmWUR3eVZJTUVOenh0amVBazVIM2RxRkpWUGpvZ0hzeTBxOE44QXh1OWVhSEZoM01n?oc=5"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Palestinian activist Mahmoud Khalil asks US Supreme Court to hear case seeking to avoid re-arrest",
+    "id": 27,
+    "impact": "priority",
+    "iso": "US",
+    "itn": null,
+    "joined": 1,
+    "newest": "2026-10-19T23:56:32+00:00",
+    "outlets": 4,
+    "place": "United States of America",
+    "sources": [
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T23:56:32+00:00",
+      "title": "Mahmoud Khalil takes deportation fight to the US Supreme Court",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/mahmoud-khalil-takes-deportation-fight-to-the-us-supreme-court?traffic_source=rss"
+     },
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T22:11:00+00:00",
+      "title": "Supreme Court to hear case on race in middle school admissions",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQbUJac19kZzNmdkJTRDJOWU5yWHV5REFial83S0JSUWxzS3h2YWNXMXJfYlc4WVo0LTQtcm00TkI3bWlRVDZqdHRvNWFMXzF2VTQ1Zmx1ZkNianNTeVpnSkZodGZXRWxvdnpXMkswQ3NPRkFyaWRmQU5lT0FUZ2wzaldmWUR3eVZJTUVOenh0amVBazVIM2RxRkpWUGpvZ0hzeTBxOE44QXh1OWVhSEZoM01n?oc=5"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T20:52:34+00:00",
+      "title": "Palestinian activist Mahmoud Khalil asks US Supreme Court to review deportation case",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/united-states-canada/article/3371429/palestinian-activist-mahmoud-khalil-asks-us-supreme-court-review-deportation-case?utm_source=rss_feed"
+     },
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T20:19:15+00:00",
+      "title": "Palestinian activist Mahmoud Khalil asks US Supreme Court to hear case seeking to avoid re-arrest",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxONEdEOEZBQ0NpQ1doLTl6MmVCd0pTdGdTVXFUcWFPeUJ4S2ZrU3dFMUlXM2tFVnpaNnpFQ0hxMFBGc3FnSGZGSG1OaHNsVGxMaXFpc3NHYzl2V2ZPd3UydHF5VWl2QzhPMEZKeW51NUtIeVZlWGw2aXVhYjJUa2RWVVlZRkxXdGVQWkNlWlh3UVlvVjQxSUZWcUxUVzR4dkpuMzdiTVpiN0c0VmI5N2JjOWlyazA2OFNI?oc=5"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "US",
+      "kind": "region",
+      "lat": 39.387,
+      "lon": -77.045,
+      "n": 1,
+      "name": "Maryland",
+      "x": 285.99,
+      "y": 155.45
+     }
+    ],
+    "tier": "priority",
+    "x": 229.21,
+    "y": 154.95,
+    "zone": "America/New_York"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T20:35:36+00:00",
+     "outlet": "CNA",
+     "title": "Saudi flagship investment conference pushed to 2027 after Houthi attacks",
+     "url": "https://www.channelnewsasia.com/world/saudi-flagship-investment-conference-pushed-2027-after-houthi-attacks-6473421"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Saudi Arabia cancels 2026 ‘Davos in the Desert’ amid Houthi attacks",
+    "id": 6,
+    "impact": "priority",
+    "iso": "SA",
+    "itn": "The Houthis launch a series of attacks on Saudi Arabian airports , killing at least 20 people and injuring more than 370 others.",
+    "joined": 0,
+    "newest": "2026-10-20T01:05:31+00:00",
+    "outlets": 7,
+    "place": "Saudi Arabia",
+    "sources": [
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-20T01:05:31+00:00",
+      "title": "Saudi Arabia cancels 2026 ‘Davos in the Desert’ amid Houthi attacks",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/20/saudi-arabia-cancels-2026-davos-in-the-desert-amid-houthi-attacks?traffic_source=rss"
+     },
+     {
+      "outlet": "CNA",
+      "published": "2026-10-19T20:35:36+00:00",
+      "title": "Saudi flagship investment conference pushed to 2027 after Houthi attacks",
+      "updated": null,
+      "url": "https://www.channelnewsasia.com/world/saudi-flagship-investment-conference-pushed-2027-after-houthi-attacks-6473421"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T19:13:26+00:00",
+      "title": "Saudi Arabia executes 2 Bangladeshis over ‘indecent acts’ in holy city of Mecca",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/middle-east/article/3371424/saudi-arabia-executes-2-bangladeshis-over-indecent-acts-holy-city-mecca?utm_source=rss_feed"
+     },
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T17:34:43+00:00",
+      "title": "Saudi Arabia postpones its 'Davos in the Desert' conference after attacks",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPaXJvV3ktdmE4WU9ZNjVBcDRBYW9yNXJVYVI3MV83aWtIV0pYN0lGNzM4UlNRZDdpRGs1bGsxR18wcjY5STVhU1Q1VEZJUmRKWFZPUnoxSlpFaThtMzhjRlVIZGl2VVVYYTlYM181N0Jyb0h4ZWRrM2FVZFZsSFRBT1haU0QtdEp5QlZ6dVg2VVpyX2RsaDEzbnN2Q1NvSFc5WW5jT2VmVQ?oc=5"
+     },
+     {
+      "outlet": "BBC",
+      "published": "2026-10-19T08:17:19+00:00",
+      "title": "Bangladesh says it was not informed of its citizens' execution by Saudi Arabia",
+      "updated": null,
+      "url": "https://www.bbc.co.uk/news/articles/cmde83w13p00o?at_medium=RSS&at_campaign=rss"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-18T16:34:00+00:00",
+      "title": "Saudi Arabia sends skyscraper employees home amid Houthi threats",
+      "updated": null,
+      "url": "https://www.dw.com/en/saudi-arabia-sends-skyscraper-employees-home-amid-houthi-threats/a-79693225?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-18T15:00:03+00:00",
+      "title": "Egypt’s Defense Chiefs Pledge to Support Saudi Arabia After Houthi Attacks",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/18/world/middleeast/egypt-saudi-defense-houthis.html"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "SA",
+      "kind": "city",
+      "lat": 24.688,
+      "lon": 46.722,
+      "n": 3,
+      "name": "Riyadh",
+      "x": 629.78,
+      "y": 200.52
+     }
+    ],
+    "tier": "priority",
+    "x": 624.17,
+    "y": 203.08,
+    "zone": "Asia/Riyadh"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T19:29:00+00:00",
+     "outlet": "AP",
+     "title": "Leader of Kenyan doomsday cult that left more than 400 followers dead convicted of 191 murders",
+     "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPak9NUElxak01SC1xVzFnSlNLdTkxaEFsajl0NWE2QVE0b3BXT0VCdS1xTjE1Nzhfa0t1YzZMcTd6V1FfcDRLNlNyY0wwcVRMcjRaN3dvbVM2aTNwZDZZanduYm5XOUlHT0ZiOHRrN25ZMm05eUV0cTNTOHV4YVpJdnFadzVqU3M0NkVLa2VSNXNXTjg?oc=5"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Kenyan starvation cult leader guilty of murder of 190 children and one adult",
+    "id": 13,
+    "impact": "priority",
+    "iso": "KE",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T19:29:00+00:00",
+    "outlets": 8,
+    "place": "Kenya",
+    "sources": [
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T19:29:00+00:00",
+      "title": "Leader of Kenyan doomsday cult that left more than 400 followers dead convicted of 191 murders",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPak9NUElxak01SC1xVzFnSlNLdTkxaEFsajl0NWE2QVE0b3BXT0VCdS1xTjE1Nzhfa0t1YzZMcTd6V1FfcDRLNlNyY0wwcVRMcjRaN3dvbVM2aTNwZDZZanduYm5XOUlHT0ZiOHRrN25ZMm05eUV0cTNTOHV4YVpJdnFadzVqU3M0NkVLa2VSNXNXTjg?oc=5"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-19T16:11:03+00:00",
+      "title": "Cult Leader Convicted of Mass Murder by Court in Kenya",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/19/world/africa/kenya-cult-deaths-paul-mackenzie-court-ruling.html"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-19T16:08:14+00:00",
+      "title": "Kenyan starvation cult leader guilty of murder of 190 children and one adult",
+      "updated": null,
+      "url": "https://www.theguardian.com/world/2026/oct/19/kenya-starvation-cult-leader-guilty-murder-190-children"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T15:51:17+00:00",
+      "title": "Kenyan starvation cult leader found guilty of murder of 191 children, 1 adult",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/africa/article/3371417/kenyan-starvation-cult-leader-found-guilty-murder-191-children-1-adult?utm_source=rss_feed"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-19T15:49:00+00:00",
+      "title": "Kenyan cult leader Paul Mackenzie found guilty over 191 starvation deaths",
+      "updated": null,
+      "url": "https://www.dw.com/en/kenyan-cult-leader-paul-mackenzie-found-guilty-over-191-starvation-deaths/a-79706279?maca=en-rss-en-top-1022-rdf"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T15:34:22+00:00",
+      "title": "Kenyan court convicts starvation cult leader for murder of 191 people",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/kenyan-court-convicts-starvation-cult-leader-for-murder-of-191-people?traffic_source=rss"
+     },
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T15:33:44+00:00",
+      "title": "Paul Mackenzie, the Kenyan preacher who led hundreds to starve to death",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPTXoxaEwwdHNXdG0wRWlPOWw0emxrZUZ2MzdiODA2YkgwUmkxcTdhNXBicy12SUJPeUVUcmVVTWJfUGduaXpISVdIQ252Q3JvYUl4U2cxbjZFWmh0UEJiZ250RXIySmhwMUdUUzllWjVpeTFnQjFwR2p2dUJ3UHo1bjR0dHdTVC03ZGh6X0xKYml0Mm1UTzRqN0ZwVVJhbmZJeWJxYnR3bjJyWnlDZlE?oc=5"
+     },
+     {
+      "outlet": "BBC",
+      "published": "2026-10-19T03:44:02+00:00",
+      "title": "Kenya pastor accused of ordering parents to starve their children to death faces verdict",
+      "updated": null,
+      "url": "https://www.bbc.co.uk/news/articles/ckd6d2l3dz4xo?at_medium=RSS&at_campaign=rss"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 605.3,
+    "y": 269.05,
+    "zone": "Africa/Nairobi"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T18:26:43+00:00",
+     "outlet": "Bloomberg",
+     "title": "Ukraine Suspects US Blocking Intelligence on Russian Attacks",
+     "url": "https://www.bloomberg.com/news/articles/2026-10-19/ukraine-suspects-us-blocking-intelligence-about-russian-attacks"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Zelenskyy says Ukraine got no early warning from partners as Russia hits the power grid again",
+    "id": 10,
+    "impact": "priority",
+    "iso": "UA",
+    "itn": null,
+    "joined": 1,
+    "newest": "2026-10-20T00:45:00+00:00",
+    "outlets": 7,
+    "place": "Ukraine",
+    "sources": [
+     {
+      "outlet": "AP",
+      "published": "2026-10-20T00:45:00+00:00",
+      "title": "Zelenskyy says Ukraine got no early warning from partners as Russia hits the power grid again",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNYm9Fd0ZUSUJudF9abExqQ1dsTEFBbS1nLXRRai1VQk5GRDlXNnFQbHlXM1kzVU41YnRJT3Y5d256eGZzU1lQeFAwamJxQlJKUkFMNkt0RG9lb29SMTJMMEVJSVdreEF6QTdseWI0VzUzTG9oUWtoVEh4UmdTNE44X0tWckx6M2VtZzZNcWRwV0JKMzEy?oc=5"
+     },
+     {
+      "outlet": "Bloomberg",
+      "published": "2026-10-19T18:26:43+00:00",
+      "title": "Ukraine Suspects US Blocking Intelligence on Russian Attacks",
+      "updated": null,
+      "url": "https://www.bloomberg.com/news/articles/2026-10-19/ukraine-suspects-us-blocking-intelligence-about-russian-attacks"
+     },
+     {
+      "outlet": "NPR",
+      "published": "2026-10-19T10:38:03+00:00",
+      "title": "Ukraine and Russia exchange strikes, as relations between Trump and Zelenskyy sour",
+      "updated": null,
+      "url": "https://www.npr.org/2026/10/19/nx-s1-6007371/ukraine-and-russia-exchange-strikes-as-relations-between-trump-and-zelenskyy-sour"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-19T10:01:00+00:00",
+      "title": "Ukraine got 'no warning' of Russian ballistic strikes, Zelenskyy says",
+      "updated": null,
+      "url": "https://www.dw.com/en/ukraine-got-no-warning-of-russian-ballistic-strikes-zelenskyy-says/a-79697476?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-19T09:03:55+00:00",
+      "title": "US gave us no warning of Russian strikes on Kyiv power plants, Zelenskyy says",
+      "updated": null,
+      "url": "https://www.theguardian.com/world/2026/oct/19/no-us-warning-russian-strikes-kyiv-power-plants-zelenskyy-ukraine-trump"
+     },
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T08:40:45+00:00",
+      "title": "Putin seeks Ukraine summit with Trump and Xi but refuses talks with Zelenskyy",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/putin-seeks-ukraine-summit-with-trump-and-xi-but-refuses-talks-with-zelenskyy"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T02:10:09+00:00",
+      "title": "Ukraine launches over 1,000 drones at Russia, setting oil facilities ablaze",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/ukrainian-drone-attack-on-russias-st-petersburg-kills-1-hits-energy-sites?traffic_source=rss"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "UA",
+      "kind": "city",
+      "lat": 50.455,
+      "lon": 30.524,
+      "n": 6,
+      "name": "Kyiv",
+      "x": 584.79,
+      "y": 117.09
+     }
+    ],
+    "tier": "priority",
+    "x": 589.28,
+    "y": 119.75,
+    "zone": "Europe/Kyiv"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T18:52:06+00:00",
+     "outlet": "The Guardian",
+     "title": "DoJ charges 28 green card holders in California over alleged voter fraud",
+     "url": "https://www.theguardian.com/us-news/2026/oct/19/california-illegal-voting-charges-doj"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Justice Department charges more than 2 dozen in California sweep targeting alleged noncitizen voters",
+    "id": 38,
+    "impact": "priority",
+    "iso": "US",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T20:02:00+00:00",
+    "outlets": 4,
+    "place": "United States of America",
+    "sources": [
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T20:02:00+00:00",
+      "title": "Justice Department charges more than 2 dozen in California sweep targeting alleged noncitizen voters",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPa3htdTU3bTZlc0I5ZHpGcW95ak9CMXRIME9SYmtFcU5CalVDeUs2a1NETldSb1kydWFZaGVFemVkOWRkNlZGNVg3OUQ3VXRJaFlVcnh5bm56QWlMbGZTRU9PeFloSnRaMEZuM3Q5WEZOZUdfSWJHZF9WbGtmbWp0VlpqY0cycDBoMVN2VDlJclhENHBuUGNKVEE0aUwyREU?oc=5"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T19:53:06+00:00",
+      "title": "US arrests over 2 dozen in California sweep targeting alleged non-citizen voters",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/united-states-canada/article/3371427/us-arrests-over-2-dozen-california-sweep-targeting-alleged-non-citizen-voters?utm_source=rss_feed"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-19T18:52:06+00:00",
+      "title": "DoJ charges 28 green card holders in California over alleged voter fraud",
+      "updated": null,
+      "url": "https://www.theguardian.com/us-news/2026/oct/19/california-illegal-voting-charges-doj"
+     },
+     {
+      "outlet": "Bloomberg",
+      "published": "2026-10-19T18:20:40+00:00",
+      "title": "US Agents Arrest 11 in California on Alleged Illegal Voting",
+      "updated": null,
+      "url": "https://www.bloomberg.com/news/articles/2026-10-19/us-agents-arrest-11-in-california-over-alleged-illegal-voting"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "US",
+      "kind": "region",
+      "lat": 36.75,
+      "lon": -119.591,
+      "n": 2,
+      "name": "California",
+      "x": 167.8,
+      "y": 163.96
+     }
+    ],
+    "tier": "priority",
+    "x": 229.21,
+    "y": 154.95,
+    "zone": "America/Los_Angeles"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T20:04:42+00:00",
+     "outlet": "Euronews",
+     "title": "Cristiano Ronaldo suspended for 30 days after quitting Portugal camp",
+     "url": "https://www.euronews.com/2026/10/19/cristiano-ronaldo-suspended-for-30-days-after-quitting-portugal-camp"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Ronaldo banned for 30 days, fined $285 by Portugal over spat with Jesus",
+    "id": 37,
+    "impact": "priority",
+    "iso": "PT",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T20:04:42+00:00",
+    "outlets": 4,
+    "place": "Portugal",
+    "sources": [
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T20:04:42+00:00",
+      "title": "Cristiano Ronaldo suspended for 30 days after quitting Portugal camp",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/cristiano-ronaldo-suspended-for-30-days-after-quitting-portugal-camp"
+     },
+     {
+      "outlet": "Le Monde",
+      "published": "2026-10-19T19:56:44+00:00",
+      "title": "Ronaldo gets 30-day suspension for Portugal walkout",
+      "updated": null,
+      "url": "https://www.lemonde.fr/en/sports/article/2026/10/19/ronaldo-gets-30-day-suspension-for-portugal-walkout_6759105_9.html"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T17:52:10+00:00",
+      "title": "Ronaldo banned for 30 days, fined $285 by Portugal over spat with Jesus",
+      "updated": null,
+      "url": "https://www.aljazeera.com/sports/2026/10/19/ronaldo-banned-for-30-days-fined-285-by-portugal-over-spat-with-jesus?traffic_source=rss"
+     },
+     {
+      "outlet": "CNA",
+      "published": "2026-10-19T17:36:37+00:00",
+      "title": "Ronaldo handed 30-day ban for leaving Portugal camp following coach Jesus rift",
+      "updated": null,
+      "url": "https://www.channelnewsasia.com/sport/ronaldo-handed-30-day-ban-leaving-portugal-camp-following-coach-jesus-rift-6472966"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 477.02,
+    "y": 154.73,
+    "zone": "Europe/Lisbon"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T05:35:39+00:00",
+     "outlet": "NPR",
+     "title": "Trump endorses embattled Israeli Prime Minister Benjamin Netanyahu for reelection",
+     "url": "https://www.npr.org/2026/10/19/g-s1-148731/trump-endorses-netanyahu"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Hegseth meets Netanyahu in unannounced Israel visit",
+    "id": 11,
+    "impact": "priority",
+    "iso": "IL",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-20T00:08:01+00:00",
+    "outlets": 7,
+    "place": "Israel",
+    "sources": [
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-20T00:08:01+00:00",
+      "title": "Hegseth meets Netanyahu in unannounced Israel visit",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/20/hegseth-meets-netanyahu-in-unannounced-israel-visit?traffic_source=rss"
+     },
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T23:09:10+00:00",
+      "title": "Hegseth meets Netanyahu in unannounced visit to Israel, reports Axios",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxOazNPMm5GbVJUYTRwVVVraElGMVptZkdyb0pkbklkdWMzY01zYWlkYTNNTDlxMFVnanBvVkczd3ozNUxZbDJ0Wl9JQ1hDOGtLZjJsM0hzeXRDTUpFYkhnWHFnQUFqRnZEVFFXZ1hHY1Vrb2hmbk1kaVNUTWZEZ0hoWURkZ080ZUlNQnVBaFhLWVNpTDliV3BmVHMzU05EQWUzTWdlNVd4dHpFNmhEUTZoRWVYVFJLQ1U?oc=5"
+     },
+     {
+      "outlet": "NPR",
+      "published": "2026-10-19T05:35:39+00:00",
+      "title": "Trump endorses embattled Israeli Prime Minister Benjamin Netanyahu for reelection",
+      "updated": null,
+      "url": "https://www.npr.org/2026/10/19/g-s1-148731/trump-endorses-netanyahu"
+     },
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T03:44:41+00:00",
+      "title": "Trump endorses Netanyahu nine days before Israeli election, breaking months of silence",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/trump-endorses-netanyahu-days-before-israeli-election-breaking-months-of-silence"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-18T19:06:00+00:00",
+      "title": "Israel: Trump endorses Netanyahu ahead of elections",
+      "updated": null,
+      "url": "https://www.dw.com/en/israel-trump-endorses-netanyahu-ahead-of-elections/a-79693698?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-18T17:04:13+00:00",
+      "title": "Trump endorses ‘great warrior’ Netanyahu as tight Israeli election looms",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/middle-east/article/3371326/trump-endorses-ally-netanyahu-israeli-election-praising-great-warrior-prime-minister?utm_source=rss_feed"
+     },
+     {
+      "outlet": "France 24",
+      "published": "2026-10-18T16:25:00+00:00",
+      "title": "Trump endorses embattled Israeli PM Netanyahu ahead of October 27 election",
+      "updated": null,
+      "url": "https://www.france24.com/en/middle-east/20261018-trump-endorses-embattled-israeli-pm-netanyahu-ahead-of-october-27-election"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 596.8,
+    "y": 182.07,
+    "zone": "Asia/Jerusalem"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T15:50:08+00:00",
+     "outlet": "The Guardian",
+     "title": "Supreme court rejects effort to revive plea deal for Khalid Sheikh Mohammed in 9/11 attacks",
+     "url": "https://www.theguardian.com/us-news/2026/oct/19/khalid-sheikh-mohammed-september-11-plea-deal"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "US Supreme Court denies bid by accused 9/11 mastermind to revive plea deal",
+    "id": 26,
+    "impact": "priority",
+    "iso": "US",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T17:24:22+00:00",
+    "outlets": 5,
+    "place": "United States of America",
+    "sources": [
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T17:24:22+00:00",
+      "title": "US Supreme Court snubs bid to revive plea deal for accused 9/11 mastermind",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQOHNyVDVadGRwOWRZUFo0Z2lqYmZrRjlIdmJoTlBvNU9SUjNmcEhEUjVUTzFieWQ0WXVGR0syMXJKZE94VF9JWkRVVlZyNUdrSGZrOUtLbVVnVlBGTkJfZ2tlUWw2bzJZNTBkbUtFNUNfT0VlMS1XYm1LeHNQVVBUQldLSGdFbmFjMl9SNDdGVFBNejQwTDJPSVBFV0tnamxfQUR5dFVZVFJ2ODNV?oc=5"
+     },
+     {
+      "outlet": "CNA",
+      "published": "2026-10-19T16:53:45+00:00",
+      "title": "US Supreme Court denies bid by 9/11 mastermind to revive plea deal",
+      "updated": null,
+      "url": "https://www.channelnewsasia.com/world/sep-11-attack-khalid-mohammed-court-reject-plea-6472846"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T16:48:40+00:00",
+      "title": "US Supreme Court denies bid by accused 9/11 mastermind to revive plea deal",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/united-states-canada/article/3371419/us-supreme-court-denies-bid-accused-9/11-mastermind-revive-plea-deal?utm_source=rss_feed"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-19T15:50:08+00:00",
+      "title": "Supreme court rejects effort to revive plea deal for Khalid Sheikh Mohammed in 9/11 attacks",
+      "updated": null,
+      "url": "https://www.theguardian.com/us-news/2026/oct/19/khalid-sheikh-mohammed-september-11-plea-deal"
+     },
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T14:51:00+00:00",
+      "title": "Supreme Court rejects effort to revive Khalid Sheikh Mohammed plea deal",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxOSFU5VW53dHlRRnMtcERMVFBCYWw4dS12LV9iZXBzUjFkeXE4ZlZSR2NsY1N5VUlvTjdWNkx5VkxJODlFakx3V05haW9ybFlSWHI0Yl83c3NPOERKUGFCMjNsUUNmX2N0bTlvTWc5UDVILTNFdVdITnZCaW52YnZ2bEc3VDZWWC1IY2c5SS1EMmRjV1dpRENleVBmNFdIZw?oc=5"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 229.21,
+    "y": 154.95,
+    "zone": "America/New_York"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T18:48:00+00:00",
+     "outlet": "AP",
+     "title": "Trump signs an order aimed at boosting women's health research, a plan backed by the first lady",
+     "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQUVdDNWx4SmNJbTludC14RXJESlpjWDNQTXF0OUtUanVXbjZGSWF2SUlNRWpURFJRN1FBaW11VEp1YkFpbFJWdjk3ZUlZalJ1cVhjNVRiMTMzLXU0bFFnN0dPbVZFSzdqMnVBU2NKUldJM0R6R1FJQmNsdnZMSTFZcFJRUEFRdi1idktnMGQzeWJOTXJlc0kzTUxiM2c4bk00M0VJWGx3?oc=5"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Trump signs order launching women’s health division at NIH, White House",
+    "id": 35,
+    "impact": "priority",
+    "iso": "US",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T20:29:46+00:00",
+    "outlets": 4,
+    "place": "United States of America",
+    "sources": [
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T20:29:46+00:00",
+      "title": "Trump signs order launching women’s health division at NIH, White House",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/trump-signs-order-launching-womens-health-division-at-nih-white-house?traffic_source=rss"
+     },
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T18:48:00+00:00",
+      "title": "Trump signs an order aimed at boosting women's health research, a plan backed by the first lady",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQUVdDNWx4SmNJbTludC14RXJESlpjWDNQTXF0OUtUanVXbjZGSWF2SUlNRWpURFJRN1FBaW11VEp1YkFpbFJWdjk3ZUlZalJ1cVhjNVRiMTMzLXU0bFFnN0dPbVZFSzdqMnVBU2NKUldJM0R6R1FJQmNsdnZMSTFZcFJRUEFRdi1idktnMGQzeWJOTXJlc0kzTUxiM2c4bk00M0VJWGx3?oc=5"
+     },
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T16:29:04+00:00",
+      "title": "Trump signs order aimed at boosting women’s health research",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/trump-signs-order-aimed-at-boosting-womens-health-research"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T16:19:26+00:00",
+      "title": "Trump to create new NIH division, task force for women’s health",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/united-states-canada/article/3371418/trump-create-new-nih-division-task-force-womens-health?utm_source=rss_feed"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 229.21,
+    "y": 154.95,
+    "zone": "America/New_York"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T09:46:00+00:00",
+     "outlet": "AP",
+     "title": "A Rwandan dissident has been found beheaded in neighboring Uganda",
+     "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPX0JBOXViV29LUVVfWmlnRldQRWROWU1WOElxOFdSY3dHQTM2MnZFemFaRjBET3pMTjhDVkxJZmxvMHQzckZqMFV1cG5PV3FDajk5UDF1YVRmYmVqQ0p1ckVYb3U5RTJ3TkdhNlFRNUl1bTBRZFR3dkYwekZmekROOER0TFRTSGIxek5QMTRzbWZlVE0tLV94X2dhWkRiVnBQWXVuTTEwV3EtaXZKQzh3?oc=5"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Exiled critic of Rwandan president found beheaded in Uganda",
+    "id": 32,
+    "impact": "priority",
+    "iso": "UG",
+    "itn": null,
+    "joined": 1,
+    "newest": "2026-10-20T00:06:00+00:00",
+    "outlets": 4,
+    "place": "Uganda",
+    "sources": [
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-20T00:06:00+00:00",
+      "title": "Exiled critic of Rwandan president found beheaded in Uganda",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/20/exiled-critic-of-rwandan-president-found-beheaded-in-uganda?traffic_source=rss"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T18:33:05+00:00",
+      "title": "Beheaded body of Rwandan government critic found in Uganda",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/africa/article/3371423/beheaded-body-rwandan-government-critic-found-uganda?utm_source=rss_feed"
+     },
+     {
+      "outlet": "BBC",
+      "published": "2026-10-19T13:13:15+00:00",
+      "title": "Exiled critic of Rwandan president found beheaded",
+      "updated": null,
+      "url": "https://www.bbc.co.uk/news/articles/c3lylj78777do?at_medium=RSS&at_campaign=rss"
+     },
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T09:46:00+00:00",
+      "title": "A Rwandan dissident has been found beheaded in neighboring Uganda",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPX0JBOXViV29LUVVfWmlnRldQRWROWU1WOElxOFdSY3dHQTM2MnZFemFaRjBET3pMTjhDVkxJZmxvMHQzckZqMFV1cG5PV3FDajk5UDF1YVRmYmVqQ0p1ckVYb3U5RTJ3TkdhNlFRNUl1bTBRZFR3dkYwekZmekROOER0TFRTSGIxek5QMTRzbWZlVE0tLV94X2dhWkRiVnBQWXVuTTEwV3EtaXZKQzh3?oc=5"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "UG",
+      "kind": "city",
+      "lat": 0.316,
+      "lon": 32.582,
+      "n": 2,
+      "name": "Kampala",
+      "x": 590.51,
+      "y": 269.71
+     }
+    ],
+    "tier": "priority",
+    "x": 591.52,
+    "y": 265.04,
+    "zone": "Africa/Nairobi"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T04:42:13+00:00",
+     "outlet": "Al Jazeera",
+     "title": "Pope greeted by crowds in first major appearance since lung cancer surgery",
+     "url": "https://www.aljazeera.com/news/2026/10/19/pope-greeted-by-crowds-in-first-major-appearance-since-lung-cancer-surgery?traffic_source=rss"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Pope Leo XIV urges humanitarian cooperation between Ukraine and Russia during call with Zelenskyy",
+    "id": 8,
+    "impact": "priority",
+    "iso": "VA",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T20:40:35+00:00",
+    "outlets": 8,
+    "place": "Vatican",
+    "sources": [
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T20:40:35+00:00",
+      "title": "Pope Leo XIV holds call with Zelenskyy, Vatican says",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/pope-leo-xiv-holds-call-with-zelenskyy-vatican-says"
+     },
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T19:42:34+00:00",
+      "title": "Pope Leo urges Zelenskiy to cooperate with Russia on aid for Oleshky",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNSW9IQmgyc3g5S1pkQnhhdDdwTUtYX3NBdWtHQ3M3b3FuT3NZQWhrcklpYmpWMnhTSUs1Nl9rV0h5dWpNR1Y5M2M5eHFnWHBucWwxVjFzRWZ4bmZMYmZLRDhsNVIxUndMOWl4ODFBNURiT2I3eG83ckgyYVllT2h0dDNxS0s1OTJzOThYZzUxZ3Z5eHFqUkFZSnozcXNaWUlSenc?oc=5"
+     },
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T17:12:00+00:00",
+      "title": "Pope Leo XIV urges humanitarian cooperation between Ukraine and Russia during call with Zelenskyy",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNOHFnakhJT3ItWWVyM282YW1vN1kyZUZOMURjTTdXQzhaZndkQzNqd2JZTWgwU1dvSTdhYUhFb1U2OFN6bTBhM0lId1ZYY21ZNWlhaGFhNmRvMjFXam5vSV9PWXltSXdIbFZDTDlKbU5fc2JHTEg5Tm0zdlhYWm5PVkNkWUU0cXlpMFZRakZfOVZ6a0JQekR0S3p1VHBzVGNDMTJzWkR4Y1RQOXNHd2c?oc=5"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T04:42:13+00:00",
+      "title": "Pope greeted by crowds in first major appearance since lung cancer surgery",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/pope-greeted-by-crowds-in-first-major-appearance-since-lung-cancer-surgery?traffic_source=rss"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-19T02:49:27+00:00",
+      "title": "Pope Leo Addresses the Faithful a Day After Leaving the Hospital",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/18/world/europe/pope-leo-mass-lung-cancer.html"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-18T14:14:00+00:00",
+      "title": "Pope appears in public for first time since surgery",
+      "updated": null,
+      "url": "https://www.dw.com/en/pope-appears-in-public-for-first-time-since-surgery/a-79692583?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "NPR",
+      "published": "2026-10-18T12:55:01+00:00",
+      "title": "Pope Leo says he will gradually resume duties after cancer surgery",
+      "updated": null,
+      "url": "https://www.npr.org/2026/10/18/g-s1-148654/pope-leo-says-he-will-gradually-resume-duties-after-cancer-surgery"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-18T12:03:20+00:00",
+      "title": "Pope Leo pledges return to duties following lung cancer surgery",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/europe/article/3371311/pope-leo-pledges-return-duties-following-lung-cancer-surgery?utm_source=rss_feed"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 534.58,
+    "y": 147.12,
+    "zone": "Europe/Rome"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T14:00:16+00:00",
+     "outlet": "Le Monde",
+     "title": "Israel arrests 10 after West Bank settler attacks on American photographer and French mayor",
+     "url": "https://www.lemonde.fr/en/international/article/2026/10/19/israel-arrests-10-after-west-bank-settler-attacks-on-westerners_6758800_4.html"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Israeli police detain 10 people in rare raid against West Bank settlers",
+    "id": 5,
+    "impact": "priority",
+    "iso": "IL",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T18:05:14+00:00",
+    "outlets": 9,
+    "place": "Israel",
+    "sources": [
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-19T18:05:14+00:00",
+      "title": "Israeli police detain 10 people in rare raid against West Bank settlers",
+      "updated": null,
+      "url": "https://www.theguardian.com/world/2026/oct/19/israeli-police-detain-10-people-in-rare-raid-against-west-bank-settlers"
+     },
+     {
+      "outlet": "Le Monde",
+      "published": "2026-10-19T14:00:16+00:00",
+      "title": "Israel arrests 10 after West Bank settler attacks on American photographer and French mayor",
+      "updated": null,
+      "url": "https://www.lemonde.fr/en/international/article/2026/10/19/israel-arrests-10-after-west-bank-settler-attacks-on-westerners_6758800_4.html"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-19T12:17:23+00:00",
+      "title": "Israeli Police Detain 10 Over Violent Settler Attacks in West Bank",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/19/world/middleeast/israel-west-bank-settlers-palestinians.html"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T10:43:55+00:00",
+      "title": "Israeli police arrest 10 after settler attacks on journalist, diplomats",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/israeli-police-arrest-10-after-settler-attacks-on-journalist-diplomats?traffic_source=rss"
+     },
+     {
+      "outlet": "NPR",
+      "published": "2026-10-19T08:46:22+00:00",
+      "title": "Israeli settlers target European diplomats in West Bank attacks",
+      "updated": null,
+      "url": "https://www.npr.org/2026/10/19/nx-s1-6007373/israeli-settlers-target-european-diplomats-in-west-bank-attacks"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-19T08:33:00+00:00",
+      "title": "West Bank: Israel arrests 10 suspects over settler attacks on US journalist, European diplomats",
+      "updated": null,
+      "url": "https://www.dw.com/en/west-bank-israel-arrests-10-suspects-over-settler-attacks-on-us-journalist-european-diplomats/a-79696514?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T08:15:00+00:00",
+      "title": "Israeli police arrest 10 following weekend attacks by settlers on journalist and diplomats",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNRmk2YndndVdyMHZkdUFQekNpTDhRaXNqQThFS3JKRTFQOEVCYmpkYUNSTzU2dVVnNHhRazgzYk0zeVhfc19OZnp2V1Q4eVFRd0ZoNVZEX3luX0VrZnhFb1JhbF9YOUpDQ2FVaWVtR2doWVNhYWpNNUl0UkFOR1hHRVVvRFZtYkZhQ01GVXg1ZDFKWm1Rc2MxT2JZbUZqYTRUZkFRN0pNLS1lVFlyaUEtTVFxYjc?oc=5"
+     },
+     {
+      "outlet": "Taipei Times",
+      "published": "2026-10-19T00:00:00+00:00",
+      "title": "Settlers attack European diplomats",
+      "updated": null,
+      "url": "https://www.taipeitimes.com/News/world/archives/2026/10/19/2003866233"
+     },
+     {
+      "outlet": "BBC",
+      "published": "2026-10-18T12:16:14+00:00",
+      "title": "European diplomats attacked by Israeli settlers in West Bank",
+      "updated": null,
+      "url": "https://www.bbc.co.uk/news/articles/c962ydpmjm3zo?at_medium=RSS&at_campaign=rss"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "IL",
+      "kind": "city",
+      "lat": 31.769,
+      "lon": 35.216,
+      "n": 1,
+      "name": "Jerusalem",
+      "x": 597.82,
+      "y": 179.46
+     }
+    ],
+    "tier": "priority",
+    "x": 596.8,
+    "y": 182.07,
+    "zone": "Asia/Jerusalem"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T17:49:39+00:00",
+     "outlet": "SCMP",
+     "title": "Rubio pitches US business in Central Asia, says China ties need not suffer",
+     "url": "https://www.scmp.com/news/us/article/3371420/rubio-pitches-us-business-central-asia-says-china-ties-need-not-suffer?utm_source=rss_feed"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Rubio puts Trans-Caspian trade and critical minerals at centre of Central Asia talks",
+    "id": 16,
+    "impact": "priority",
+    "iso": "US",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T19:53:16+00:00",
+    "outlets": 5,
+    "place": "United States of America",
+    "sources": [
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T19:53:16+00:00",
+      "title": "Rubio puts Trans-Caspian trade and critical minerals at centre of Central Asia talks",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/rubio-puts-trans-caspian-trade-and-critical-minerals-at-centre-of-central-asia-talks"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T17:49:39+00:00",
+      "title": "Rubio pitches US business in Central Asia, says China ties need not suffer",
+      "updated": null,
+      "url": "https://www.scmp.com/news/us/article/3371420/rubio-pitches-us-business-central-asia-says-china-ties-need-not-suffer?utm_source=rss_feed"
+     },
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T16:16:25+00:00",
+      "title": "Rubio seeks to expand Central Asia ties with pomp-filled Uzbekistan visit",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNRjBMUkU1SEVNclFaMVR1SnljVENrS3N5RUdNcnV5UFZkdlB3RHdiWTFoSFRxcVRBVkRSOEowM0h4bHZyYmd4dDhKYlJQSzUzTUJ2QmxzaGtha2lxUldoLXRPSmczQndXbTNHRWxwRHBhZF9vdDdZRVl4WXJ0M3B0dEJrOWh1SkVzTXhIUTVydk11cEFPaXc3dGZBX0JnMk9hYlpOdkpXc3R3cllKTllGRG5MVC01QkZHNl9Td3J1VHhSckE?oc=5"
+     },
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T08:59:00+00:00",
+      "title": "Rubio is in Uzbekistan to promote US ties and trade with Central Asia",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOM0lvT0tMd1JoRjZQWnpvQ3J3blJBNDFFc3I0QnlYT1BvdzVkd08zcWhwSjRhSlhrdWVGWGhGQllveGhPNlV4R2FEVXgtRUdlSjJkTnIzbGYxYTBiUlpHOVZ4N2E3dk9ZejdvdXlqSzc2VHFnSVk4R2lVcGNzdFdrT0tSWHRaaWFCUXcxcG5kc2F5eHF2aVM0?oc=5"
+     },
+     {
+      "outlet": "Taipei Times",
+      "published": "2026-10-19T00:00:00+00:00",
+      "title": "AI trade reversal pierces star stocks across Asia",
+      "updated": null,
+      "url": "https://www.taipeitimes.com/News/biz/archives/2026/10/19/2003866193"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "UZ",
+      "kind": "city",
+      "lat": 39.655,
+      "lon": 66.964,
+      "n": 2,
+      "name": "Samarkand",
+      "x": 686.01,
+      "y": 154.57
+     }
+    ],
+    "tier": "priority",
+    "x": 229.21,
+    "y": 154.95,
+    "zone": "America/New_York"
+   },
+   {
+    "also": {
+     "at": "2026-10-20T00:00:00+00:00",
+     "outlet": "Taipei Times",
+     "title": "Manila summons Chinese envoy over ‘threat’ remarks",
+     "url": "https://www.taipeitimes.com/News/world/archives/2026/10/20/2003866304"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Philippines summons Chinese ambassador over 'threat'",
+    "id": 25,
+    "impact": "priority",
+    "iso": "PH",
+    "itn": null,
+    "joined": 1,
+    "newest": "2026-10-20T00:00:00+00:00",
+    "outlets": 5,
+    "place": "Philippines",
+    "sources": [
+     {
+      "outlet": "Taipei Times",
+      "published": "2026-10-20T00:00:00+00:00",
+      "title": "Manila summons Chinese envoy over ‘threat’ remarks",
+      "updated": null,
+      "url": "https://www.taipeitimes.com/News/world/archives/2026/10/20/2003866304"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T11:43:05+00:00",
+      "title": "Chinese ambassador denies threatening Philippines after saying a war may prove easy to win",
+      "updated": null,
+      "url": "https://www.scmp.com/news/china/diplomacy/article/3371399/chinese-ambassador-denies-threatening-philippines-after-saying-war-may-prove-easy-win?utm_source=rss_feed"
+     },
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T10:04:00+00:00",
+      "title": "Philippines summons Chinese ambassador to protest remarks it says threatened force",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOWE9RaVdMUmpZTWhPbHpvSjNWMEVzcFRTdHFMT3Bra0xacmJ0YnlIZnduRFdVa2hCbUU4dVFDdHF3MGR4RjBjWTJzNll4dHJ2MjBnU2ZHV2R5eG1jSmg4REt2MjIzR2VJTXItcjFKZ21DdkUtX05zektkWDMxX3Z2NDlNMjVlN3ktc0VLazZRVmkydnVRaDZBa2QyUHBlQndlNGdz?oc=5"
+     },
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T08:09:04+00:00",
+      "title": "Philippines summons China's envoy over remarks conveying 'threat'",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQR3FaTkFtc3lTTUZRVGV2WlV4elBHTVlNb2JlcGVIbDEwd29YNlk2Sm1CR043SG1EYmFlT1F6d3Fwb0g2SFl5RHA2c2hkTVZ4TXpnYldWOUZ0N1pvbW90dDlkejFxaUtvRHNfOWJqOGt6Y1Q2Q295c3MtMDJvVlpZVDlFZ3RmQW5nZ2JIUjQwbWl6UDI2cG12YXBhQ0JDR0xEUHlmRDc3eUtKMVRFMENJ?oc=5"
+     },
+     {
+      "outlet": "CNA",
+      "published": "2026-10-19T06:57:46+00:00",
+      "title": "Philippines summons Chinese ambassador over 'threat'",
+      "updated": null,
+      "url": "https://www.channelnewsasia.com/asia/philippines-summons-chinese-ambassador-threat-6471136"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "PH",
+      "kind": "city",
+      "lat": 14.604,
+      "lon": 120.982,
+      "n": 1,
+      "name": "Manila",
+      "x": 836.06,
+      "y": 229.39
+     }
+    ],
+    "tier": "priority",
+    "x": 840.18,
+    "y": 239.02,
+    "zone": "Asia/Manila"
+   },
+   {
+    "also": {
      "at": "2026-10-19T17:12:49+00:00",
      "outlet": "AP",
      "title": "Canada deploys 50 investigators to probe military base fire that killed 4 soldiers",
      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQUWJlUVpCMWo1RGpLdzU4LW44dlJfVFRIbVhXWERBeWdGVlR2ZWNTVzI3X0hNM0lwLW9keWhYLS1RQ1BrSEprXzluVENhbXFjRU9oT0wxWGctYy1BQmcwUWEzaE1qdVdCWVM4Mm5iODRrVzJ3ZmtmREZYNVlJOWJlQ1cyamdNVzRPMnpNTW1TdGlIX3hPdjJ3b09pM2taRm1JYl9EdXZZdw?oc=5"
     },
+    "breaking": false,
     "first_seen": "2026-10-20T01:29:59.404961+00:00",
     "headline": "Carney says cause of fire at Alberta military base still unknown",
     "id": 3,
+    "impact": "priority",
     "iso": "CA",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T17:12:49+00:00",
     "outlets": 11,
     "place": "Canada",
@@ -39464,810 +40866,19 @@
    },
    {
     "also": {
-     "at": "2026-10-20T00:00:00+00:00",
-     "outlet": "Taipei Times",
-     "title": "WFP cuts aid to 500,000 Palestinians as funds shrink",
-     "url": "https://www.taipeitimes.com/News/front/archives/2026/10/20/2003866275"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "UN agency slashes Gaza food 'lifeline' over funding shortfall",
-    "id": 7,
-    "iso": "PS",
-    "itn": null,
-    "newest": "2026-10-20T00:00:00+00:00",
-    "outlets": 10,
-    "place": "Palestine",
-    "sources": [
-     {
-      "outlet": "Taipei Times",
-      "published": "2026-10-20T00:00:00+00:00",
-      "title": "WFP cuts aid to 500,000 Palestinians as funds shrink",
-      "updated": null,
-      "url": "https://www.taipeitimes.com/News/front/archives/2026/10/20/2003866275"
-     },
-     {
-      "outlet": "CNA",
-      "published": "2026-10-19T21:48:57+00:00",
-      "title": "UN agency slashes Gaza food 'lifeline' over funding shortfall",
-      "updated": null,
-      "url": "https://www.channelnewsasia.com/world/gaza-food-shortage-un-funding-cut-monthly-aid-6473591"
-     },
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T15:05:16+00:00",
-      "title": "Famine fears as aid cuts and shipment restrictions coincide in Gaza",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/famine-fears-as-aid-cuts-and-shipment-restrictions-coincide-in-gaza?traffic_source=rss"
-     },
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T13:46:51+00:00",
-      "title": "UN food agency to cut aid to 500,000 people in Gaza as funding dries up",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/un-food-agency-to-cut-aid-to-500000-people-in-gaza-as-funding-dries-up"
-     },
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T13:24:18+00:00",
-      "title": "World Food Programme cuts aid to 500,000 Palestinians in Gaza, cites funding shortages",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNenIya2dWLVowN3ZJZjB5eXlJekpqc3VCajlVN0N3eldBMzg4d05JSG9MQXVKQWdqbVZRYnZ3VXlVSGktNEE2MndNU1dZX2FFd0YyeW9teDFfN19WNk9RS09rV0JlM2dnbEluVlgydFFJc3QtQ0RNRkRSWkkxV0V6WjNRM21NX0FqRVZLdnp0WWFtNmFWZEh6YUJXXzJRRVU5Sy1MbmtjRm5pc1VVc1daWk9MTmFScG5yRmh4SHZBNno1eUloQXVDRkRVNU5kUQ?oc=5"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-19T11:41:00+00:00",
-      "title": "UN food program cuts aid to 500,000 Palestinians in Gaza",
-      "updated": null,
-      "url": "https://www.dw.com/en/un-food-program-cuts-aid-to-500-000-palestinians-in-gaza/a-79699408?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-19T09:54:33+00:00",
-      "title": "Cuts force World Food Programme to end support for half a million Palestinians in Gaza",
-      "updated": null,
-      "url": "https://www.theguardian.com/world/2026/oct/19/cuts-world-food-programme-end-support-palestinians-gaza"
-     },
-     {
-      "outlet": "France 24",
-      "published": "2026-10-19T07:33:32+00:00",
-      "title": "World Food Programme to end aid for half a million in Gaza due to funding shortfall",
-      "updated": null,
-      "url": "https://www.france24.com/en/middle-east/20261019-world-food-programme-to-end-aid-for-half-a-million-in-gaza-due-to-funding-shortfall"
-     },
-     {
-      "outlet": "BBC",
-      "published": "2026-10-19T06:00:18+00:00",
-      "title": "Funding shortages force World Food Programme to cut aid to Gaza",
-      "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/cm79plrvpl4vo?at_medium=RSS&at_campaign=rss"
-     },
-     {
-      "outlet": "NPR",
-      "published": "2026-10-18T21:00:08+00:00",
-      "title": "'Life is absolutely brutal in Gaza,' says World Food Programme head",
-      "updated": null,
-      "url": "https://www.npr.org/2026/10/18/nx-s1-6001709/life-is-absolutely-brutal-in-gaza-says-world-food-programme-head"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "PS",
-      "kind": "region",
-      "lat": 31.426,
-      "lon": 34.365,
-      "n": 1,
-      "name": "Gaza Strip",
-      "x": 595.46,
-      "y": 180.51
-     }
-    ],
-    "tier": "priority",
-    "x": 598.03,
-    "y": 178.61,
-    "zone": "Asia/Gaza"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T22:29:57+00:00",
-     "outlet": "NPR",
-     "title": "Alberta voters decide whether to take a step toward separating from Canada",
-     "url": "https://www.npr.org/2026/10/19/nx-s1-6005810/alberta-voters-decide-whether-to-take-a-step-toward-separating-from-canada"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Alberta votes on path to independence as Carney fights to keep Canada united",
-    "id": 9,
-    "iso": "CA",
-    "itn": null,
-    "newest": "2026-10-19T23:03:17+00:00",
-    "outlets": 9,
-    "place": "Canada",
-    "sources": [
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T23:03:17+00:00",
-      "title": "Alberta votes on path to independence as Carney fights to keep Canada united",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/united-states-canada/article/3371435/alberta-votes-path-independence-carney-fights-keep-canada-united?utm_source=rss_feed"
-     },
-     {
-      "outlet": "NPR",
-      "published": "2026-10-19T22:29:57+00:00",
-      "title": "Alberta voters decide whether to take a step toward separating from Canada",
-      "updated": null,
-      "url": "https://www.npr.org/2026/10/19/nx-s1-6005810/alberta-voters-decide-whether-to-take-a-step-toward-separating-from-canada"
-     },
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T21:39:43+00:00",
-      "title": "Alberta votes on leaving Canada; separatist movement likely to outlast expected defeat",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNcVhpOEEtQU9ScjZPUU5YUnZfaG9LVXh6VHlxYzBrbzJzSGlzc2kweEZqMDZZMGpwNFNSQUtvNmF1bnVidmFNdU5ELUR5MTVaLTNhaTUwdTB3Rnd2cUhOM0ZIQ0k3TTd3VTFucWc4clltY3M4YnNrTGMzcnY0R2dmaXdZQnUxbEQ1eHd1ai1ldV9EUXQ3QTNlRXUwWjZWQlVEUWFCTmVYR05fYXFTbVdidElWcHoyV1RVYWdJVmZPbHA3Q1NheEZjd09B?oc=5"
-     },
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T20:58:00+00:00",
-      "title": "Albertans vote on path to independence as Carney fights to keep Canada united",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPVEF6b1VtZEhfTjVRbnJ2WGFBUUVVaU1BYnJndVVSOVp2R1NValFBX2JnVGk1TVNLYkZTaTc0NTQwSkItZlpUUlRpLTVtMS1PeTFHbDZBeVpTeDhXbmxDSzdkZ3VyLXg4Q2xLNWluZ2hJVDVHZlU3U29KVjExNGJiOENTNG81RnJwelJZcmR6elNGMWtHdDJLM1BFMURpYTZ5ZFMzeDM0bm96dGowOFRB?oc=5"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-19T15:09:00+00:00",
-      "title": "Canada: Alberta votes on holding independence referendum",
-      "updated": null,
-      "url": "https://www.dw.com/en/canada-alberta-votes-on-holding-independence-referendum/a-79700283?maca=en-rss-en-top-1022-rdf"
-     },
-     {
-      "outlet": "BBC",
-      "published": "2026-10-19T09:24:33+00:00",
-      "title": "Alberta heads to polls to decide whether to hold vote on separation from Canada",
-      "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/cxvgd0ymgzgyo?at_medium=RSS&at_campaign=rss"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-19T09:02:39+00:00",
-      "title": "As Alberta Holds a Referendum on Separatism, Premier Danielle Smith Has Alienated Both Sides",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/19/world/canada/alberta-referendum-danielle-smith.html"
-     },
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T05:49:09+00:00",
-      "title": "Albertans vote on path to independence as Carney fights to keep Canada united",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/albertans-vote-on-path-to-independence-as-carney-fights-to-keep-canada-united"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-19T05:00:22+00:00",
-      "title": "‘This is not poker’: Alberta goes to polls in referendum that has exposed divisions, not least among separatists",
-      "updated": null,
-      "url": "https://www.theguardian.com/world/2026/oct/19/alberta-goes-to-polls-in-referendum-divisions-separatists-canada"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "CA",
-      "kind": "region",
-      "lat": 55.282,
-      "lon": -115.0,
-      "n": 8,
-      "name": "Alberta",
-      "x": 180.56,
-      "y": 99.1
-     },
-     {
-      "iso": "CA",
-      "kind": "city",
-      "lat": 45.411,
-      "lon": -75.698,
-      "n": 1,
-      "name": "Ottawa",
-      "x": 289.73,
-      "y": 135.11
-     }
-    ],
-    "tier": "priority",
-    "x": 216.91,
-    "y": 79.82,
-    "zone": "America/Edmonton"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T14:00:16+00:00",
-     "outlet": "Le Monde",
-     "title": "Israel arrests 10 after West Bank settler attacks on American photographer and French mayor",
-     "url": "https://www.lemonde.fr/en/international/article/2026/10/19/israel-arrests-10-after-west-bank-settler-attacks-on-westerners_6758800_4.html"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Israeli police detain 10 people in rare raid against West Bank settlers",
-    "id": 5,
-    "iso": "IL",
-    "itn": null,
-    "newest": "2026-10-19T18:05:14+00:00",
-    "outlets": 9,
-    "place": "Israel",
-    "sources": [
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-19T18:05:14+00:00",
-      "title": "Israeli police detain 10 people in rare raid against West Bank settlers",
-      "updated": null,
-      "url": "https://www.theguardian.com/world/2026/oct/19/israeli-police-detain-10-people-in-rare-raid-against-west-bank-settlers"
-     },
-     {
-      "outlet": "Le Monde",
-      "published": "2026-10-19T14:00:16+00:00",
-      "title": "Israel arrests 10 after West Bank settler attacks on American photographer and French mayor",
-      "updated": null,
-      "url": "https://www.lemonde.fr/en/international/article/2026/10/19/israel-arrests-10-after-west-bank-settler-attacks-on-westerners_6758800_4.html"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-19T12:17:23+00:00",
-      "title": "Israeli Police Detain 10 Over Violent Settler Attacks in West Bank",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/19/world/middleeast/israel-west-bank-settlers-palestinians.html"
-     },
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T10:43:55+00:00",
-      "title": "Israeli police arrest 10 after settler attacks on journalist, diplomats",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/israeli-police-arrest-10-after-settler-attacks-on-journalist-diplomats?traffic_source=rss"
-     },
-     {
-      "outlet": "NPR",
-      "published": "2026-10-19T08:46:22+00:00",
-      "title": "Israeli settlers target European diplomats in West Bank attacks",
-      "updated": null,
-      "url": "https://www.npr.org/2026/10/19/nx-s1-6007373/israeli-settlers-target-european-diplomats-in-west-bank-attacks"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-19T08:33:00+00:00",
-      "title": "West Bank: Israel arrests 10 suspects over settler attacks on US journalist, European diplomats",
-      "updated": null,
-      "url": "https://www.dw.com/en/west-bank-israel-arrests-10-suspects-over-settler-attacks-on-us-journalist-european-diplomats/a-79696514?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T08:15:00+00:00",
-      "title": "Israeli police arrest 10 following weekend attacks by settlers on journalist and diplomats",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNRmk2YndndVdyMHZkdUFQekNpTDhRaXNqQThFS3JKRTFQOEVCYmpkYUNSTzU2dVVnNHhRazgzYk0zeVhfc19OZnp2V1Q4eVFRd0ZoNVZEX3luX0VrZnhFb1JhbF9YOUpDQ2FVaWVtR2doWVNhYWpNNUl0UkFOR1hHRVVvRFZtYkZhQ01GVXg1ZDFKWm1Rc2MxT2JZbUZqYTRUZkFRN0pNLS1lVFlyaUEtTVFxYjc?oc=5"
-     },
-     {
-      "outlet": "Taipei Times",
-      "published": "2026-10-19T00:00:00+00:00",
-      "title": "Settlers attack European diplomats",
-      "updated": null,
-      "url": "https://www.taipeitimes.com/News/world/archives/2026/10/19/2003866233"
-     },
-     {
-      "outlet": "BBC",
-      "published": "2026-10-18T12:16:14+00:00",
-      "title": "European diplomats attacked by Israeli settlers in West Bank",
-      "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/c962ydpmjm3zo?at_medium=RSS&at_campaign=rss"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "IL",
-      "kind": "city",
-      "lat": 31.769,
-      "lon": 35.216,
-      "n": 1,
-      "name": "Jerusalem",
-      "x": 597.82,
-      "y": 179.46
-     }
-    ],
-    "tier": "priority",
-    "x": 596.8,
-    "y": 182.07,
-    "zone": "Asia/Jerusalem"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T20:37:00+00:00",
-     "outlet": "AP",
-     "title": "Houthi rebels strike Yemen’s government forces, killing at least 53",
-     "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxON01aUDFyR0hVZ3ZyLTRLNFpxbGJ4SlBTM0ZyMEpfRFRsZU9UOFZlR0l5TnY2WVBwVmd2TTNVT21pc3FBdVlrd04zRndnNmZoWDFKRUJjWFB0RG5qcllhY2U4bEhVakg5ZHNTQWxRVnE2RjlydXFCb3hmMk5VamV1cmpOYXI5elB4el9NV2ZES1FHdw?oc=5"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Houthi attack kills 53 at Yemen government training camp",
-    "id": 14,
-    "iso": "YE",
-    "itn": null,
-    "newest": "2026-10-19T22:26:26+00:00",
-    "outlets": 8,
-    "place": "Yemen",
-    "sources": [
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T22:26:26+00:00",
-      "title": "Houthi attack kills 58 at Yemen government training camp, governor says",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOSXFqMTJmVlRrSjR1NmNocW1VRWFpV1pSMjlNZDh1YXBsS2gyRkE0c19uRXJCQXN4Nklqajh6Tk4yeHhlRWRpWG81WXJMRVJmWXREaXZ2UkJfT3FNOFJndW9PNHBTZFRvVGJnbmFkeU10ZDlWdWY2N0kzVkFDVTh5NG0zZlZiM0N3bWthZmF2LUJjUXlEd29WOVRLZFdodFA0YlcwRl9fX0ptQ2dyN2I5RjVfRWJxRW1vYmF6VURGWQ?oc=5"
-     },
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T20:37:00+00:00",
-      "title": "Houthi rebels strike Yemen’s government forces, killing at least 53",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxON01aUDFyR0hVZ3ZyLTRLNFpxbGJ4SlBTM0ZyMEpfRFRsZU9UOFZlR0l5TnY2WVBwVmd2TTNVT21pc3FBdVlrd04zRndnNmZoWDFKRUJjWFB0RG5qcllhY2U4bEhVakg5ZHNTQWxRVnE2RjlydXFCb3hmMk5VamV1cmpOYXI5elB4el9NV2ZES1FHdw?oc=5"
-     },
-     {
-      "outlet": "BBC",
-      "published": "2026-10-19T16:20:51+00:00",
-      "title": "Houthi missile strike on Yemen camp kills 50 security recruits, local authorities say",
-      "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/cv0ld6lrr2zeo?at_medium=RSS&at_campaign=rss"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-19T15:26:44+00:00",
-      "title": "Houthi Strikes Kill Dozens in Yemeni Desert Military Camp, Officials Say",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/19/world/middleeast/houthis-strike-yemen-military-camp.html"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-19T15:25:56+00:00",
-      "title": "Houthi attack kills 53 in biggest single loss of life since Yemen civil war reignited",
-      "updated": null,
-      "url": "https://www.theguardian.com/world/2026/oct/19/houthi-attack-yemen-al-alam-camp-biggest-single-loss-of-life-civil-war"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T15:19:26+00:00",
-      "title": "Houthi attack kills 53 at Yemen government training camp",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/middle-east/article/3371416/houthi-attack-kills-53-yemen-government-training-camp?utm_source=rss_feed"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-19T14:39:00+00:00",
-      "title": "Houthi strike on Yemen government military camp kills at least 50",
-      "updated": null,
-      "url": "https://www.dw.com/en/houthi-strike-on-yemen-government-military-camp-kills-at-least-50/a-79702163?maca=en-rss-en-top-1022-rdf"
-     },
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T12:51:46+00:00",
-      "title": "At least 18 killed in Houthi attack on military camp in Yemen’s Shabwa",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/at-least-18-killed-in-houthi-attack-on-military-camp-in-yemens-shabwa?traffic_source=rss"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "YE",
-      "kind": "region",
-      "lat": 14.896,
-      "lon": 47.099,
-      "n": 3,
-      "name": "Shabwa",
-      "x": 630.83,
-      "y": 228.56
-     }
-    ],
-    "tier": "priority",
-    "x": 627.43,
-    "y": 227.34,
-    "zone": "Asia/Riyadh"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T04:42:13+00:00",
-     "outlet": "Al Jazeera",
-     "title": "Pope greeted by crowds in first major appearance since lung cancer surgery",
-     "url": "https://www.aljazeera.com/news/2026/10/19/pope-greeted-by-crowds-in-first-major-appearance-since-lung-cancer-surgery?traffic_source=rss"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Pope Leo XIV urges humanitarian cooperation between Ukraine and Russia during call with Zelenskyy",
-    "id": 8,
-    "iso": "VA",
-    "itn": null,
-    "newest": "2026-10-19T20:40:35+00:00",
-    "outlets": 8,
-    "place": "Vatican",
-    "sources": [
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T20:40:35+00:00",
-      "title": "Pope Leo XIV holds call with Zelenskyy, Vatican says",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/pope-leo-xiv-holds-call-with-zelenskyy-vatican-says"
-     },
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T19:42:34+00:00",
-      "title": "Pope Leo urges Zelenskiy to cooperate with Russia on aid for Oleshky",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNSW9IQmgyc3g5S1pkQnhhdDdwTUtYX3NBdWtHQ3M3b3FuT3NZQWhrcklpYmpWMnhTSUs1Nl9rV0h5dWpNR1Y5M2M5eHFnWHBucWwxVjFzRWZ4bmZMYmZLRDhsNVIxUndMOWl4ODFBNURiT2I3eG83ckgyYVllT2h0dDNxS0s1OTJzOThYZzUxZ3Z5eHFqUkFZSnozcXNaWUlSenc?oc=5"
-     },
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T17:12:00+00:00",
-      "title": "Pope Leo XIV urges humanitarian cooperation between Ukraine and Russia during call with Zelenskyy",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNOHFnakhJT3ItWWVyM282YW1vN1kyZUZOMURjTTdXQzhaZndkQzNqd2JZTWgwU1dvSTdhYUhFb1U2OFN6bTBhM0lId1ZYY21ZNWlhaGFhNmRvMjFXam5vSV9PWXltSXdIbFZDTDlKbU5fc2JHTEg5Tm0zdlhYWm5PVkNkWUU0cXlpMFZRakZfOVZ6a0JQekR0S3p1VHBzVGNDMTJzWkR4Y1RQOXNHd2c?oc=5"
-     },
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T04:42:13+00:00",
-      "title": "Pope greeted by crowds in first major appearance since lung cancer surgery",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/pope-greeted-by-crowds-in-first-major-appearance-since-lung-cancer-surgery?traffic_source=rss"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-19T02:49:27+00:00",
-      "title": "Pope Leo Addresses the Faithful a Day After Leaving the Hospital",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/18/world/europe/pope-leo-mass-lung-cancer.html"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-18T14:14:00+00:00",
-      "title": "Pope appears in public for first time since surgery",
-      "updated": null,
-      "url": "https://www.dw.com/en/pope-appears-in-public-for-first-time-since-surgery/a-79692583?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "NPR",
-      "published": "2026-10-18T12:55:01+00:00",
-      "title": "Pope Leo says he will gradually resume duties after cancer surgery",
-      "updated": null,
-      "url": "https://www.npr.org/2026/10/18/g-s1-148654/pope-leo-says-he-will-gradually-resume-duties-after-cancer-surgery"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-18T12:03:20+00:00",
-      "title": "Pope Leo pledges return to duties following lung cancer surgery",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/europe/article/3371311/pope-leo-pledges-return-duties-following-lung-cancer-surgery?utm_source=rss_feed"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 534.58,
-    "y": 147.12,
-    "zone": "Europe/Rome"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T19:29:00+00:00",
-     "outlet": "AP",
-     "title": "Leader of Kenyan doomsday cult that left more than 400 followers dead convicted of 191 murders",
-     "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPak9NUElxak01SC1xVzFnSlNLdTkxaEFsajl0NWE2QVE0b3BXT0VCdS1xTjE1Nzhfa0t1YzZMcTd6V1FfcDRLNlNyY0wwcVRMcjRaN3dvbVM2aTNwZDZZanduYm5XOUlHT0ZiOHRrN25ZMm05eUV0cTNTOHV4YVpJdnFadzVqU3M0NkVLa2VSNXNXTjg?oc=5"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Kenyan starvation cult leader guilty of murder of 190 children and one adult",
-    "id": 13,
-    "iso": "KE",
-    "itn": null,
-    "newest": "2026-10-19T19:29:00+00:00",
-    "outlets": 8,
-    "place": "Kenya",
-    "sources": [
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T19:29:00+00:00",
-      "title": "Leader of Kenyan doomsday cult that left more than 400 followers dead convicted of 191 murders",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPak9NUElxak01SC1xVzFnSlNLdTkxaEFsajl0NWE2QVE0b3BXT0VCdS1xTjE1Nzhfa0t1YzZMcTd6V1FfcDRLNlNyY0wwcVRMcjRaN3dvbVM2aTNwZDZZanduYm5XOUlHT0ZiOHRrN25ZMm05eUV0cTNTOHV4YVpJdnFadzVqU3M0NkVLa2VSNXNXTjg?oc=5"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-19T16:11:03+00:00",
-      "title": "Cult Leader Convicted of Mass Murder by Court in Kenya",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/19/world/africa/kenya-cult-deaths-paul-mackenzie-court-ruling.html"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-19T16:08:14+00:00",
-      "title": "Kenyan starvation cult leader guilty of murder of 190 children and one adult",
-      "updated": null,
-      "url": "https://www.theguardian.com/world/2026/oct/19/kenya-starvation-cult-leader-guilty-murder-190-children"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T15:51:17+00:00",
-      "title": "Kenyan starvation cult leader found guilty of murder of 191 children, 1 adult",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/africa/article/3371417/kenyan-starvation-cult-leader-found-guilty-murder-191-children-1-adult?utm_source=rss_feed"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-19T15:49:00+00:00",
-      "title": "Kenyan cult leader Paul Mackenzie found guilty over 191 starvation deaths",
-      "updated": null,
-      "url": "https://www.dw.com/en/kenyan-cult-leader-paul-mackenzie-found-guilty-over-191-starvation-deaths/a-79706279?maca=en-rss-en-top-1022-rdf"
-     },
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T15:34:22+00:00",
-      "title": "Kenyan court convicts starvation cult leader for murder of 191 people",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/kenyan-court-convicts-starvation-cult-leader-for-murder-of-191-people?traffic_source=rss"
-     },
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T15:33:44+00:00",
-      "title": "Paul Mackenzie, the Kenyan preacher who led hundreds to starve to death",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPTXoxaEwwdHNXdG0wRWlPOWw0emxrZUZ2MzdiODA2YkgwUmkxcTdhNXBicy12SUJPeUVUcmVVTWJfUGduaXpISVdIQ252Q3JvYUl4U2cxbjZFWmh0UEJiZ250RXIySmhwMUdUUzllWjVpeTFnQjFwR2p2dUJ3UHo1bjR0dHdTVC03ZGh6X0xKYml0Mm1UTzRqN0ZwVVJhbmZJeWJxYnR3bjJyWnlDZlE?oc=5"
-     },
-     {
-      "outlet": "BBC",
-      "published": "2026-10-19T03:44:02+00:00",
-      "title": "Kenya pastor accused of ordering parents to starve their children to death faces verdict",
-      "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/ckd6d2l3dz4xo?at_medium=RSS&at_campaign=rss"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 605.3,
-    "y": 269.05,
-    "zone": "Africa/Nairobi"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T20:35:36+00:00",
-     "outlet": "CNA",
-     "title": "Saudi flagship investment conference pushed to 2027 after Houthi attacks",
-     "url": "https://www.channelnewsasia.com/world/saudi-flagship-investment-conference-pushed-2027-after-houthi-attacks-6473421"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Saudi Arabia cancels 2026 ‘Davos in the Desert’ amid Houthi attacks",
-    "id": 6,
-    "iso": "SA",
-    "itn": "The Houthis launch a series of attacks on Saudi Arabian airports , killing at least 20 people and injuring more than 370 others.",
-    "newest": "2026-10-20T01:05:31+00:00",
-    "outlets": 7,
-    "place": "Saudi Arabia",
-    "sources": [
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-20T01:05:31+00:00",
-      "title": "Saudi Arabia cancels 2026 ‘Davos in the Desert’ amid Houthi attacks",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/20/saudi-arabia-cancels-2026-davos-in-the-desert-amid-houthi-attacks?traffic_source=rss"
-     },
-     {
-      "outlet": "CNA",
-      "published": "2026-10-19T20:35:36+00:00",
-      "title": "Saudi flagship investment conference pushed to 2027 after Houthi attacks",
-      "updated": null,
-      "url": "https://www.channelnewsasia.com/world/saudi-flagship-investment-conference-pushed-2027-after-houthi-attacks-6473421"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T19:13:26+00:00",
-      "title": "Saudi Arabia executes 2 Bangladeshis over ‘indecent acts’ in holy city of Mecca",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/middle-east/article/3371424/saudi-arabia-executes-2-bangladeshis-over-indecent-acts-holy-city-mecca?utm_source=rss_feed"
-     },
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T17:34:43+00:00",
-      "title": "Saudi Arabia postpones its 'Davos in the Desert' conference after attacks",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPaXJvV3ktdmE4WU9ZNjVBcDRBYW9yNXJVYVI3MV83aWtIV0pYN0lGNzM4UlNRZDdpRGs1bGsxR18wcjY5STVhU1Q1VEZJUmRKWFZPUnoxSlpFaThtMzhjRlVIZGl2VVVYYTlYM181N0Jyb0h4ZWRrM2FVZFZsSFRBT1haU0QtdEp5QlZ6dVg2VVpyX2RsaDEzbnN2Q1NvSFc5WW5jT2VmVQ?oc=5"
-     },
-     {
-      "outlet": "BBC",
-      "published": "2026-10-19T08:17:19+00:00",
-      "title": "Bangladesh says it was not informed of its citizens' execution by Saudi Arabia",
-      "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/cmde83w13p00o?at_medium=RSS&at_campaign=rss"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-18T16:34:00+00:00",
-      "title": "Saudi Arabia sends skyscraper employees home amid Houthi threats",
-      "updated": null,
-      "url": "https://www.dw.com/en/saudi-arabia-sends-skyscraper-employees-home-amid-houthi-threats/a-79693225?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-18T15:00:03+00:00",
-      "title": "Egypt’s Defense Chiefs Pledge to Support Saudi Arabia After Houthi Attacks",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/18/world/middleeast/egypt-saudi-defense-houthis.html"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "SA",
-      "kind": "city",
-      "lat": 24.688,
-      "lon": 46.722,
-      "n": 3,
-      "name": "Riyadh",
-      "x": 629.78,
-      "y": 200.52
-     }
-    ],
-    "tier": "priority",
-    "x": 624.17,
-    "y": 203.08,
-    "zone": "Asia/Riyadh"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T18:26:43+00:00",
-     "outlet": "Bloomberg",
-     "title": "Ukraine Suspects US Blocking Intelligence on Russian Attacks",
-     "url": "https://www.bloomberg.com/news/articles/2026-10-19/ukraine-suspects-us-blocking-intelligence-about-russian-attacks"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Zelenskyy says Ukraine got no early warning from partners as Russia hits the power grid again",
-    "id": 10,
-    "iso": "UA",
-    "itn": null,
-    "newest": "2026-10-20T00:45:00+00:00",
-    "outlets": 7,
-    "place": "Ukraine",
-    "sources": [
-     {
-      "outlet": "AP",
-      "published": "2026-10-20T00:45:00+00:00",
-      "title": "Zelenskyy says Ukraine got no early warning from partners as Russia hits the power grid again",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNYm9Fd0ZUSUJudF9abExqQ1dsTEFBbS1nLXRRai1VQk5GRDlXNnFQbHlXM1kzVU41YnRJT3Y5d256eGZzU1lQeFAwamJxQlJKUkFMNkt0RG9lb29SMTJMMEVJSVdreEF6QTdseWI0VzUzTG9oUWtoVEh4UmdTNE44X0tWckx6M2VtZzZNcWRwV0JKMzEy?oc=5"
-     },
-     {
-      "outlet": "Bloomberg",
-      "published": "2026-10-19T18:26:43+00:00",
-      "title": "Ukraine Suspects US Blocking Intelligence on Russian Attacks",
-      "updated": null,
-      "url": "https://www.bloomberg.com/news/articles/2026-10-19/ukraine-suspects-us-blocking-intelligence-about-russian-attacks"
-     },
-     {
-      "outlet": "NPR",
-      "published": "2026-10-19T10:38:03+00:00",
-      "title": "Ukraine and Russia exchange strikes, as relations between Trump and Zelenskyy sour",
-      "updated": null,
-      "url": "https://www.npr.org/2026/10/19/nx-s1-6007371/ukraine-and-russia-exchange-strikes-as-relations-between-trump-and-zelenskyy-sour"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-19T10:01:00+00:00",
-      "title": "Ukraine got 'no warning' of Russian ballistic strikes, Zelenskyy says",
-      "updated": null,
-      "url": "https://www.dw.com/en/ukraine-got-no-warning-of-russian-ballistic-strikes-zelenskyy-says/a-79697476?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-19T09:03:55+00:00",
-      "title": "US gave us no warning of Russian strikes on Kyiv power plants, Zelenskyy says",
-      "updated": null,
-      "url": "https://www.theguardian.com/world/2026/oct/19/no-us-warning-russian-strikes-kyiv-power-plants-zelenskyy-ukraine-trump"
-     },
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T08:40:45+00:00",
-      "title": "Putin seeks Ukraine summit with Trump and Xi but refuses talks with Zelenskyy",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/putin-seeks-ukraine-summit-with-trump-and-xi-but-refuses-talks-with-zelenskyy"
-     },
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T02:10:09+00:00",
-      "title": "Ukraine launches over 1,000 drones at Russia, setting oil facilities ablaze",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/ukrainian-drone-attack-on-russias-st-petersburg-kills-1-hits-energy-sites?traffic_source=rss"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "UA",
-      "kind": "city",
-      "lat": 50.455,
-      "lon": 30.524,
-      "n": 6,
-      "name": "Kyiv",
-      "x": 584.79,
-      "y": 117.09
-     }
-    ],
-    "tier": "priority",
-    "x": 589.28,
-    "y": 119.75,
-    "zone": "Europe/Kyiv"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T05:35:39+00:00",
-     "outlet": "NPR",
-     "title": "Trump endorses embattled Israeli Prime Minister Benjamin Netanyahu for reelection",
-     "url": "https://www.npr.org/2026/10/19/g-s1-148731/trump-endorses-netanyahu"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Hegseth meets Netanyahu in unannounced Israel visit",
-    "id": 11,
-    "iso": "IL",
-    "itn": null,
-    "newest": "2026-10-20T00:08:01+00:00",
-    "outlets": 7,
-    "place": "Israel",
-    "sources": [
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-20T00:08:01+00:00",
-      "title": "Hegseth meets Netanyahu in unannounced Israel visit",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/20/hegseth-meets-netanyahu-in-unannounced-israel-visit?traffic_source=rss"
-     },
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T23:09:10+00:00",
-      "title": "Hegseth meets Netanyahu in unannounced visit to Israel, reports Axios",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxOazNPMm5GbVJUYTRwVVVraElGMVptZkdyb0pkbklkdWMzY01zYWlkYTNNTDlxMFVnanBvVkczd3ozNUxZbDJ0Wl9JQ1hDOGtLZjJsM0hzeXRDTUpFYkhnWHFnQUFqRnZEVFFXZ1hHY1Vrb2hmbk1kaVNUTWZEZ0hoWURkZ080ZUlNQnVBaFhLWVNpTDliV3BmVHMzU05EQWUzTWdlNVd4dHpFNmhEUTZoRWVYVFJLQ1U?oc=5"
-     },
-     {
-      "outlet": "NPR",
-      "published": "2026-10-19T05:35:39+00:00",
-      "title": "Trump endorses embattled Israeli Prime Minister Benjamin Netanyahu for reelection",
-      "updated": null,
-      "url": "https://www.npr.org/2026/10/19/g-s1-148731/trump-endorses-netanyahu"
-     },
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T03:44:41+00:00",
-      "title": "Trump endorses Netanyahu nine days before Israeli election, breaking months of silence",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/trump-endorses-netanyahu-days-before-israeli-election-breaking-months-of-silence"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-18T19:06:00+00:00",
-      "title": "Israel: Trump endorses Netanyahu ahead of elections",
-      "updated": null,
-      "url": "https://www.dw.com/en/israel-trump-endorses-netanyahu-ahead-of-elections/a-79693698?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-18T17:04:13+00:00",
-      "title": "Trump endorses ‘great warrior’ Netanyahu as tight Israeli election looms",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/middle-east/article/3371326/trump-endorses-ally-netanyahu-israeli-election-praising-great-warrior-prime-minister?utm_source=rss_feed"
-     },
-     {
-      "outlet": "France 24",
-      "published": "2026-10-18T16:25:00+00:00",
-      "title": "Trump endorses embattled Israeli PM Netanyahu ahead of October 27 election",
-      "updated": null,
-      "url": "https://www.france24.com/en/middle-east/20261018-trump-endorses-embattled-israeli-pm-netanyahu-ahead-of-october-27-election"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 596.8,
-    "y": 182.07,
-    "zone": "Asia/Jerusalem"
-   },
-   {
-    "also": {
      "at": "2026-10-19T18:45:57+00:00",
      "outlet": "France 24",
      "title": "Zelensky says Starshield speed limits slowing down frontline response",
      "url": "https://www.france24.com/en/zelensky-says-starshield-speed-limits-slowing-down-frontline-response"
     },
+    "breaking": false,
     "first_seen": "2026-10-20T01:29:59.404961+00:00",
     "headline": "Zelensky seeks to ease US tensions as Trump accuses him of stalling peace",
     "id": 12,
+    "impact": "priority",
     "iso": "UA",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T18:45:57+00:00",
     "outlets": 6,
     "place": "Ukraine",
@@ -40334,81 +40945,19 @@
    },
    {
     "also": {
-     "at": "2026-10-19T01:07:52+00:00",
-     "outlet": "Al Jazeera",
-     "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
-     "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Ebola: Kenya cases rise to 8, spreads to 8th Congo province",
-    "id": 17,
-    "iso": "KE",
-    "itn": null,
-    "newest": "2026-10-19T12:52:22+00:00",
-    "outlets": 6,
-    "place": "Kenya",
-    "sources": [
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T12:52:22+00:00",
-      "title": "Ebola: Kenya confirms eighth case as DRC outbreak reaches new province",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/ebola-kenya-confirms-eighth-case-as-drc-outbreak-reaches-new-province"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-19T12:00:01+00:00",
-      "title": "Third Ebola case in Kenya highlights US failures amid Trump cuts to key services",
-      "updated": null,
-      "url": "https://www.theguardian.com/world/2026/oct/19/ebola-cases-kenya-us-quarantine"
-     },
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T01:07:52+00:00",
-      "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-18T22:04:00+00:00",
-      "title": "Ebola: Kenya cases rise to 8, spreads to 8th Congo province",
-      "updated": null,
-      "url": "https://www.dw.com/en/ebola-kenya-cases-rise-to-8-spreads-to-8th-congo-province/a-79694614?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-18T18:36:18+00:00",
-      "title": "DR Congo’s fast-moving Ebola outbreak spreads to eighth province",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/africa/article/3371328/dr-congos-fast-moving-ebola-outbreak-spreads-eighth-province?utm_source=rss_feed"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-18T17:58:54+00:00",
-      "title": "Kenya Confirms Four New Ebola Cases",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/17/world/africa/kenya-ebola.html"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 605.3,
-    "y": 269.05,
-    "zone": "Africa/Nairobi"
-   },
-   {
-    "also": {
      "at": "2026-10-19T09:27:04+00:00",
      "outlet": "The Guardian",
      "title": "China’s economy grows faster than forecast after AI boom boosts exports",
      "url": "https://www.theguardian.com/world/2026/oct/19/china-economy-grows-faster-than-forecast-after-ai-boom-boosted-exports"
     },
+    "breaking": false,
     "first_seen": "2026-10-20T01:29:59.404961+00:00",
     "headline": "China’s economy accelerated in the July-September quarter on robust exports",
     "id": 20,
+    "impact": "priority",
     "iso": "CN",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T10:19:00+00:00",
     "outlets": 6,
     "place": "China",
@@ -40464,16 +41013,271 @@
    },
    {
     "also": {
+     "at": "2026-10-19T13:46:00+00:00",
+     "outlet": "AP",
+     "title": "Capsizings cause the deaths of 12 migrants off Greek islands",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNdGJBWF9SNmxibEFob0pzcnQtTzljbzlkQmVxQWJQa3RhR0RBdlk5V2pVT1RaWkJUanZqZHBpbXFEZmdFUlhGUlMwbWppNHJVMnFMLVJCVWJUeHdlZUkwbW82d0ZXbFg2MzF4N1ctRzVXR2RMZk1ZUUhCRG5PNTBfVzJRdkhhRXUyNEJ2Vy1lcmQzWE10NUNRM09wZmY0QUE?oc=5"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Greece: At least 12 die in migrant drownings overnight",
+    "id": 24,
+    "impact": "priority",
+    "iso": "GR",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T13:46:00+00:00",
+    "outlets": 4,
+    "place": "Greece",
+    "sources": [
+     {
+      "outlet": "AP",
+      "published": "2026-10-19T13:46:00+00:00",
+      "title": "Capsizings cause the deaths of 12 migrants off Greek islands",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNdGJBWF9SNmxibEFob0pzcnQtTzljbzlkQmVxQWJQa3RhR0RBdlk5V2pVT1RaWkJUanZqZHBpbXFEZmdFUlhGUlMwbWppNHJVMnFMLVJCVWJUeHdlZUkwbW82d0ZXbFg2MzF4N1ctRzVXR2RMZk1ZUUhCRG5PNTBfVzJRdkhhRXUyNEJ2Vy1lcmQzWE10NUNRM09wZmY0QUE?oc=5"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-19T10:19:00+00:00",
+      "title": "Greece: At least 12 die in migrant drownings overnight",
+      "updated": null,
+      "url": "https://www.dw.com/en/greece-at-least-12-die-in-migrant-drownings-overnight/a-79697504?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T06:47:27+00:00",
+      "title": "Greek authorities say 12 migrants die in two incidents in Aegean Sea",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/greek-authorities-say-12-migrants-die-in-two-incidents-in-aegean-sea"
+     },
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T06:29:00+00:00",
+      "title": "Twelve migrants, including infant, drown as boats capsize off Greek islands",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOcWhhQkVUejRES3pkQXhFRDVYY052T1hEOG9RajA0a2ttSDduRFk2VDh6eHotN1k4bTk3ZUN0RmtINzNic2U2ZHJDM3lUeGJEQ19BQzljcER1cG1UUlFHLUU4UGpVSzBobzhrS2gzX0ZNNmxOMmNybVdRX0wyaHhDUmp5aWV2bFR3SWZwNi04QTNPYkV4VWR0LTUtVUxKQm5sakQ0OHBsdkVaYzhieDI2ek8yUzRsUQ?oc=5"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 560.35,
+    "y": 155.1,
+    "zone": "Europe/Athens"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T01:07:52+00:00",
+     "outlet": "Al Jazeera",
+     "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
+     "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Ebola: Kenya cases rise to 8, spreads to 8th Congo province",
+    "id": 17,
+    "impact": "priority",
+    "iso": "KE",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T12:52:22+00:00",
+    "outlets": 6,
+    "place": "Kenya",
+    "sources": [
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T12:52:22+00:00",
+      "title": "Ebola: Kenya confirms eighth case as DRC outbreak reaches new province",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/ebola-kenya-confirms-eighth-case-as-drc-outbreak-reaches-new-province"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-19T12:00:01+00:00",
+      "title": "Third Ebola case in Kenya highlights US failures amid Trump cuts to key services",
+      "updated": null,
+      "url": "https://www.theguardian.com/world/2026/oct/19/ebola-cases-kenya-us-quarantine"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T01:07:52+00:00",
+      "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-18T22:04:00+00:00",
+      "title": "Ebola: Kenya cases rise to 8, spreads to 8th Congo province",
+      "updated": null,
+      "url": "https://www.dw.com/en/ebola-kenya-cases-rise-to-8-spreads-to-8th-congo-province/a-79694614?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-18T18:36:18+00:00",
+      "title": "DR Congo’s fast-moving Ebola outbreak spreads to eighth province",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/africa/article/3371328/dr-congos-fast-moving-ebola-outbreak-spreads-eighth-province?utm_source=rss_feed"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-18T17:58:54+00:00",
+      "title": "Kenya Confirms Four New Ebola Cases",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/17/world/africa/kenya-ebola.html"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 605.3,
+    "y": 269.05,
+    "zone": "Africa/Nairobi"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T06:00:06+00:00",
+     "outlet": "France 24",
+     "title": "Russia pounds Kyiv as Rubio urges Ukraine's Zelensky to 'focus' on ending the war",
+     "url": "https://www.france24.com/en/europe/20261019-live-russian-strikes-pound-kyiv-as-rubio-denies-us-paused-intel-sharing-with-ukraine"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Rubio denies US paused intelligence sharing with Ukraine",
+    "id": 21,
+    "impact": "priority",
+    "iso": "UA",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T11:46:02+00:00",
+    "outlets": 4,
+    "place": "Ukraine",
+    "sources": [
+     {
+      "outlet": "Reuters",
+      "published": "2026-10-19T11:46:02+00:00",
+      "title": "Rubio denies US paused intelligence sharing with Ukraine",
+      "updated": null,
+      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPQThGcWlldmI5ZTh2U19DekhJRzZuR0Z3OEVjQ21nZmJPSjdYV2ZXZ1dVMmZGa0F6RkUzYlhCUnlQd013Tnh1UE1jVEhveDFsN2Z6VERWVjRUWXF2WmlNNmZESEU2Z3ZoZmVhV2F3NG1YVVI3OFc0TGlDWDJmdzVkVnJRZDFDT1o4dzBGUzJTeG9aS3BieGFtVHhDZEhRWmt2dUlhNU5pMzgwQWJQOWduRg?oc=5"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T08:58:04+00:00",
+      "title": "Rubio says there was no US pause in intelligence sharing with Ukraine",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/rubio-says-there-was-no-us-pause-in-intelligence-sharing-with?traffic_source=rss"
+     },
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T06:28:05+00:00",
+      "title": "Marco Rubio denies there was any pause in US intelligence sharing with Ukraine",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/marco-rubio-denies-there-was-any-pause-in-us-intelligence-sharing-with-ukraine"
+     },
+     {
+      "outlet": "France 24",
+      "published": "2026-10-19T06:00:06+00:00",
+      "title": "Russia pounds Kyiv as Rubio urges Ukraine's Zelensky to 'focus' on ending the war",
+      "updated": null,
+      "url": "https://www.france24.com/en/europe/20261019-live-russian-strikes-pound-kyiv-as-rubio-denies-us-paused-intel-sharing-with-ukraine"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "UA",
+      "kind": "city",
+      "lat": 50.455,
+      "lon": 30.524,
+      "n": 1,
+      "name": "Kyiv",
+      "x": 584.79,
+      "y": 117.09
+     }
+    ],
+    "tier": "priority",
+    "x": 589.28,
+    "y": 119.75,
+    "zone": "Europe/Kyiv"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T17:51:27+00:00",
+     "outlet": "Euronews",
+     "title": "Albanian PM Rama accuses anti-government protesters of crossing 'red line' amid violent demonstrations",
+     "url": "https://www.euronews.com/2026/10/19/albanian-pm-rama-accuses-anti-government-protesters-of-crossing-red-line-amid-violent-demo"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-20T01:29:59.404961+00:00",
+    "headline": "Albania's Prime Minister Edi Rama ignores calls to resign amid violent clashes",
+    "id": 23,
+    "impact": "priority",
+    "iso": "AL",
+    "itn": null,
+    "joined": 0,
+    "newest": "2026-10-19T17:51:27+00:00",
+    "outlets": 4,
+    "place": "Albania",
+    "sources": [
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T17:51:27+00:00",
+      "title": "Albanian PM Rama accuses anti-government protesters of crossing 'red line' amid violent demonstrations",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/albanian-pm-rama-accuses-anti-government-protesters-of-crossing-red-line-amid-violent-demo"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-18T23:04:07+00:00",
+      "title": "Albanian PM rejects resignation calls as violent protests enter sixth day",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/europe/article/3371332/albanian-pm-edi-rama-refuses-quit-violent-protests-enter-6th-day?utm_source=rss_feed"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-18T21:49:49+00:00",
+      "title": "Albania’s Leader, Edi Rama, Denounces Violent Protests",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/18/world/europe/albania-protrests.html"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-18T19:47:00+00:00",
+      "title": "Albania's Prime Minister Edi Rama ignores calls to resign amid violent clashes",
+      "updated": null,
+      "url": "https://www.dw.com/en/albania-s-prime-minister-edi-rama-ignores-calls-to-resign-amid-violent-clashes/a-79693789?maca=en-rss-en-all-1573-rdf"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "AL",
+      "kind": "city",
+      "lat": 41.327,
+      "lon": 19.819,
+      "n": 1,
+      "name": "Tirana",
+      "x": 555.05,
+      "y": 149.04
+     }
+    ],
+    "tier": "priority",
+    "x": 555.87,
+    "y": 151.27,
+    "zone": "Europe/Tirane"
+   },
+   {
+    "also": {
      "at": "2026-10-19T02:41:50+00:00",
      "outlet": "BBC",
      "title": "Threat forces Israel to Austria flight into emergency landing",
      "url": "https://www.bbc.co.uk/news/articles/c680zdmn100lo?at_medium=RSS&at_campaign=rss"
     },
+    "breaking": false,
     "first_seen": "2026-10-20T01:29:59.404961+00:00",
     "headline": "Bomb threat forces Austrian Airlines flight from Tel Aviv to divert to Bulgaria",
     "id": 18,
+    "impact": "priority",
     "iso": "BG",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T07:40:43+00:00",
     "outlets": 6,
     "place": "Bulgaria",
@@ -40560,733 +41364,19 @@
    },
    {
     "also": {
-     "at": "2026-10-19T20:20:55+00:00",
-     "outlet": "SCMP",
-     "title": "Trump says he’s open to Xi, Putin meeting in China for nuclear talks",
-     "url": "https://www.scmp.com/news/us/article/3371428/trump-says-hes-open-xi-putin-meeting-china-nuclear-talks?utm_source=rss_feed"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Trump open to idea of joint meeting with Xi, Putin next month",
-    "id": 15,
-    "iso": "RU",
-    "itn": null,
-    "newest": "2026-10-20T00:48:00+00:00",
-    "outlets": 5,
-    "place": "Russia",
-    "sources": [
-     {
-      "outlet": "CNA",
-      "published": "2026-10-20T00:48:00+00:00",
-      "title": "Trump open to idea of joint meeting with Xi, Putin next month",
-      "updated": null,
-      "url": "https://www.channelnewsasia.com/world/donald-trump-xi-jinping-vladimir-putin-meeting-apec-summit-6473396"
-     },
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T22:28:49+00:00",
-      "title": "Trump open to idea of joint meeting with Xi, Putin next month",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOQmJWZHJkN1BxLWxRVzZPdmpDV1V6aGVVRk1iNlJkTUU1aVFnRnBKUl81M0FvdDFDc0tHZ0Q0OU1tY3BmZlEyTDVaak1zVDdxZHJzVXp3ZmpyQjhsNU8wNEpobmdWQlNwNzNjQmFzb2hiYWh1Z1R5cGZQamFWajlZNUwzdkdkdEpiWm9jeXVMRUktVWhwMzV4YUI3WmNsaDQ1V2RpdzgyQ0Z2Tzc5dTZV?oc=5"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T20:20:55+00:00",
-      "title": "Trump says he’s open to Xi, Putin meeting in China for nuclear talks",
-      "updated": null,
-      "url": "https://www.scmp.com/news/us/article/3371428/trump-says-hes-open-xi-putin-meeting-china-nuclear-talks?utm_source=rss_feed"
-     },
-     {
-      "outlet": "Bloomberg",
-      "published": "2026-10-19T19:56:12+00:00",
-      "title": "Trump Open to Putin, Xi Summit But Would Focus on Nukes",
-      "updated": null,
-      "url": "https://www.bloomberg.com/news/articles/2026-10-19/trump-open-to-putin-xi-summit-but-would-focus-on-nuclear-arms"
-     },
-     {
-      "outlet": "France 24",
-      "published": "2026-10-19T19:21:00+00:00",
-      "title": "Russia-China-US summit would prolong the war, Kyiv says",
-      "updated": null,
-      "url": "https://www.france24.com/en/russia-china-us-summit-would-prolong-the-war-kyiv-says"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 624.13,
-    "y": 87.78,
-    "zone": "Europe/Moscow"
-   },
-   {
-    "also": {
-     "at": "2026-10-20T00:00:00+00:00",
-     "outlet": "Taipei Times",
-     "title": "Manila summons Chinese envoy over ‘threat’ remarks",
-     "url": "https://www.taipeitimes.com/News/world/archives/2026/10/20/2003866304"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Philippines summons Chinese ambassador over 'threat'",
-    "id": 25,
-    "iso": "PH",
-    "itn": null,
-    "newest": "2026-10-20T00:00:00+00:00",
-    "outlets": 5,
-    "place": "Philippines",
-    "sources": [
-     {
-      "outlet": "Taipei Times",
-      "published": "2026-10-20T00:00:00+00:00",
-      "title": "Manila summons Chinese envoy over ‘threat’ remarks",
-      "updated": null,
-      "url": "https://www.taipeitimes.com/News/world/archives/2026/10/20/2003866304"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T11:43:05+00:00",
-      "title": "Chinese ambassador denies threatening Philippines after saying a war may prove easy to win",
-      "updated": null,
-      "url": "https://www.scmp.com/news/china/diplomacy/article/3371399/chinese-ambassador-denies-threatening-philippines-after-saying-war-may-prove-easy-win?utm_source=rss_feed"
-     },
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T10:04:00+00:00",
-      "title": "Philippines summons Chinese ambassador to protest remarks it says threatened force",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOWE9RaVdMUmpZTWhPbHpvSjNWMEVzcFRTdHFMT3Bra0xacmJ0YnlIZnduRFdVa2hCbUU4dVFDdHF3MGR4RjBjWTJzNll4dHJ2MjBnU2ZHV2R5eG1jSmg4REt2MjIzR2VJTXItcjFKZ21DdkUtX05zektkWDMxX3Z2NDlNMjVlN3ktc0VLazZRVmkydnVRaDZBa2QyUHBlQndlNGdz?oc=5"
-     },
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T08:09:04+00:00",
-      "title": "Philippines summons China's envoy over remarks conveying 'threat'",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQR3FaTkFtc3lTTUZRVGV2WlV4elBHTVlNb2JlcGVIbDEwd29YNlk2Sm1CR043SG1EYmFlT1F6d3Fwb0g2SFl5RHA2c2hkTVZ4TXpnYldWOUZ0N1pvbW90dDlkejFxaUtvRHNfOWJqOGt6Y1Q2Q295c3MtMDJvVlpZVDlFZ3RmQW5nZ2JIUjQwbWl6UDI2cG12YXBhQ0JDR0xEUHlmRDc3eUtKMVRFMENJ?oc=5"
-     },
-     {
-      "outlet": "CNA",
-      "published": "2026-10-19T06:57:46+00:00",
-      "title": "Philippines summons Chinese ambassador over 'threat'",
-      "updated": null,
-      "url": "https://www.channelnewsasia.com/asia/philippines-summons-chinese-ambassador-threat-6471136"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "PH",
-      "kind": "city",
-      "lat": 14.604,
-      "lon": 120.982,
-      "n": 1,
-      "name": "Manila",
-      "x": 836.06,
-      "y": 229.39
-     }
-    ],
-    "tier": "priority",
-    "x": 840.18,
-    "y": 239.02,
-    "zone": "Asia/Manila"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T17:49:39+00:00",
-     "outlet": "SCMP",
-     "title": "Rubio pitches US business in Central Asia, says China ties need not suffer",
-     "url": "https://www.scmp.com/news/us/article/3371420/rubio-pitches-us-business-central-asia-says-china-ties-need-not-suffer?utm_source=rss_feed"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Rubio puts Trans-Caspian trade and critical minerals at centre of Central Asia talks",
-    "id": 16,
-    "iso": "US",
-    "itn": null,
-    "newest": "2026-10-19T19:53:16+00:00",
-    "outlets": 5,
-    "place": "United States of America",
-    "sources": [
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T19:53:16+00:00",
-      "title": "Rubio puts Trans-Caspian trade and critical minerals at centre of Central Asia talks",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/rubio-puts-trans-caspian-trade-and-critical-minerals-at-centre-of-central-asia-talks"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T17:49:39+00:00",
-      "title": "Rubio pitches US business in Central Asia, says China ties need not suffer",
-      "updated": null,
-      "url": "https://www.scmp.com/news/us/article/3371420/rubio-pitches-us-business-central-asia-says-china-ties-need-not-suffer?utm_source=rss_feed"
-     },
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T16:16:25+00:00",
-      "title": "Rubio seeks to expand Central Asia ties with pomp-filled Uzbekistan visit",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNRjBMUkU1SEVNclFaMVR1SnljVENrS3N5RUdNcnV5UFZkdlB3RHdiWTFoSFRxcVRBVkRSOEowM0h4bHZyYmd4dDhKYlJQSzUzTUJ2QmxzaGtha2lxUldoLXRPSmczQndXbTNHRWxwRHBhZF9vdDdZRVl4WXJ0M3B0dEJrOWh1SkVzTXhIUTVydk11cEFPaXc3dGZBX0JnMk9hYlpOdkpXc3R3cllKTllGRG5MVC01QkZHNl9Td3J1VHhSckE?oc=5"
-     },
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T08:59:00+00:00",
-      "title": "Rubio is in Uzbekistan to promote US ties and trade with Central Asia",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOM0lvT0tMd1JoRjZQWnpvQ3J3blJBNDFFc3I0QnlYT1BvdzVkd08zcWhwSjRhSlhrdWVGWGhGQllveGhPNlV4R2FEVXgtRUdlSjJkTnIzbGYxYTBiUlpHOVZ4N2E3dk9ZejdvdXlqSzc2VHFnSVk4R2lVcGNzdFdrT0tSWHRaaWFCUXcxcG5kc2F5eHF2aVM0?oc=5"
-     },
-     {
-      "outlet": "Taipei Times",
-      "published": "2026-10-19T00:00:00+00:00",
-      "title": "AI trade reversal pierces star stocks across Asia",
-      "updated": null,
-      "url": "https://www.taipeitimes.com/News/biz/archives/2026/10/19/2003866193"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "UZ",
-      "kind": "city",
-      "lat": 39.655,
-      "lon": 66.964,
-      "n": 2,
-      "name": "Samarkand",
-      "x": 686.01,
-      "y": 154.57
-     }
-    ],
-    "tier": "priority",
-    "x": 229.21,
-    "y": 154.95,
-    "zone": "America/New_York"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T15:50:08+00:00",
-     "outlet": "The Guardian",
-     "title": "Supreme court rejects effort to revive plea deal for Khalid Sheikh Mohammed in 9/11 attacks",
-     "url": "https://www.theguardian.com/us-news/2026/oct/19/khalid-sheikh-mohammed-september-11-plea-deal"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "US Supreme Court denies bid by accused 9/11 mastermind to revive plea deal",
-    "id": 26,
-    "iso": "US",
-    "itn": null,
-    "newest": "2026-10-19T17:24:22+00:00",
-    "outlets": 5,
-    "place": "United States of America",
-    "sources": [
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T17:24:22+00:00",
-      "title": "US Supreme Court snubs bid to revive plea deal for accused 9/11 mastermind",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQOHNyVDVadGRwOWRZUFo0Z2lqYmZrRjlIdmJoTlBvNU9SUjNmcEhEUjVUTzFieWQ0WXVGR0syMXJKZE94VF9JWkRVVlZyNUdrSGZrOUtLbVVnVlBGTkJfZ2tlUWw2bzJZNTBkbUtFNUNfT0VlMS1XYm1LeHNQVVBUQldLSGdFbmFjMl9SNDdGVFBNejQwTDJPSVBFV0tnamxfQUR5dFVZVFJ2ODNV?oc=5"
-     },
-     {
-      "outlet": "CNA",
-      "published": "2026-10-19T16:53:45+00:00",
-      "title": "US Supreme Court denies bid by 9/11 mastermind to revive plea deal",
-      "updated": null,
-      "url": "https://www.channelnewsasia.com/world/sep-11-attack-khalid-mohammed-court-reject-plea-6472846"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T16:48:40+00:00",
-      "title": "US Supreme Court denies bid by accused 9/11 mastermind to revive plea deal",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/united-states-canada/article/3371419/us-supreme-court-denies-bid-accused-9/11-mastermind-revive-plea-deal?utm_source=rss_feed"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-19T15:50:08+00:00",
-      "title": "Supreme court rejects effort to revive plea deal for Khalid Sheikh Mohammed in 9/11 attacks",
-      "updated": null,
-      "url": "https://www.theguardian.com/us-news/2026/oct/19/khalid-sheikh-mohammed-september-11-plea-deal"
-     },
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T14:51:00+00:00",
-      "title": "Supreme Court rejects effort to revive Khalid Sheikh Mohammed plea deal",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxOSFU5VW53dHlRRnMtcERMVFBCYWw4dS12LV9iZXBzUjFkeXE4ZlZSR2NsY1N5VUlvTjdWNkx5VkxJODlFakx3V05haW9ybFlSWHI0Yl83c3NPOERKUGFCMjNsUUNmX2N0bTlvTWc5UDVILTNFdVdITnZCaW52YnZ2bEc3VDZWWC1IY2c5SS1EMmRjV1dpRENleVBmNFdIZw?oc=5"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 229.21,
-    "y": 154.95,
-    "zone": "America/New_York"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T09:46:00+00:00",
-     "outlet": "AP",
-     "title": "A Rwandan dissident has been found beheaded in neighboring Uganda",
-     "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPX0JBOXViV29LUVVfWmlnRldQRWROWU1WOElxOFdSY3dHQTM2MnZFemFaRjBET3pMTjhDVkxJZmxvMHQzckZqMFV1cG5PV3FDajk5UDF1YVRmYmVqQ0p1ckVYb3U5RTJ3TkdhNlFRNUl1bTBRZFR3dkYwekZmekROOER0TFRTSGIxek5QMTRzbWZlVE0tLV94X2dhWkRiVnBQWXVuTTEwV3EtaXZKQzh3?oc=5"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Exiled critic of Rwandan president found beheaded in Uganda",
-    "id": 32,
-    "iso": "UG",
-    "itn": null,
-    "newest": "2026-10-20T00:06:00+00:00",
-    "outlets": 4,
-    "place": "Uganda",
-    "sources": [
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-20T00:06:00+00:00",
-      "title": "Exiled critic of Rwandan president found beheaded in Uganda",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/20/exiled-critic-of-rwandan-president-found-beheaded-in-uganda?traffic_source=rss"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T18:33:05+00:00",
-      "title": "Beheaded body of Rwandan government critic found in Uganda",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/africa/article/3371423/beheaded-body-rwandan-government-critic-found-uganda?utm_source=rss_feed"
-     },
-     {
-      "outlet": "BBC",
-      "published": "2026-10-19T13:13:15+00:00",
-      "title": "Exiled critic of Rwandan president found beheaded",
-      "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/c3lylj78777do?at_medium=RSS&at_campaign=rss"
-     },
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T09:46:00+00:00",
-      "title": "A Rwandan dissident has been found beheaded in neighboring Uganda",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPX0JBOXViV29LUVVfWmlnRldQRWROWU1WOElxOFdSY3dHQTM2MnZFemFaRjBET3pMTjhDVkxJZmxvMHQzckZqMFV1cG5PV3FDajk5UDF1YVRmYmVqQ0p1ckVYb3U5RTJ3TkdhNlFRNUl1bTBRZFR3dkYwekZmekROOER0TFRTSGIxek5QMTRzbWZlVE0tLV94X2dhWkRiVnBQWXVuTTEwV3EtaXZKQzh3?oc=5"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "UG",
-      "kind": "city",
-      "lat": 0.316,
-      "lon": 32.582,
-      "n": 2,
-      "name": "Kampala",
-      "x": 590.51,
-      "y": 269.71
-     }
-    ],
-    "tier": "priority",
-    "x": 591.52,
-    "y": 265.04,
-    "zone": "Africa/Nairobi"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T22:11:00+00:00",
-     "outlet": "AP",
-     "title": "Supreme Court to hear case on race in middle school admissions",
-     "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQbUJac19kZzNmdkJTRDJOWU5yWHV5REFial83S0JSUWxzS3h2YWNXMXJfYlc4WVo0LTQtcm00TkI3bWlRVDZqdHRvNWFMXzF2VTQ1Zmx1ZkNianNTeVpnSkZodGZXRWxvdnpXMkswQ3NPRkFyaWRmQU5lT0FUZ2wzaldmWUR3eVZJTUVOenh0amVBazVIM2RxRkpWUGpvZ0hzeTBxOE44QXh1OWVhSEZoM01n?oc=5"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Palestinian activist Mahmoud Khalil asks US Supreme Court to hear case seeking to avoid re-arrest",
-    "id": 27,
-    "iso": "US",
-    "itn": null,
-    "newest": "2026-10-19T23:56:32+00:00",
-    "outlets": 4,
-    "place": "United States of America",
-    "sources": [
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T23:56:32+00:00",
-      "title": "Mahmoud Khalil takes deportation fight to the US Supreme Court",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/mahmoud-khalil-takes-deportation-fight-to-the-us-supreme-court?traffic_source=rss"
-     },
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T22:11:00+00:00",
-      "title": "Supreme Court to hear case on race in middle school admissions",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQbUJac19kZzNmdkJTRDJOWU5yWHV5REFial83S0JSUWxzS3h2YWNXMXJfYlc4WVo0LTQtcm00TkI3bWlRVDZqdHRvNWFMXzF2VTQ1Zmx1ZkNianNTeVpnSkZodGZXRWxvdnpXMkswQ3NPRkFyaWRmQU5lT0FUZ2wzaldmWUR3eVZJTUVOenh0amVBazVIM2RxRkpWUGpvZ0hzeTBxOE44QXh1OWVhSEZoM01n?oc=5"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T20:52:34+00:00",
-      "title": "Palestinian activist Mahmoud Khalil asks US Supreme Court to review deportation case",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/united-states-canada/article/3371429/palestinian-activist-mahmoud-khalil-asks-us-supreme-court-review-deportation-case?utm_source=rss_feed"
-     },
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T20:19:15+00:00",
-      "title": "Palestinian activist Mahmoud Khalil asks US Supreme Court to hear case seeking to avoid re-arrest",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxONEdEOEZBQ0NpQ1doLTl6MmVCd0pTdGdTVXFUcWFPeUJ4S2ZrU3dFMUlXM2tFVnpaNnpFQ0hxMFBGc3FnSGZGSG1OaHNsVGxMaXFpc3NHYzl2V2ZPd3UydHF5VWl2QzhPMEZKeW51NUtIeVZlWGw2aXVhYjJUa2RWVVlZRkxXdGVQWkNlWlh3UVlvVjQxSUZWcUxUVzR4dkpuMzdiTVpiN0c0VmI5N2JjOWlyazA2OFNI?oc=5"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "US",
-      "kind": "region",
-      "lat": 39.387,
-      "lon": -77.045,
-      "n": 1,
-      "name": "Maryland",
-      "x": 285.99,
-      "y": 155.45
-     }
-    ],
-    "tier": "priority",
-    "x": 229.21,
-    "y": 154.95,
-    "zone": "America/New_York"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T18:48:00+00:00",
-     "outlet": "AP",
-     "title": "Trump signs an order aimed at boosting women's health research, a plan backed by the first lady",
-     "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQUVdDNWx4SmNJbTludC14RXJESlpjWDNQTXF0OUtUanVXbjZGSWF2SUlNRWpURFJRN1FBaW11VEp1YkFpbFJWdjk3ZUlZalJ1cVhjNVRiMTMzLXU0bFFnN0dPbVZFSzdqMnVBU2NKUldJM0R6R1FJQmNsdnZMSTFZcFJRUEFRdi1idktnMGQzeWJOTXJlc0kzTUxiM2c4bk00M0VJWGx3?oc=5"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Trump signs order launching women’s health division at NIH, White House",
-    "id": 35,
-    "iso": "US",
-    "itn": null,
-    "newest": "2026-10-19T20:29:46+00:00",
-    "outlets": 4,
-    "place": "United States of America",
-    "sources": [
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T20:29:46+00:00",
-      "title": "Trump signs order launching women’s health division at NIH, White House",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/trump-signs-order-launching-womens-health-division-at-nih-white-house?traffic_source=rss"
-     },
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T18:48:00+00:00",
-      "title": "Trump signs an order aimed at boosting women's health research, a plan backed by the first lady",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQUVdDNWx4SmNJbTludC14RXJESlpjWDNQTXF0OUtUanVXbjZGSWF2SUlNRWpURFJRN1FBaW11VEp1YkFpbFJWdjk3ZUlZalJ1cVhjNVRiMTMzLXU0bFFnN0dPbVZFSzdqMnVBU2NKUldJM0R6R1FJQmNsdnZMSTFZcFJRUEFRdi1idktnMGQzeWJOTXJlc0kzTUxiM2c4bk00M0VJWGx3?oc=5"
-     },
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T16:29:04+00:00",
-      "title": "Trump signs order aimed at boosting women’s health research",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/trump-signs-order-aimed-at-boosting-womens-health-research"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T16:19:26+00:00",
-      "title": "Trump to create new NIH division, task force for women’s health",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/united-states-canada/article/3371418/trump-create-new-nih-division-task-force-womens-health?utm_source=rss_feed"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 229.21,
-    "y": 154.95,
-    "zone": "America/New_York"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T20:04:42+00:00",
-     "outlet": "Euronews",
-     "title": "Cristiano Ronaldo suspended for 30 days after quitting Portugal camp",
-     "url": "https://www.euronews.com/2026/10/19/cristiano-ronaldo-suspended-for-30-days-after-quitting-portugal-camp"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Ronaldo banned for 30 days, fined $285 by Portugal over spat with Jesus",
-    "id": 37,
-    "iso": "PT",
-    "itn": null,
-    "newest": "2026-10-19T20:04:42+00:00",
-    "outlets": 4,
-    "place": "Portugal",
-    "sources": [
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T20:04:42+00:00",
-      "title": "Cristiano Ronaldo suspended for 30 days after quitting Portugal camp",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/cristiano-ronaldo-suspended-for-30-days-after-quitting-portugal-camp"
-     },
-     {
-      "outlet": "Le Monde",
-      "published": "2026-10-19T19:56:44+00:00",
-      "title": "Ronaldo gets 30-day suspension for Portugal walkout",
-      "updated": null,
-      "url": "https://www.lemonde.fr/en/sports/article/2026/10/19/ronaldo-gets-30-day-suspension-for-portugal-walkout_6759105_9.html"
-     },
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T17:52:10+00:00",
-      "title": "Ronaldo banned for 30 days, fined $285 by Portugal over spat with Jesus",
-      "updated": null,
-      "url": "https://www.aljazeera.com/sports/2026/10/19/ronaldo-banned-for-30-days-fined-285-by-portugal-over-spat-with-jesus?traffic_source=rss"
-     },
-     {
-      "outlet": "CNA",
-      "published": "2026-10-19T17:36:37+00:00",
-      "title": "Ronaldo handed 30-day ban for leaving Portugal camp following coach Jesus rift",
-      "updated": null,
-      "url": "https://www.channelnewsasia.com/sport/ronaldo-handed-30-day-ban-leaving-portugal-camp-following-coach-jesus-rift-6472966"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 477.02,
-    "y": 154.73,
-    "zone": "Europe/Lisbon"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T18:52:06+00:00",
-     "outlet": "The Guardian",
-     "title": "DoJ charges 28 green card holders in California over alleged voter fraud",
-     "url": "https://www.theguardian.com/us-news/2026/oct/19/california-illegal-voting-charges-doj"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Justice Department charges more than 2 dozen in California sweep targeting alleged noncitizen voters",
-    "id": 38,
-    "iso": "US",
-    "itn": null,
-    "newest": "2026-10-19T20:02:00+00:00",
-    "outlets": 4,
-    "place": "United States of America",
-    "sources": [
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T20:02:00+00:00",
-      "title": "Justice Department charges more than 2 dozen in California sweep targeting alleged noncitizen voters",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPa3htdTU3bTZlc0I5ZHpGcW95ak9CMXRIME9SYmtFcU5CalVDeUs2a1NETldSb1kydWFZaGVFemVkOWRkNlZGNVg3OUQ3VXRJaFlVcnh5bm56QWlMbGZTRU9PeFloSnRaMEZuM3Q5WEZOZUdfSWJHZF9WbGtmbWp0VlpqY0cycDBoMVN2VDlJclhENHBuUGNKVEE0aUwyREU?oc=5"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T19:53:06+00:00",
-      "title": "US arrests over 2 dozen in California sweep targeting alleged non-citizen voters",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/united-states-canada/article/3371427/us-arrests-over-2-dozen-california-sweep-targeting-alleged-non-citizen-voters?utm_source=rss_feed"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-19T18:52:06+00:00",
-      "title": "DoJ charges 28 green card holders in California over alleged voter fraud",
-      "updated": null,
-      "url": "https://www.theguardian.com/us-news/2026/oct/19/california-illegal-voting-charges-doj"
-     },
-     {
-      "outlet": "Bloomberg",
-      "published": "2026-10-19T18:20:40+00:00",
-      "title": "US Agents Arrest 11 in California on Alleged Illegal Voting",
-      "updated": null,
-      "url": "https://www.bloomberg.com/news/articles/2026-10-19/us-agents-arrest-11-in-california-over-alleged-illegal-voting"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "US",
-      "kind": "region",
-      "lat": 36.75,
-      "lon": -119.591,
-      "n": 2,
-      "name": "California",
-      "x": 167.8,
-      "y": 163.96
-     }
-    ],
-    "tier": "priority",
-    "x": 229.21,
-    "y": 154.95,
-    "zone": "America/Los_Angeles"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T17:51:27+00:00",
-     "outlet": "Euronews",
-     "title": "Albanian PM Rama accuses anti-government protesters of crossing 'red line' amid violent demonstrations",
-     "url": "https://www.euronews.com/2026/10/19/albanian-pm-rama-accuses-anti-government-protesters-of-crossing-red-line-amid-violent-demo"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Albania's Prime Minister Edi Rama ignores calls to resign amid violent clashes",
-    "id": 23,
-    "iso": "AL",
-    "itn": null,
-    "newest": "2026-10-19T17:51:27+00:00",
-    "outlets": 4,
-    "place": "Albania",
-    "sources": [
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T17:51:27+00:00",
-      "title": "Albanian PM Rama accuses anti-government protesters of crossing 'red line' amid violent demonstrations",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/albanian-pm-rama-accuses-anti-government-protesters-of-crossing-red-line-amid-violent-demo"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-18T23:04:07+00:00",
-      "title": "Albanian PM rejects resignation calls as violent protests enter sixth day",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/europe/article/3371332/albanian-pm-edi-rama-refuses-quit-violent-protests-enter-6th-day?utm_source=rss_feed"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-18T21:49:49+00:00",
-      "title": "Albania’s Leader, Edi Rama, Denounces Violent Protests",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/18/world/europe/albania-protrests.html"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-18T19:47:00+00:00",
-      "title": "Albania's Prime Minister Edi Rama ignores calls to resign amid violent clashes",
-      "updated": null,
-      "url": "https://www.dw.com/en/albania-s-prime-minister-edi-rama-ignores-calls-to-resign-amid-violent-clashes/a-79693789?maca=en-rss-en-all-1573-rdf"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "AL",
-      "kind": "city",
-      "lat": 41.327,
-      "lon": 19.819,
-      "n": 1,
-      "name": "Tirana",
-      "x": 555.05,
-      "y": 149.04
-     }
-    ],
-    "tier": "priority",
-    "x": 555.87,
-    "y": 151.27,
-    "zone": "Europe/Tirane"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T13:46:00+00:00",
-     "outlet": "AP",
-     "title": "Capsizings cause the deaths of 12 migrants off Greek islands",
-     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNdGJBWF9SNmxibEFob0pzcnQtTzljbzlkQmVxQWJQa3RhR0RBdlk5V2pVT1RaWkJUanZqZHBpbXFEZmdFUlhGUlMwbWppNHJVMnFMLVJCVWJUeHdlZUkwbW82d0ZXbFg2MzF4N1ctRzVXR2RMZk1ZUUhCRG5PNTBfVzJRdkhhRXUyNEJ2Vy1lcmQzWE10NUNRM09wZmY0QUE?oc=5"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Greece: At least 12 die in migrant drownings overnight",
-    "id": 24,
-    "iso": "GR",
-    "itn": null,
-    "newest": "2026-10-19T13:46:00+00:00",
-    "outlets": 4,
-    "place": "Greece",
-    "sources": [
-     {
-      "outlet": "AP",
-      "published": "2026-10-19T13:46:00+00:00",
-      "title": "Capsizings cause the deaths of 12 migrants off Greek islands",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNdGJBWF9SNmxibEFob0pzcnQtTzljbzlkQmVxQWJQa3RhR0RBdlk5V2pVT1RaWkJUanZqZHBpbXFEZmdFUlhGUlMwbWppNHJVMnFMLVJCVWJUeHdlZUkwbW82d0ZXbFg2MzF4N1ctRzVXR2RMZk1ZUUhCRG5PNTBfVzJRdkhhRXUyNEJ2Vy1lcmQzWE10NUNRM09wZmY0QUE?oc=5"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-19T10:19:00+00:00",
-      "title": "Greece: At least 12 die in migrant drownings overnight",
-      "updated": null,
-      "url": "https://www.dw.com/en/greece-at-least-12-die-in-migrant-drownings-overnight/a-79697504?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T06:47:27+00:00",
-      "title": "Greek authorities say 12 migrants die in two incidents in Aegean Sea",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/greek-authorities-say-12-migrants-die-in-two-incidents-in-aegean-sea"
-     },
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T06:29:00+00:00",
-      "title": "Twelve migrants, including infant, drown as boats capsize off Greek islands",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOcWhhQkVUejRES3pkQXhFRDVYY052T1hEOG9RajA0a2ttSDduRFk2VDh6eHotN1k4bTk3ZUN0RmtINzNic2U2ZHJDM3lUeGJEQ19BQzljcER1cG1UUlFHLUU4UGpVSzBobzhrS2gzX0ZNNmxOMmNybVdRX0wyaHhDUmp5aWV2bFR3SWZwNi04QTNPYkV4VWR0LTUtVUxKQm5sakQ0OHBsdkVaYzhieDI2ek8yUzRsUQ?oc=5"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 560.35,
-    "y": 155.1,
-    "zone": "Europe/Athens"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T06:00:06+00:00",
-     "outlet": "France 24",
-     "title": "Russia pounds Kyiv as Rubio urges Ukraine's Zelensky to 'focus' on ending the war",
-     "url": "https://www.france24.com/en/europe/20261019-live-russian-strikes-pound-kyiv-as-rubio-denies-us-paused-intel-sharing-with-ukraine"
-    },
-    "first_seen": "2026-10-20T01:29:59.404961+00:00",
-    "headline": "Rubio denies US paused intelligence sharing with Ukraine",
-    "id": 21,
-    "iso": "UA",
-    "itn": null,
-    "newest": "2026-10-19T11:46:02+00:00",
-    "outlets": 4,
-    "place": "Ukraine",
-    "sources": [
-     {
-      "outlet": "Reuters",
-      "published": "2026-10-19T11:46:02+00:00",
-      "title": "Rubio denies US paused intelligence sharing with Ukraine",
-      "updated": null,
-      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPQThGcWlldmI5ZTh2U19DekhJRzZuR0Z3OEVjQ21nZmJPSjdYV2ZXZ1dVMmZGa0F6RkUzYlhCUnlQd013Tnh1UE1jVEhveDFsN2Z6VERWVjRUWXF2WmlNNmZESEU2Z3ZoZmVhV2F3NG1YVVI3OFc0TGlDWDJmdzVkVnJRZDFDT1o4dzBGUzJTeG9aS3BieGFtVHhDZEhRWmt2dUlhNU5pMzgwQWJQOWduRg?oc=5"
-     },
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T08:58:04+00:00",
-      "title": "Rubio says there was no US pause in intelligence sharing with Ukraine",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/rubio-says-there-was-no-us-pause-in-intelligence-sharing-with?traffic_source=rss"
-     },
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T06:28:05+00:00",
-      "title": "Marco Rubio denies there was any pause in US intelligence sharing with Ukraine",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/marco-rubio-denies-there-was-any-pause-in-us-intelligence-sharing-with-ukraine"
-     },
-     {
-      "outlet": "France 24",
-      "published": "2026-10-19T06:00:06+00:00",
-      "title": "Russia pounds Kyiv as Rubio urges Ukraine's Zelensky to 'focus' on ending the war",
-      "updated": null,
-      "url": "https://www.france24.com/en/europe/20261019-live-russian-strikes-pound-kyiv-as-rubio-denies-us-paused-intel-sharing-with-ukraine"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "UA",
-      "kind": "city",
-      "lat": 50.455,
-      "lon": 30.524,
-      "n": 1,
-      "name": "Kyiv",
-      "x": 584.79,
-      "y": 117.09
-     }
-    ],
-    "tier": "priority",
-    "x": 589.28,
-    "y": 119.75,
-    "zone": "Europe/Kyiv"
-   },
-   {
-    "also": {
      "at": "2026-10-19T11:23:36+00:00",
      "outlet": "BBC",
      "title": "Italian PM Meloni to hold emergency meeting after weekend of violent clashes",
      "url": "https://www.bbc.co.uk/news/articles/c6j9kwxxmxydo?at_medium=RSS&at_campaign=rss"
     },
+    "breaking": false,
     "first_seen": "2026-10-20T01:29:59.404961+00:00",
     "headline": "Meloni backs police after cost-of-living protests turn violent in Italian cities",
     "id": 22,
+    "impact": "priority",
     "iso": "IT",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T11:23:36+00:00",
     "outlets": 4,
     "place": "Italy",

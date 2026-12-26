@@ -198,8 +198,6 @@ body {
 }
 button.section-head { width: 100%; text-align: left; cursor: pointer; }
 button.section-head:focus-visible { outline: 1px solid var(--color-accent); outline-offset: -1px; }
-.section-head.flash { color: var(--color-flash); }
-.section-head.priority { color: var(--color-priority); }
 .section-head .n { color: var(--color-text-muted); font-weight: 400; letter-spacing: var(--tracking-label); }
 .item { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-soft); cursor: pointer; }
 .item.active { background: var(--color-bg-inset); }
@@ -219,16 +217,33 @@ button.section-head:focus-visible { outline: 1px solid var(--color-accent); outl
 .meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; font: var(--text-xs)/var(--leading-label) var(--font-sans); color: var(--color-text-muted); }
 .meta > * { white-space: nowrap; }
 .meta .where { color: var(--color-text-secondary); font-weight: 500; }
-.meta > * + .sep::before { content: "·"; margin-right: var(--space-2); }
+.meta > :not(.impact) + .sep::before { content: "·"; margin-right: var(--space-2); }
 /* The story's last day, its marks lined up down the list. */
 .day { width: 96px; height: 8px; margin-left: auto; }
 .day line { stroke: var(--color-border); }
 .day rect { fill: var(--color-text-secondary); }
 .flash .day rect { fill: var(--color-flash); }
+/* How far the story reaches, in the map's colours. */
+.impact { width: 6px; height: 6px; background: var(--color-text-muted); }
+.impact.flash { background: var(--color-flash); }
+.impact.priority { background: var(--color-priority); }
+.breaking { font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-flash); }
+.joined { color: var(--color-text-secondary); }
 .live { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-flash); font-size: var(--text-xs); }
 .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .headline { margin: var(--space-2) 0 0; font-size: var(--text-base); line-height: var(--leading-title); font-weight: 500; color: var(--color-text-primary); }
 .flash .headline { font-weight: 600; }
+/* The lead is set larger; past the first few, a line each until it's opened. */
+.item.lead .headline { font-size: var(--text-lg); }
+.item.brief:not(.open) { display: flex; gap: var(--space-2); align-items: baseline; padding-block: var(--space-2); }
+.item.brief:not(.open) > :not(.meta, .headline), .item.brief:not(.open) .meta > :not(.impact, .ago) { display: none; }
+.item.brief:not(.open) .meta { display: contents; }
+.item.brief:not(.open) .headline { flex: 1; margin: 0; font-size: var(--text-sm); font-weight: 400; }
+.item.brief:not(.open) .impact { flex: none; align-self: center; }
+.item.brief:not(.open) .ago { order: 1; font: var(--text-xs) var(--font-mono); color: var(--color-text-muted); }
+.item.brief:not(.open) .ago::before { content: none; }
+.more-stories { display: block; width: 100%; padding: var(--space-3) var(--space-4); border: 0; border-bottom: 1px solid var(--color-border-soft); background: none; text-align: left; font: var(--text-xs) var(--font-mono); color: var(--color-text-muted); cursor: pointer; }
+.more-stories:hover { color: var(--color-text-primary); }
 /* The top story has a small map of where it is beside its headline. */
 .item.lead { display: flow-root; }
 .locator { float: right; width: 84px; height: 84px; margin: var(--space-2) 0 0 var(--space-3); border-radius: var(--radius-md); background: var(--color-sea); }

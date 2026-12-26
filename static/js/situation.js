@@ -839,7 +839,19 @@
         return `<svg class="day" aria-hidden="true"><title>When each outlet reported, over the last 24 hours</title><line x2="100%" y1="4" y2="4"/>${marks}</svg>`;
     }
 
-    function itemHtml(s) {
+    const IN_FULL = 6;   // stories told in full, from the top; the rest take a line each
+    const FIRST = 16;    // stories shown before the rest are asked for
+    const IMPACT = { flash: 'Grave, and just happened', priority: 'Reaches well beyond where it happened', routine: 'Stays with one place or company' };
+    let everything = false;
+
+    /** The world's stories in the order their momentum puts them, the tail behind a tap. */
+    function worldHtml(stories) {
+        const rest = filter || everything ? 0 : stories.length - FIRST;
+        const rows = (rest > 0 ? stories.slice(0, FIRST) : stories).map(itemHtml).join('');
+        return section('World', stories.length, rows + (rest > 0 ? `<button type="button" class="more-stories">${rest} more</button>` : ''));
+    }
+
+    function itemHtml(s, place) {
         if (s.id === hiding) {
             return `<div class="item undo" data-undo="${s.id}">Hidden from your list.
                 <button type="button" class="btn btn-ghost undo-button">Undo</button></div>`;
@@ -853,19 +865,22 @@
         const fresh = before && !(s.id in before) ? 'New' : before && before[s.id] !== s.headline ? 'Updated' : '';
         const lang = s.tier === 'local' ? ' lang="zh-HK"' : '';
         // The top story has a small map of where it is.
-        const lead = !filter && s.id === onMap()[0]?.id;
+        const lead = !filter && place === 0 && s.tier !== 'local';
+        const brief = !filter && place >= IN_FULL && s.tier !== 'local';
         // Kept for when it's opened: the time there, and Wikipedia's notice.
         const signal = (data.signals || []).find((g) => g.story_id === s.id);
         const facts = [localTime(s.newest, s.zone), s.itn ? '<span>In Wikipedia\'s In the news</span>' : '',
             signal?.lead ? `<span>${esc(signal.source)} saw it ${signal.lead < 90 ? `${signal.lead} min` : `${Math.round(signal.lead / 60)}h`} before the first report</span>` : ''].filter(Boolean);
         return `
-            <article class="item ${s.tier}${lead ? ' lead' : ''}${openId === s.id ? ' open' : ''}" data-id="${s.id}" data-iso="${esc(s.iso || '')}" tabindex="0">
+            <article class="item ${s.tier}${lead ? ' lead' : ''}${brief ? ' brief' : ''}${openId === s.id ? ' open' : ''}" data-id="${s.id}" data-iso="${esc(s.iso || '')}" tabindex="0">
                 <div class="meta">
+                    <span class="impact ${s.impact}" title="${IMPACT[s.impact]}"></span>
+                    ${s.breaking ? '<span class="breaking" title="Several outlets picked it up in the last 3 hours">Breaking</span>' : ''}
                     ${s.running ? '<span class="live" title="A running story: many events that are part of one thing">Live</span>' : ''}
                     ${fresh ? `<span class="fresh" title="Since your last visit">${fresh}</span>` : ''}
                     ${s.iso && s.tier !== 'local' ? `<span class="where" title="${esc(s.place)}">${esc(countryName(s.iso, s.place))}</span>` : ''}
-                    <span class="sep">${ago(s.newest)}</span>
-                    <span class="sep">${s.outlets} outlet${s.outlets === 1 ? '' : 's'}</span>
+                    <span class="sep ago">${ago(s.newest)}</span>
+                    <span class="sep">${s.outlets} outlet${s.outlets === 1 ? '' : 's'}${s.joined && s.joined < s.outlets ? ` <span class="joined" title="Joined in the last 3 hours">+${s.joined}</span>` : ''}</span>
                     ${dayHtml(s)}
                 </div>
                 ${lead ? locatorHtml(s, s.tier) : ''}
@@ -1235,10 +1250,9 @@
                 <button type="button" class="btn filter-clear">Show all</button></div>`;
             if (filter.country) html += cardHtml(filter.country);
         }
-        for (const kind of ['flash', 'priority', 'local', 'routine']) {
-            const own = stories.filter((s) => s.tier === kind);
-            html += section(kind, own.length, own.map(itemHtml).join(''), kind);
-        }
+        const local = stories.filter((s) => s.tier === 'local');
+        html += worldHtml(stories.filter((s) => s.tier !== 'local'));
+        html += section('Hong Kong', local.length, local.map(itemHtml).join(''));
         if (!stories.length) {
             html += filter
                 ? '<div class="empty">Nothing here today.</div>'
@@ -1368,6 +1382,7 @@
         if (head) { fold(head); return; }
         if (e.target.closest('a')) return;
         if (e.target.closest('.filter-clear')) return clearFilter();
+        if (e.target.closest('.more-stories')) { everything = true; return drawFeed(); }
         if (e.target.closest('.retry')) return refresh();
         const undo = e.target.closest('.undo-button');
         if (undo) return restore(Number(undo.closest('[data-undo]').dataset.undo));

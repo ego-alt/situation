@@ -12,6 +12,8 @@ use crate::geo::country_place;
 use crate::support::db;
 use crate::support::db::t;
 
+use super::articles::Article;
+
 /// A story as read from and written to the stories table.
 #[derive(Clone, Debug)]
 pub struct Story {
@@ -68,12 +70,20 @@ pub fn story_row(r: &rusqlite::Row) -> rusqlite::Result<Story> {
 }
 
 impl Story {
+    /// How far it reaches: a Hong Kong story the model hasn't read counts as routine.
+    pub fn impact(&self) -> Tier {
+        if self.tier == Tier::Local { self.reach.unwrap_or(Tier::Routine) } else { self.tier }
+    }
     pub(super) fn new(running: bool, now: Time) -> Story {
         Story {
             id: None, headline: String::new(), tier: Tier::None, reach: None, outlets: 0, itn: None, iso: None,
             place: None, lat: None, lon: None, x: None, y: None, first_seen: Some(now), newest: None, closed: false,
             shown: false, running, run_id: None, articles: vec![],
         }
+    }
+    /// Its articles, as items.
+    pub fn reports(&self, articles: &HashMap<i64, Article>) -> Vec<Item> {
+        self.articles.iter().filter_map(|id| articles.get(id)).map(Article::as_item).collect()
     }
     /// What a regrouping says of it (the only place a tier is set).
     pub(super) fn fill(&mut self, group: &[Item], headline: String, tier: Tier, country: Option<&str>) {

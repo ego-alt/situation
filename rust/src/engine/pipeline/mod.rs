@@ -19,6 +19,7 @@ use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 
 use crate::engine::model::Time;
+use crate::engine::momentum;
 use crate::engine::tier::Tier;
 use crate::sources::FEEDS;
 use crate::support::db;
@@ -37,7 +38,7 @@ pub fn shown_span() -> Duration {
     Duration::hours(24)
 }
 
-/// How many LOCAL stories the page shows, the furthest reaching first; every one of the rest.
+/// How many LOCAL stories the page shows; every one of the rest.
 const MOST_LOCAL: usize = 8;
 
 fn silent_after() -> Duration {
@@ -77,22 +78,26 @@ pub fn last_fetch_ok(conn: &Connection) -> Result<Option<Time>> {
 
 const TODAY: &str = "stories.closed IS 0 AND stories.newest >= ?";
 
-/// Today's stories as the page has them, tier by tier: Hong Kong's by how far they reach, then
-/// the most carried first, then the newest. One the model hasn't read counts as routine.
+/// Today's stories as the page has them: the world's, then Hong Kong's, each in the order
+/// their momentum puts them.
 pub fn on_screen(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let mut today = load_stories(
         conn,
         &format!("WHERE {TODAY} AND stories.tier != ? AND stories.run_id IS NULL ORDER BY stories.outlets DESC, stories.newest DESC"),
         params![t(now - shown_span()), Tier::None],
     )?;
-    today.retain(|s| s.reach != Some(Tier::None));
-    today.sort_by_key(|s| (s.tier, s.reach.unwrap_or(Tier::Routine)));
-    let mut local = 0;
-    today.retain(|s| {
-        local += usize::from(s.tier == Tier::Local);
-        s.tier != Tier::Local || local <= MOST_LOCAL
-    });
-    Ok(today)
+    today.retain(|s| s.impact() != Tier::None);
+    let ids: Vec<i64> = today.iter().flat_map(|s| s.articles.iter().copied()).collect();
+    let articles = articles_by_id(conn, &ids)?;
+    let (local, world): (Vec<Story>, Vec<Story>) = today.into_iter().partition(|s| s.tier == Tier::Local);
+    let ranked = |stories: Vec<Story>| {
+        let standing: Vec<(Tier, f64)> =
+            stories.iter().map(|s| (s.impact(), momentum::momentum(s.impact(), &s.reports(&articles), now))).collect();
+        momentum::order(&standing).into_iter().map(|i| stories[i].clone()).collect::<Vec<_>>()
+    };
+    let mut out = ranked(world);
+    out.extend(ranked(local).into_iter().take(MOST_LOCAL));
+    Ok(out)
 }
 
 /// Today's events to be judged, the most carried first: Hong Kong's, or the world's that two

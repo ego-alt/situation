@@ -10,7 +10,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Map, Value, json};
 
 use crate::geo;
-use crate::engine::{ongoing, pipeline};
+use crate::engine::{momentum, ongoing, pipeline};
 use crate::engine::local;
 use crate::engine::model::{Item, Time};
 use crate::engine::pipeline::{Article, Story};
@@ -61,7 +61,7 @@ pub fn build(conn: &Connection, now: Time) -> Result<Value> {
     let articles = pipeline::articles_by_id(conn, &ids)?;
     let mut stories = vec![];
     for s in &shown {
-        stories.push(story(conn, s, &articles)?);
+        stories.push(story(conn, s, &articles, now)?);
     }
     let ongoing: Vec<Value> = ongoing::wars(conn, &itn.ongoing, now)?
         .iter()
@@ -127,7 +127,7 @@ pub fn country(conn: &Connection, iso_code: &str, now: Time) -> Result<Option<Va
     Ok(Some(Value::Object(card)))
 }
 
-fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>) -> Result<Value> {
+fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Time) -> Result<Value> {
     let mut arts: Vec<&Article> = s.articles.iter().filter_map(|id| articles.get(id)).collect();
     let min = NaiveDateTime::MIN.and_utc();
     arts.sort_by_key(|a| std::cmp::Reverse(a.published.or(a.fetched).unwrap_or(min)));
@@ -161,8 +161,10 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>) -> Resu
             None => geo::timezone(s.iso.as_deref(), None),
         }
     };
+    let reports = s.reports(articles);
     let mut out = json!({
-        "id": s.id, "headline": s.headline, "tier": s.tier.name(), "outlets": s.outlets,
+        "id": s.id, "headline": s.headline, "tier": s.tier.name(), "impact": s.impact().name(), "outlets": s.outlets,
+        "joined": momentum::joined(&reports, now), "breaking": momentum::breaking(s.impact(), &reports, now),
         "itn": s.itn, "iso": s.iso, "place": s.place, "x": x, "y": y,
         "newest": iso(s.newest), "first_seen": iso(s.first_seen), "sources": sources,
         "spots": spots, "zone": zone, "also": another(s, &sources),

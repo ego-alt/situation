@@ -17322,11 +17322,14 @@
      "title": "French police ‘lost control’ during riots, concedes interior minister",
      "url": "https://www.theguardian.com/world/2026/oct/19/french-police-lost-control-during-riots-concedes-interior-minister"
     },
+    "breaking": false,
     "first_seen": "2026-10-19T11:35:27.239359+00:00",
     "headline": "Emmanuel Macron slams 'failures' over protest unrest in France but refuses his interior minister's resignation",
     "id": 1,
+    "impact": "priority",
     "iso": "FR",
     "itn": null,
+    "joined": 1,
     "newest": "2026-10-19T11:18:39+00:00",
     "outlets": 11,
     "place": "France",
@@ -17448,16 +17451,115 @@
    },
    {
     "also": {
+     "at": "2026-10-19T10:06:00+00:00",
+     "outlet": "DW",
+     "title": "Australian MP seriously hurt in suspected car attack",
+     "url": "https://www.dw.com/en/australian-mp-seriously-hurt-in-suspected-car-attack/a-79697660?maca=en-rss-en-all-1573-rdf"
+    },
+    "breaking": true,
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Australian Lawmaker Helen Haines Injured After Attack, Prime Minister Says",
+    "id": 5,
+    "impact": "priority",
+    "iso": "AU",
+    "itn": null,
+    "joined": 5,
+    "newest": "2026-10-19T10:35:48+00:00",
+    "outlets": 7,
+    "place": "Australia",
+    "sources": [
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T10:35:48+00:00",
+      "title": "Australian MP Helen Haines critically injured in ‘deliberate’ car ramming",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/australian-mp-helen-haines-critically-injured-in-deliberate-car-ramming?traffic_source=rss"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-19T10:06:00+00:00",
+      "title": "Australian MP seriously hurt in suspected car attack",
+      "updated": null,
+      "url": "https://www.dw.com/en/australian-mp-seriously-hurt-in-suspected-car-attack/a-79697660?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-19T09:44:50+00:00",
+      "title": "Australian Lawmaker Helen Haines Injured After Attack, Prime Minister Says",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/19/world/australia/helen-haines-mp-attacked-wangaratta-australia.html"
+     },
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T09:42:40+00:00",
+      "title": "Australian MP Helen Haines 'critically' hurt in car ramming attack, officials say",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/australian-mp-helen-haines-critically-hurt-in-car-ramming-attack-officials-say"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T08:56:43+00:00",
+      "title": "Australian lawmaker Helen Haines in critical condition after vehicle attack",
+      "updated": null,
+      "url": "https://www.scmp.com/news/asia/australasia/article/3371376/australian-lawmaker-helen-haines-critical-condition-after-vehicle-attack?utm_source=rss_feed"
+     },
+     {
+      "outlet": "CNA",
+      "published": "2026-10-19T08:25:31+00:00",
+      "title": "Australian lawmaker wounded in attack, suspect in custody: PM",
+      "updated": null,
+      "url": "https://www.channelnewsasia.com/world/australia-mp-helen-haines-attacked-6471311"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-19T07:57:02+00:00",
+      "title": "Independent MP Helen Haines injured in incident outside Wangaratta office in regional Victoria",
+      "updated": null,
+      "url": "https://www.theguardian.com/australia-news/2026/oct/19/mp-helen-haines-injured-incident-wangaratta-ntwnfb"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "AU",
+      "kind": "city",
+      "lat": -36.358,
+      "lon": 146.321,
+      "n": 1,
+      "name": "Wangaratta",
+      "x": 906.45,
+      "y": 375.99
+     },
+     {
+      "iso": "AU",
+      "kind": "city",
+      "lat": -37.814,
+      "lon": 144.963,
+      "n": 1,
+      "name": "Melbourne",
+      "x": 902.68,
+      "y": 380.64
+     }
+    ],
+    "tier": "priority",
+    "x": 872.36,
+    "y": 339.05,
+    "zone": "Australia/Melbourne"
+   },
+   {
+    "also": {
      "at": "2026-10-19T10:38:03+00:00",
      "outlet": "NPR",
      "title": "Ukraine and Russia exchange strikes, as relations between Trump and Zelenskyy sour",
      "url": "https://www.npr.org/2026/10/19/nx-s1-6007371/ukraine-and-russia-exchange-strikes-as-relations-between-trump-and-zelenskyy-sour"
     },
+    "breaking": false,
     "first_seen": "2026-10-19T11:35:27.239359+00:00",
     "headline": "US gave us no warning of Russian strikes on Kyiv power plants, Zelenskyy says",
     "id": 2,
+    "impact": "priority",
     "iso": "UA",
     "itn": null,
+    "joined": 2,
     "newest": "2026-10-19T10:38:03+00:00",
     "outlets": 9,
     "place": "Ukraine",
@@ -17545,16 +17647,241 @@
    },
    {
     "also": {
+     "at": "2026-10-19T03:07:54+00:00",
+     "outlet": "Le Monde",
+     "title": "Lula and Bolsonaro trade insults during debate: 'Liar,' 'thug'",
+     "url": "https://www.lemonde.fr/en/international/article/2026/10/19/lula-and-bolsonaro-trade-insults-during-debate-liar-thug_6758744_4.html"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Brazil: Lula, Bolsonaro clash in heated presidential debate",
+    "id": 7,
+    "impact": "priority",
+    "iso": "BR",
+    "itn": null,
+    "joined": 1,
+    "newest": "2026-10-19T09:21:10+00:00",
+    "outlets": 7,
+    "place": "Brazil",
+    "sources": [
+     {
+      "outlet": "Euronews",
+      "published": "2026-10-19T09:21:10+00:00",
+      "title": "Lula and Bolsonaro trade insults in TV debate ahead of weekend presidential runoff",
+      "updated": null,
+      "url": "https://www.euronews.com/2026/10/19/lula-and-bolsonaro-trade-insults-in-tv-debate-ahead-of-weekend-presidential-runoff"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-19T06:01:00+00:00",
+      "title": "Brazil: Lula, Bolsonaro clash in heated presidential debate",
+      "updated": null,
+      "url": "https://www.dw.com/en/brazil-lula-bolsonaro-clash-in-heated-presidential-debate/a-79695420?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T04:27:00+00:00",
+      "title": "Lula and Bolsonaro spar in Brazil’s fiery first presidential run-off debate",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/lula-and-bolsonaro-spar-in-brazils-fiery-first-presidential-run-off-debate?traffic_source=rss"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-19T04:09:43+00:00",
+      "title": "Lula and Bolsonaro trade barbs in fiery Brazil run-off debate",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/americas/article/3371343/lula-and-bolsonaro-trade-barbs-fiery-brazil-run-debate?utm_source=rss_feed"
+     },
+     {
+      "outlet": "France 24",
+      "published": "2026-10-19T03:42:25+00:00",
+      "title": "Brazil's Lula, Bolsonaro clash in bitter debate ahead of election runoff",
+      "updated": null,
+      "url": "https://www.france24.com/en/americas/20261019-brazil-lula-bolsonaro-debate-election-runoff"
+     },
+     {
+      "outlet": "Le Monde",
+      "published": "2026-10-19T03:07:54+00:00",
+      "title": "Lula and Bolsonaro trade insults during debate: 'Liar,' 'thug'",
+      "updated": null,
+      "url": "https://www.lemonde.fr/en/international/article/2026/10/19/lula-and-bolsonaro-trade-insults-during-debate-liar-thug_6758744_4.html"
+     },
+     {
+      "outlet": "CNA",
+      "published": "2026-10-19T01:49:37+00:00",
+      "title": "Lula and Bolsonaro spar in Brazil poll debate",
+      "updated": null,
+      "url": "https://www.channelnewsasia.com/world/lula-bolsonaro-brazil-election-debate-6470691"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 362.33,
+    "y": 304.72,
+    "zone": "America/Sao_Paulo"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T10:43:55+00:00",
+     "outlet": "Al Jazeera",
+     "title": "Israeli police arrest 10 after settler attacks on journalist, diplomats",
+     "url": "https://www.aljazeera.com/news/2026/10/19/israeli-police-arrest-10-after-settler-attacks-on-journalist-diplomats?traffic_source=rss"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Israeli settlers target European diplomats in West Bank attacks",
+    "id": 4,
+    "impact": "priority",
+    "iso": "IL",
+    "itn": null,
+    "joined": 2,
+    "newest": "2026-10-19T10:43:55+00:00",
+    "outlets": 7,
+    "place": "Israel",
+    "sources": [
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T10:43:55+00:00",
+      "title": "Israeli police arrest 10 after settler attacks on journalist, diplomats",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/israeli-police-arrest-10-after-settler-attacks-on-journalist-diplomats?traffic_source=rss"
+     },
+     {
+      "outlet": "NPR",
+      "published": "2026-10-19T08:46:22+00:00",
+      "title": "Israeli settlers target European diplomats in West Bank attacks",
+      "updated": null,
+      "url": "https://www.npr.org/2026/10/19/nx-s1-6007373/israeli-settlers-target-european-diplomats-in-west-bank-attacks"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-19T08:33:00+00:00",
+      "title": "West Bank: Israel arrests 10 suspects over settler attacks on US journalist, European diplomats",
+      "updated": null,
+      "url": "https://www.dw.com/en/west-bank-israel-arrests-10-suspects-over-settler-attacks-on-us-journalist-european-diplomats/a-79696514?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-19T02:43:20+00:00",
+      "title": "U.S. Officials Condemn West Bank Attacks as Netanyahu Casts Doubt on Them",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/18/world/middleeast/netanyahu-settler-attacks-west-bank-palestinians.html"
+     },
+     {
+      "outlet": "Taipei Times",
+      "published": "2026-10-19T00:00:00+00:00",
+      "title": "Settlers attack European diplomats",
+      "updated": null,
+      "url": "https://www.taipeitimes.com/News/world/archives/2026/10/19/2003866233"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-18T18:39:23+00:00",
+      "title": "Guardian reporter filmed masked militants seconds before West Bank attack on French mayor",
+      "updated": null,
+      "url": "https://www.theguardian.com/world/2026/oct/18/guardian-reporter-filmed-masked-militants-seconds-before-west-bank-attack-on-french-mayor"
+     },
+     {
+      "outlet": "BBC",
+      "published": "2026-10-18T12:16:14+00:00",
+      "title": "European diplomats attacked by Israeli settlers in West Bank",
+      "updated": null,
+      "url": "https://www.bbc.co.uk/news/articles/c962ydpmjm3zo?at_medium=RSS&at_campaign=rss"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 596.8,
+    "y": 182.07,
+    "zone": "Asia/Jerusalem"
+   },
+   {
+    "also": {
+     "at": "2026-10-19T10:08:06+00:00",
+     "outlet": "Al Jazeera",
+     "title": "WFP cuts aid to ‌500,000 Palestinians in Gaza amid funding shortages",
+     "url": "https://www.aljazeera.com/news/2026/10/19/wfp-cuts-aid-to-500000-palestinians-in-gaza-amid-funding-shortages?traffic_source=rss"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "Funding shortages force World Food Programme to cut aid to Gaza",
+    "id": 11,
+    "impact": "priority",
+    "iso": "PS",
+    "itn": null,
+    "joined": 2,
+    "newest": "2026-10-19T10:08:06+00:00",
+    "outlets": 5,
+    "place": "Palestine",
+    "sources": [
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T10:08:06+00:00",
+      "title": "WFP cuts aid to ‌500,000 Palestinians in Gaza amid funding shortages",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/wfp-cuts-aid-to-500000-palestinians-in-gaza-amid-funding-shortages?traffic_source=rss"
+     },
+     {
+      "outlet": "The Guardian",
+      "published": "2026-10-19T09:54:33+00:00",
+      "title": "Cuts force World Food Programme to end support for half a million Palestinians in Gaza",
+      "updated": null,
+      "url": "https://www.theguardian.com/world/2026/oct/19/cuts-world-food-programme-end-support-palestinians-gaza"
+     },
+     {
+      "outlet": "France 24",
+      "published": "2026-10-19T07:33:32+00:00",
+      "title": "World Food Programme to end aid for half a million in Gaza due to funding shortfall",
+      "updated": null,
+      "url": "https://www.france24.com/en/middle-east/20261019-world-food-programme-to-end-aid-for-half-a-million-in-gaza-due-to-funding-shortfall"
+     },
+     {
+      "outlet": "BBC",
+      "published": "2026-10-19T06:00:18+00:00",
+      "title": "Funding shortages force World Food Programme to cut aid to Gaza",
+      "updated": null,
+      "url": "https://www.bbc.co.uk/news/articles/cm79plrvpl4vo?at_medium=RSS&at_campaign=rss"
+     },
+     {
+      "outlet": "NPR",
+      "published": "2026-10-18T21:00:08+00:00",
+      "title": "'Life is absolutely brutal in Gaza,' says World Food Programme head",
+      "updated": null,
+      "url": "https://www.npr.org/2026/10/18/nx-s1-6001709/life-is-absolutely-brutal-in-gaza-says-world-food-programme-head"
+     }
+    ],
+    "spots": [
+     {
+      "iso": "PS",
+      "kind": "region",
+      "lat": 31.426,
+      "lon": 34.365,
+      "n": 1,
+      "name": "Gaza Strip",
+      "x": 595.46,
+      "y": 180.51
+     }
+    ],
+    "tier": "priority",
+    "x": 598.03,
+    "y": 178.61,
+    "zone": "Asia/Gaza"
+   },
+   {
+    "also": {
      "at": "2026-10-19T09:40:44+00:00",
      "outlet": "BBC",
      "title": "Deadly fire at Canada military base moved a kilometre 'in 30 to 60 seconds'",
      "url": "https://www.bbc.co.uk/news/articles/ckj0ly6qnp1lo?at_medium=RSS&at_campaign=rss"
     },
+    "breaking": false,
     "first_seen": "2026-10-19T11:35:27.239359+00:00",
     "headline": "Carney Says Fire at Canadian Forces Base Wainwright in Alberta Killed 4 and Injured Dozens",
     "id": 3,
+    "impact": "priority",
     "iso": "CA",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T09:40:44+00:00",
     "outlets": 9,
     "place": "Canada",
@@ -17642,253 +17969,19 @@
    },
    {
     "also": {
-     "at": "2026-10-19T10:43:55+00:00",
-     "outlet": "Al Jazeera",
-     "title": "Israeli police arrest 10 after settler attacks on journalist, diplomats",
-     "url": "https://www.aljazeera.com/news/2026/10/19/israeli-police-arrest-10-after-settler-attacks-on-journalist-diplomats?traffic_source=rss"
-    },
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Israeli settlers target European diplomats in West Bank attacks",
-    "id": 4,
-    "iso": "IL",
-    "itn": null,
-    "newest": "2026-10-19T10:43:55+00:00",
-    "outlets": 7,
-    "place": "Israel",
-    "sources": [
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T10:43:55+00:00",
-      "title": "Israeli police arrest 10 after settler attacks on journalist, diplomats",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/israeli-police-arrest-10-after-settler-attacks-on-journalist-diplomats?traffic_source=rss"
-     },
-     {
-      "outlet": "NPR",
-      "published": "2026-10-19T08:46:22+00:00",
-      "title": "Israeli settlers target European diplomats in West Bank attacks",
-      "updated": null,
-      "url": "https://www.npr.org/2026/10/19/nx-s1-6007373/israeli-settlers-target-european-diplomats-in-west-bank-attacks"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-19T08:33:00+00:00",
-      "title": "West Bank: Israel arrests 10 suspects over settler attacks on US journalist, European diplomats",
-      "updated": null,
-      "url": "https://www.dw.com/en/west-bank-israel-arrests-10-suspects-over-settler-attacks-on-us-journalist-european-diplomats/a-79696514?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-19T02:43:20+00:00",
-      "title": "U.S. Officials Condemn West Bank Attacks as Netanyahu Casts Doubt on Them",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/18/world/middleeast/netanyahu-settler-attacks-west-bank-palestinians.html"
-     },
-     {
-      "outlet": "Taipei Times",
-      "published": "2026-10-19T00:00:00+00:00",
-      "title": "Settlers attack European diplomats",
-      "updated": null,
-      "url": "https://www.taipeitimes.com/News/world/archives/2026/10/19/2003866233"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-18T18:39:23+00:00",
-      "title": "Guardian reporter filmed masked militants seconds before West Bank attack on French mayor",
-      "updated": null,
-      "url": "https://www.theguardian.com/world/2026/oct/18/guardian-reporter-filmed-masked-militants-seconds-before-west-bank-attack-on-french-mayor"
-     },
-     {
-      "outlet": "BBC",
-      "published": "2026-10-18T12:16:14+00:00",
-      "title": "European diplomats attacked by Israeli settlers in West Bank",
-      "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/c962ydpmjm3zo?at_medium=RSS&at_campaign=rss"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 596.8,
-    "y": 182.07,
-    "zone": "Asia/Jerusalem"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T10:06:00+00:00",
-     "outlet": "DW",
-     "title": "Australian MP seriously hurt in suspected car attack",
-     "url": "https://www.dw.com/en/australian-mp-seriously-hurt-in-suspected-car-attack/a-79697660?maca=en-rss-en-all-1573-rdf"
-    },
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Australian Lawmaker Helen Haines Injured After Attack, Prime Minister Says",
-    "id": 5,
-    "iso": "AU",
-    "itn": null,
-    "newest": "2026-10-19T10:35:48+00:00",
-    "outlets": 7,
-    "place": "Australia",
-    "sources": [
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T10:35:48+00:00",
-      "title": "Australian MP Helen Haines critically injured in ‘deliberate’ car ramming",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/australian-mp-helen-haines-critically-injured-in-deliberate-car-ramming?traffic_source=rss"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-19T10:06:00+00:00",
-      "title": "Australian MP seriously hurt in suspected car attack",
-      "updated": null,
-      "url": "https://www.dw.com/en/australian-mp-seriously-hurt-in-suspected-car-attack/a-79697660?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-19T09:44:50+00:00",
-      "title": "Australian Lawmaker Helen Haines Injured After Attack, Prime Minister Says",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/19/world/australia/helen-haines-mp-attacked-wangaratta-australia.html"
-     },
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T09:42:40+00:00",
-      "title": "Australian MP Helen Haines 'critically' hurt in car ramming attack, officials say",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/australian-mp-helen-haines-critically-hurt-in-car-ramming-attack-officials-say"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T08:56:43+00:00",
-      "title": "Australian lawmaker Helen Haines in critical condition after vehicle attack",
-      "updated": null,
-      "url": "https://www.scmp.com/news/asia/australasia/article/3371376/australian-lawmaker-helen-haines-critical-condition-after-vehicle-attack?utm_source=rss_feed"
-     },
-     {
-      "outlet": "CNA",
-      "published": "2026-10-19T08:25:31+00:00",
-      "title": "Australian lawmaker wounded in attack, suspect in custody: PM",
-      "updated": null,
-      "url": "https://www.channelnewsasia.com/world/australia-mp-helen-haines-attacked-6471311"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-19T07:57:02+00:00",
-      "title": "Independent MP Helen Haines injured in incident outside Wangaratta office in regional Victoria",
-      "updated": null,
-      "url": "https://www.theguardian.com/australia-news/2026/oct/19/mp-helen-haines-injured-incident-wangaratta-ntwnfb"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "AU",
-      "kind": "city",
-      "lat": -36.358,
-      "lon": 146.321,
-      "n": 1,
-      "name": "Wangaratta",
-      "x": 906.45,
-      "y": 375.99
-     },
-     {
-      "iso": "AU",
-      "kind": "city",
-      "lat": -37.814,
-      "lon": 144.963,
-      "n": 1,
-      "name": "Melbourne",
-      "x": 902.68,
-      "y": 380.64
-     }
-    ],
-    "tier": "priority",
-    "x": 872.36,
-    "y": 339.05,
-    "zone": "Australia/Melbourne"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T03:07:54+00:00",
-     "outlet": "Le Monde",
-     "title": "Lula and Bolsonaro trade insults during debate: 'Liar,' 'thug'",
-     "url": "https://www.lemonde.fr/en/international/article/2026/10/19/lula-and-bolsonaro-trade-insults-during-debate-liar-thug_6758744_4.html"
-    },
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Brazil: Lula, Bolsonaro clash in heated presidential debate",
-    "id": 7,
-    "iso": "BR",
-    "itn": null,
-    "newest": "2026-10-19T09:21:10+00:00",
-    "outlets": 7,
-    "place": "Brazil",
-    "sources": [
-     {
-      "outlet": "Euronews",
-      "published": "2026-10-19T09:21:10+00:00",
-      "title": "Lula and Bolsonaro trade insults in TV debate ahead of weekend presidential runoff",
-      "updated": null,
-      "url": "https://www.euronews.com/2026/10/19/lula-and-bolsonaro-trade-insults-in-tv-debate-ahead-of-weekend-presidential-runoff"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-19T06:01:00+00:00",
-      "title": "Brazil: Lula, Bolsonaro clash in heated presidential debate",
-      "updated": null,
-      "url": "https://www.dw.com/en/brazil-lula-bolsonaro-clash-in-heated-presidential-debate/a-79695420?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T04:27:00+00:00",
-      "title": "Lula and Bolsonaro spar in Brazil’s fiery first presidential run-off debate",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/lula-and-bolsonaro-spar-in-brazils-fiery-first-presidential-run-off-debate?traffic_source=rss"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-19T04:09:43+00:00",
-      "title": "Lula and Bolsonaro trade barbs in fiery Brazil run-off debate",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/americas/article/3371343/lula-and-bolsonaro-trade-barbs-fiery-brazil-run-debate?utm_source=rss_feed"
-     },
-     {
-      "outlet": "France 24",
-      "published": "2026-10-19T03:42:25+00:00",
-      "title": "Brazil's Lula, Bolsonaro clash in bitter debate ahead of election runoff",
-      "updated": null,
-      "url": "https://www.france24.com/en/americas/20261019-brazil-lula-bolsonaro-debate-election-runoff"
-     },
-     {
-      "outlet": "Le Monde",
-      "published": "2026-10-19T03:07:54+00:00",
-      "title": "Lula and Bolsonaro trade insults during debate: 'Liar,' 'thug'",
-      "updated": null,
-      "url": "https://www.lemonde.fr/en/international/article/2026/10/19/lula-and-bolsonaro-trade-insults-during-debate-liar-thug_6758744_4.html"
-     },
-     {
-      "outlet": "CNA",
-      "published": "2026-10-19T01:49:37+00:00",
-      "title": "Lula and Bolsonaro spar in Brazil poll debate",
-      "updated": null,
-      "url": "https://www.channelnewsasia.com/world/lula-bolsonaro-brazil-election-debate-6470691"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 362.33,
-    "y": 304.72,
-    "zone": "America/Sao_Paulo"
-   },
-   {
-    "also": {
      "at": "2026-10-19T02:41:50+00:00",
      "outlet": "BBC",
      "title": "Threat forces Israel to Austria flight into emergency landing",
      "url": "https://www.bbc.co.uk/news/articles/c680zdmn100lo?at_medium=RSS&at_campaign=rss"
     },
+    "breaking": false,
     "first_seen": "2026-10-19T11:35:27.239359+00:00",
     "headline": "Bomb threat forces Austrian Airlines flight from Tel Aviv to divert to Bulgaria",
     "id": 9,
+    "impact": "priority",
     "iso": "BG",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T07:40:43+00:00",
     "outlets": 6,
     "place": "Bulgaria",
@@ -17970,11 +18063,14 @@
      "title": "Trump endorses Netanyahu nine days before Israeli election, breaking months of silence",
      "url": "https://www.euronews.com/2026/10/19/trump-endorses-netanyahu-days-before-israeli-election-breaking-months-of-silence"
     },
+    "breaking": false,
     "first_seen": "2026-10-19T11:35:27.239359+00:00",
     "headline": "Trump endorses embattled Israeli Prime Minister Benjamin Netanyahu for reelection",
     "id": 8,
+    "impact": "priority",
     "iso": "IL",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T05:35:39+00:00",
     "outlets": 6,
     "place": "Israel",
@@ -18030,16 +18126,73 @@
    },
    {
     "also": {
+     "at": "2026-10-19T10:49:23+00:00",
+     "outlet": "Al Jazeera",
+     "title": "Iran support for Houthis probed as Yemen war re-erupts and Saudi cities hit",
+     "url": "https://www.aljazeera.com/news/2026/10/19/iran-support-for-houthis-probed-as-yemen-war-re-erupts-and-saudi-cities-hit?traffic_source=rss"
+    },
+    "breaking": false,
+    "first_seen": "2026-10-19T11:35:27.239359+00:00",
+    "headline": "GCC condemns Houthi attacks on Saudi Arabia as Yemen fighting intensifies",
+    "id": 10,
+    "impact": "priority",
+    "iso": "YE",
+    "itn": "The Houthis launch a series of attacks on Saudi Arabian airports , killing at least 20 people and injuring more than 370 others.",
+    "joined": 0,
+    "newest": "2026-10-19T10:49:23+00:00",
+    "outlets": 4,
+    "place": "Yemen",
+    "sources": [
+     {
+      "outlet": "Al Jazeera",
+      "published": "2026-10-19T10:49:23+00:00",
+      "title": "Iran support for Houthis probed as Yemen war re-erupts and Saudi cities hit",
+      "updated": null,
+      "url": "https://www.aljazeera.com/news/2026/10/19/iran-support-for-houthis-probed-as-yemen-war-re-erupts-and-saudi-cities-hit?traffic_source=rss"
+     },
+     {
+      "outlet": "DW",
+      "published": "2026-10-18T16:34:00+00:00",
+      "title": "Saudi Arabia sends skyscraper employees home amid Houthi threats",
+      "updated": null,
+      "url": "https://www.dw.com/en/saudi-arabia-sends-skyscraper-employees-home-amid-houthi-threats/a-79693225?maca=en-rss-en-all-1573-rdf"
+     },
+     {
+      "outlet": "New York Times",
+      "published": "2026-10-18T15:00:03+00:00",
+      "title": "Egypt’s Defense Chiefs Pledge to Support Saudi Arabia After Houthi Attacks",
+      "updated": null,
+      "url": "https://www.nytimes.com/2026/10/18/world/middleeast/egypt-saudi-defense-houthis.html"
+     },
+     {
+      "outlet": "SCMP",
+      "published": "2026-10-18T11:22:38+00:00",
+      "title": "Saudi closes Riyadh skyscraper as chopper pilots killed near Yemen",
+      "updated": null,
+      "url": "https://www.scmp.com/news/world/middle-east/article/3371307/saudi-closes-riyadh-skyscraper-chopper-pilots-killed-near-yemen?utm_source=rss_feed"
+     }
+    ],
+    "spots": [],
+    "tier": "priority",
+    "x": 627.43,
+    "y": 227.34,
+    "zone": "Asia/Riyadh"
+   },
+   {
+    "also": {
      "at": "2026-10-19T02:49:27+00:00",
      "outlet": "New York Times",
      "title": "Pope Leo Addresses the Faithful a Day After Leaving the Hospital",
      "url": "https://www.nytimes.com/2026/10/18/world/europe/pope-leo-mass-lung-cancer.html"
     },
+    "breaking": false,
     "first_seen": "2026-10-19T11:35:27.239359+00:00",
     "headline": "Pope greeted by crowds in first major appearance since lung cancer surgery",
     "id": 6,
+    "impact": "priority",
     "iso": "VA",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T04:42:13+00:00",
     "outlets": 6,
     "place": "Vatican",
@@ -18095,136 +18248,19 @@
    },
    {
     "also": {
-     "at": "2026-10-19T10:08:06+00:00",
-     "outlet": "Al Jazeera",
-     "title": "WFP cuts aid to ‌500,000 Palestinians in Gaza amid funding shortages",
-     "url": "https://www.aljazeera.com/news/2026/10/19/wfp-cuts-aid-to-500000-palestinians-in-gaza-amid-funding-shortages?traffic_source=rss"
-    },
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "Funding shortages force World Food Programme to cut aid to Gaza",
-    "id": 11,
-    "iso": "PS",
-    "itn": null,
-    "newest": "2026-10-19T10:08:06+00:00",
-    "outlets": 5,
-    "place": "Palestine",
-    "sources": [
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T10:08:06+00:00",
-      "title": "WFP cuts aid to ‌500,000 Palestinians in Gaza amid funding shortages",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/wfp-cuts-aid-to-500000-palestinians-in-gaza-amid-funding-shortages?traffic_source=rss"
-     },
-     {
-      "outlet": "The Guardian",
-      "published": "2026-10-19T09:54:33+00:00",
-      "title": "Cuts force World Food Programme to end support for half a million Palestinians in Gaza",
-      "updated": null,
-      "url": "https://www.theguardian.com/world/2026/oct/19/cuts-world-food-programme-end-support-palestinians-gaza"
-     },
-     {
-      "outlet": "France 24",
-      "published": "2026-10-19T07:33:32+00:00",
-      "title": "World Food Programme to end aid for half a million in Gaza due to funding shortfall",
-      "updated": null,
-      "url": "https://www.france24.com/en/middle-east/20261019-world-food-programme-to-end-aid-for-half-a-million-in-gaza-due-to-funding-shortfall"
-     },
-     {
-      "outlet": "BBC",
-      "published": "2026-10-19T06:00:18+00:00",
-      "title": "Funding shortages force World Food Programme to cut aid to Gaza",
-      "updated": null,
-      "url": "https://www.bbc.co.uk/news/articles/cm79plrvpl4vo?at_medium=RSS&at_campaign=rss"
-     },
-     {
-      "outlet": "NPR",
-      "published": "2026-10-18T21:00:08+00:00",
-      "title": "'Life is absolutely brutal in Gaza,' says World Food Programme head",
-      "updated": null,
-      "url": "https://www.npr.org/2026/10/18/nx-s1-6001709/life-is-absolutely-brutal-in-gaza-says-world-food-programme-head"
-     }
-    ],
-    "spots": [
-     {
-      "iso": "PS",
-      "kind": "region",
-      "lat": 31.426,
-      "lon": 34.365,
-      "n": 1,
-      "name": "Gaza Strip",
-      "x": 595.46,
-      "y": 180.51
-     }
-    ],
-    "tier": "priority",
-    "x": 598.03,
-    "y": 178.61,
-    "zone": "Asia/Gaza"
-   },
-   {
-    "also": {
-     "at": "2026-10-19T10:49:23+00:00",
-     "outlet": "Al Jazeera",
-     "title": "Iran support for Houthis probed as Yemen war re-erupts and Saudi cities hit",
-     "url": "https://www.aljazeera.com/news/2026/10/19/iran-support-for-houthis-probed-as-yemen-war-re-erupts-and-saudi-cities-hit?traffic_source=rss"
-    },
-    "first_seen": "2026-10-19T11:35:27.239359+00:00",
-    "headline": "GCC condemns Houthi attacks on Saudi Arabia as Yemen fighting intensifies",
-    "id": 10,
-    "iso": "YE",
-    "itn": "The Houthis launch a series of attacks on Saudi Arabian airports , killing at least 20 people and injuring more than 370 others.",
-    "newest": "2026-10-19T10:49:23+00:00",
-    "outlets": 4,
-    "place": "Yemen",
-    "sources": [
-     {
-      "outlet": "Al Jazeera",
-      "published": "2026-10-19T10:49:23+00:00",
-      "title": "Iran support for Houthis probed as Yemen war re-erupts and Saudi cities hit",
-      "updated": null,
-      "url": "https://www.aljazeera.com/news/2026/10/19/iran-support-for-houthis-probed-as-yemen-war-re-erupts-and-saudi-cities-hit?traffic_source=rss"
-     },
-     {
-      "outlet": "DW",
-      "published": "2026-10-18T16:34:00+00:00",
-      "title": "Saudi Arabia sends skyscraper employees home amid Houthi threats",
-      "updated": null,
-      "url": "https://www.dw.com/en/saudi-arabia-sends-skyscraper-employees-home-amid-houthi-threats/a-79693225?maca=en-rss-en-all-1573-rdf"
-     },
-     {
-      "outlet": "New York Times",
-      "published": "2026-10-18T15:00:03+00:00",
-      "title": "Egypt’s Defense Chiefs Pledge to Support Saudi Arabia After Houthi Attacks",
-      "updated": null,
-      "url": "https://www.nytimes.com/2026/10/18/world/middleeast/egypt-saudi-defense-houthis.html"
-     },
-     {
-      "outlet": "SCMP",
-      "published": "2026-10-18T11:22:38+00:00",
-      "title": "Saudi closes Riyadh skyscraper as chopper pilots killed near Yemen",
-      "updated": null,
-      "url": "https://www.scmp.com/news/world/middle-east/article/3371307/saudi-closes-riyadh-skyscraper-chopper-pilots-killed-near-yemen?utm_source=rss_feed"
-     }
-    ],
-    "spots": [],
-    "tier": "priority",
-    "x": 627.43,
-    "y": 227.34,
-    "zone": "Asia/Riyadh"
-   },
-   {
-    "also": {
      "at": "2026-10-19T01:07:52+00:00",
      "outlet": "Al Jazeera",
      "title": "Kenya confirms eighth Ebola case amid widening regional outbreak",
      "url": "https://www.aljazeera.com/news/2026/10/19/kenya-confirms-eighth-ebola-case-amid-widening-regional-outbreak?traffic_source=rss"
     },
+    "breaking": false,
     "first_seen": "2026-10-19T11:35:27.239359+00:00",
     "headline": "Ebola: Kenya cases rise to 8, spreads to 8th Congo province",
     "id": 12,
+    "impact": "priority",
     "iso": "KE",
     "itn": null,
+    "joined": 0,
     "newest": "2026-10-19T01:07:52+00:00",
     "outlets": 4,
     "place": "Kenya",
