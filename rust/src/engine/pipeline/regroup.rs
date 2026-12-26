@@ -140,7 +140,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span()).collect();
     for group in local::groups(&today) {
         let mut story = carry_over(&group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
-        story.fill(&group, clean_title(&group[0].title), Tier::Local, Some("HK"));
+        story.fill(&group, clean_title(&local::lead(&group).title), Tier::Local, Some("HK"));
         events.push(story);
     }
     for s in &mut events {
