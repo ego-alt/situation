@@ -38,7 +38,8 @@ pub fn shown_span() -> Duration {
     Duration::hours(24)
 }
 
-/// How many LOCAL stories the page shows; every one of the rest.
+/// How many of the world's stories the page shows, and of Hong Kong's.
+const MOST_WORLD: usize = 15;
 const MOST_LOCAL: usize = 8;
 
 fn silent_after() -> Duration {
@@ -78,8 +79,8 @@ pub fn last_fetch_ok(conn: &Connection) -> Result<Option<Time>> {
 
 const TODAY: &str = "stories.closed IS 0 AND stories.newest >= ?";
 
-/// Today's stories as the page has them: the world's, then Hong Kong's, each in the order
-/// their momentum puts them.
+/// Today's stories as the page has them: the world's, then Hong Kong's, those with the most
+/// momentum first and the rest left out.
 pub fn on_screen(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let mut today = load_stories(
         conn,
@@ -90,13 +91,13 @@ pub fn on_screen(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let ids: Vec<i64> = today.iter().flat_map(|s| s.articles.iter().copied()).collect();
     let articles = articles_by_id(conn, &ids)?;
     let (local, world): (Vec<Story>, Vec<Story>) = today.into_iter().partition(|s| s.tier == Tier::Local);
-    let ranked = |stories: Vec<Story>| {
+    let ranked = |stories: Vec<Story>, most: usize| {
         let standing: Vec<(Tier, f64)> =
             stories.iter().map(|s| (s.impact(), momentum::momentum(s.impact(), &s.reports(&articles), now))).collect();
-        momentum::order(&standing).into_iter().map(|i| stories[i].clone()).collect::<Vec<_>>()
+        momentum::order(&standing).into_iter().take(most).map(|i| stories[i].clone()).collect::<Vec<_>>()
     };
-    let mut out = ranked(world);
-    out.extend(ranked(local).into_iter().take(MOST_LOCAL));
+    let mut out = ranked(world, MOST_WORLD);
+    out.extend(ranked(local, MOST_LOCAL));
     Ok(out)
 }
 
