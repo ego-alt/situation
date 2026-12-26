@@ -55,10 +55,8 @@ fn spot(s: &crate::engine::model::Spot, extra: &[(&str, Value)]) -> Value {
 
 /// The page as it stands at `now`.
 pub fn build(conn: &Connection, now: Time) -> Result<Value> {
-    let shown = pipeline::on_screen(conn, now)?;
+    let (shown, articles) = pipeline::on_screen(conn, now)?;
     let itn = pipeline::latest_itn(conn)?;
-    let ids: Vec<i64> = shown.iter().flat_map(|s| s.articles.iter().copied()).collect();
-    let articles = pipeline::articles_by_id(conn, &ids)?;
     let mut stories = vec![];
     for s in &shown {
         stories.push(story(conn, s, &articles, now)?);
@@ -161,10 +159,10 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
             None => geo::timezone(s.iso.as_deref(), None),
         }
     };
-    let reports = s.reports(articles);
+    let (joined, breaking) = momentum::pickup(s.impact(), &s.reports(articles), now);
     let mut out = json!({
         "id": s.id, "headline": s.headline, "tier": s.tier.name(), "impact": s.impact().name(), "outlets": s.outlets,
-        "joined": momentum::joined(&reports, now), "breaking": momentum::breaking(s.impact(), &reports, now),
+        "joined": joined, "breaking": breaking,
         "itn": s.itn, "iso": s.iso, "place": s.place, "x": x, "y": y,
         "newest": iso(s.newest), "first_seen": iso(s.first_seen), "sources": sources,
         "spots": spots, "zone": zone, "also": another(s, &sources),

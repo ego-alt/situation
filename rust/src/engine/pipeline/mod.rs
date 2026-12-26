@@ -80,8 +80,8 @@ pub fn last_fetch_ok(conn: &Connection) -> Result<Option<Time>> {
 const TODAY: &str = "stories.closed IS 0 AND stories.newest >= ?";
 
 /// Today's stories as the page has them: the world's, then Hong Kong's, those with the most
-/// momentum first and the rest left out.
-pub fn on_screen(conn: &Connection, now: Time) -> Result<Vec<Story>> {
+/// momentum first and the rest left out. With them, today's articles by id.
+pub fn on_screen(conn: &Connection, now: Time) -> Result<(Vec<Story>, HashMap<i64, Article>)> {
     let mut today = load_stories(
         conn,
         &format!("WHERE {TODAY} AND stories.tier != ? AND stories.run_id IS NULL ORDER BY stories.outlets DESC, stories.newest DESC"),
@@ -92,13 +92,11 @@ pub fn on_screen(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let articles = articles_by_id(conn, &ids)?;
     let (local, world): (Vec<Story>, Vec<Story>) = today.into_iter().partition(|s| s.tier == Tier::Local);
     let ranked = |stories: Vec<Story>, most: usize| {
-        let standing: Vec<(Tier, f64)> =
-            stories.iter().map(|s| (s.impact(), momentum::momentum(s.impact(), &s.reports(&articles), now))).collect();
-        momentum::order(&standing).into_iter().take(most).map(|i| stories[i].clone()).collect::<Vec<_>>()
+        let standing = stories.into_iter().map(|s| (s.impact(), momentum::velocity(&s.reports(&articles), now), s)).collect();
+        momentum::order(standing).into_iter().take(most)
     };
-    let mut out = ranked(world, MOST_WORLD);
-    out.extend(ranked(local, MOST_LOCAL));
-    Ok(out)
+    let shown = ranked(world, MOST_WORLD).chain(ranked(local, MOST_LOCAL)).collect();
+    Ok((shown, articles))
 }
 
 /// Today's events to be judged, the most carried first: Hong Kong's, or the world's that two
@@ -142,5 +140,5 @@ pub fn run(conn: &Connection, items: &[FeedItem], itn: &Itn, now: Time) -> Resul
     let added = store(conn, items)?;
     save_itn(conn, itn, now)?;
     let stories = regroup(conn, now)?;
-    Ok(RunResult { fetched: items.len(), new: added, stories: stories.len(), shown: on_screen(conn, now)?.len() })
+    Ok(RunResult { fetched: items.len(), new: added, stories: stories.len(), shown: on_screen(conn, now)?.0.len() })
 }

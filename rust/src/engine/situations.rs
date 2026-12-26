@@ -52,6 +52,17 @@ pub fn outlets<'a>(group: impl IntoIterator<Item = &'a Item>) -> usize {
     group.into_iter().map(|a| a.source.as_str()).collect::<HashSet<_>>().len()
 }
 
+/// When each outlet reported, soonest first: of its reports, the one `pick` prefers.
+pub fn reported(group: &[Item], pick: fn(Time, Time) -> Time) -> Vec<Time> {
+    let mut by_outlet: HashMap<&str, Time> = HashMap::new();
+    for a in group {
+        by_outlet.entry(a.source.as_str()).and_modify(|at| *at = pick(*at, a.published)).or_insert(a.published);
+    }
+    let mut times: Vec<Time> = by_outlet.into_values().collect();
+    times.sort();
+    times
+}
+
 /// The terms an article uses: its title and the start of its summary.
 pub fn words(title: &str, summary: &str) -> BTreeSet<String> {
     let mut w: BTreeSet<String> = tokens(title).into_keys().collect();

@@ -868,7 +868,7 @@
                     ${s.running ? '<span class="live" title="A running story: many events that are part of one thing">Live</span>' : ''}
                     ${fresh ? `<span class="fresh" title="Since your last visit">${fresh}</span>` : ''}
                     ${s.iso && s.tier !== 'local' ? `<span class="where" title="${esc(s.place)}">${esc(countryName(s.iso, s.place))}</span>` : ''}
-                    <span class="sep ago">${ago(s.newest)}</span>
+                    <span class="sep">${ago(s.newest)}</span>
                     <span class="sep">${s.outlets} outlet${s.outlets === 1 ? '' : 's'}${s.joined && s.joined < s.outlets ? ` <span class="joined" title="Joined in the last 3 hours">+${s.joined}</span>` : ''}</span>
                     ${dayHtml(s)}
                 </div>

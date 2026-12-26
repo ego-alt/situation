@@ -161,7 +161,7 @@ fn sort_local(conn: &Connection, model: &Model) -> Result<()> {
 /// Whether any story was cut.
 fn review_shown(conn: &Connection, model: &Model) -> Result<bool> {
     let answers = review::load(conn, Some(model))?;
-    let stories = pipeline::on_screen(conn, db::now_utc())?;
+    let (stories, _) = pipeline::on_screen(conn, db::now_utc())?;
     let (mut asked, mut cut, mut outcome) = (0, 0, Ok(()));
     for s in stories.iter().filter(|s| !s.running && s.tier != Tier::Local && s.articles.len() > 1 && !review::settled(&s.articles, &answers)) {
         match review::ask(model, &items(conn, s)?) {

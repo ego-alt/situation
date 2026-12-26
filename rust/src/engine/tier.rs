@@ -10,11 +10,11 @@ use regex::Regex;
 
 use crate::geo;
 use crate::engine::model::{Item, Time};
-use crate::engine::situations::outlets;
+use crate::engine::situations::{outlets, reported};
 use crate::engine::text::{cosine, document, tfidf};
 use crate::support::common;
 
-/// The page's sections, in order.
+/// How far a story reaches, the gravest first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Tier {
     Flash,
@@ -153,12 +153,7 @@ pub fn match_itn(groups: &[Vec<Item>], itn_items: &[String], threshold: f64) -> 
 /// The tier of an event of the world's news: two outlets must have it, and it's flash for the
 /// half day after the second did.
 pub fn world(articles: &[Item], verdict: Option<Tier>, now: Time) -> Tier {
-    let mut first: HashMap<&str, Time> = HashMap::new();
-    for a in articles {
-        first.entry(a.source.as_str()).and_modify(|at| *at = a.published.min(*at)).or_insert(a.published);
-    }
-    let mut starts: Vec<Time> = first.into_values().collect();
-    starts.sort();
+    let starts = reported(articles, Time::min);
     if starts.len() < CONFIRMED {
         return Tier::None;
     }

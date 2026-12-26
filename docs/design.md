@@ -16,7 +16,7 @@ So the job isn't "more news". It's the day's news **once each and in order**, so
 
 1. **What matters first.** A normal day shows about twenty stories out of several hundred, as a front page: the world's, then Hong Kong's, what matters and is moving first. Sport, ceremonies and celebrity life are left out, and nothing is padded.
 2. **Headlines first.** Each story is one line saying what happened, plus the outlets that carry it. Reading more is one tap away, at the source.
-3. **Importance is reach.** How far beyond its own place, company or people a story goes, whatever its subject. Not how many outlets carry it or how loudly, and not whether today's step is a big one: coverage only confirms a story and orders its tier.
+3. **Importance is reach.** How far beyond its own place, company or people a story goes, whatever its subject. Not how many outlets carry it or how loudly, and not whether today's step is a big one: coverage confirms a story and, as it comes in, moves it up the list.
 4. **No notifications.** Nothing is pushed: the page is there when you want to look.
 5. **Storylines over items.** A thing that runs for days (an election, a truce, a disaster's aftermath) is one story that develops, not re-announced every day.
 6. **Bends without AI.** The stack's language model (on the Mac mini) sorts each story and checks that it's only one, after the page is out. While it's away its saved answers stand, and new stories carried by four or more outlets show as PRIORITY.
