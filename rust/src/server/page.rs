@@ -11,7 +11,8 @@ use serde_json::{Map, Value, json};
 
 use crate::geo;
 use crate::engine::{ongoing, pipeline};
-use crate::engine::model::Time;
+use crate::engine::local;
+use crate::engine::model::{Item, Time};
 use crate::engine::pipeline::{Article, Story};
 use crate::engine::tier::{Tier, clean_title, is_headline};
 use crate::engine::text::tokens;
@@ -133,7 +134,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>) -> Resu
     let mut seen = std::collections::HashSet::new();
     let mut sources = vec![];
     for a in &arts {
-        if !seen.insert(a.outlet.clone()) {
+        if !seen.insert(a.source.clone()) {
             continue;
         }
         let src = by_key(&a.source);
@@ -141,7 +142,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>) -> Resu
             (Some(u), Some(p)) if (u - p).num_microseconds().unwrap() as f64 / 1e6 > 600.0 => Some(u),
             _ => None,
         };
-        let outlet = src.map_or(a.outlet.clone(), |src| src.name.to_string());
+        let outlet = src.map_or(a.source.clone(), |src| src.name.to_string());
         sources.push(json!({"outlet": outlet, "title": clean_title(&a.title), "url": a.url,
                             "published": iso(a.published.or(a.fetched)), "updated": iso(revised)}));
     }
@@ -167,7 +168,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>) -> Resu
         "spots": spots, "zone": zone, "also": another(s, &sources),
     });
     if s.tier == Tier::Local {
-        out["opening"] = opening(s, &arts);
+        out["opening"] = opening(&arts);
     }
     if s.running {
         let events = pipeline::load_stories(
@@ -246,15 +247,11 @@ fn another(s: &Story, sources: &[Value]) -> Value {
         .map_or(Value::Null, |src| json!({"title": src["title"], "outlet": src["outlet"], "at": src["published"], "url": src["url"]}))
 }
 
-/// How a Hong Kong story begins, from the article its headline is from, or else the newest
-/// that says, without RTHK's credit at the end.
-fn opening(s: &Story, arts: &[&Article]) -> Value {
-    let text = |a: &&Article| {
-        let own = a.summary.as_deref()?.split("編輯：").next()?.trim();
-        (!own.is_empty()).then(|| own.chars().take(OPENING_CHARS).collect::<String>())
-    };
-    let own = arts.iter().filter(|a| clean_title(&a.title) == s.headline);
-    json!(own.chain(arts).find_map(text))
+/// How a Hong Kong story begins, in the report it goes by.
+fn opening(arts: &[&Article]) -> Value {
+    let reports: Vec<Item> = arts.iter().map(|a| a.as_item()).collect();
+    let text: String = local::lead(&reports).map_or("", |a| a.summary()).chars().take(OPENING_CHARS).collect();
+    json!((!text.is_empty()).then_some(text))
 }
 
 fn signals_json(conn: &Connection, now: Time, shown: &[Story], articles: &HashMap<i64, Article>) -> Result<Vec<Value>> {

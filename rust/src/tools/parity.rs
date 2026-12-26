@@ -31,10 +31,8 @@ pub fn snapshot(args: &[String]) -> Result<()> {
             continue;
         }
         let source = i["source"].as_str().unwrap_or("").to_string();
-        let outlet = source.clone();
         items.push(pipeline::FeedItem {
             url,
-            outlet,
             source,
             title: i["title"].as_str().unwrap_or("").to_string(),
             summary: i["summary"].as_str().map(str::to_string),
@@ -46,7 +44,8 @@ pub fn snapshot(args: &[String]) -> Result<()> {
     let itn = pipeline::Itn { items: strings(&data["itn"]["items"]), ongoing: strings(&data["itn"]["ongoing"]) };
     let conn = db::open(&tmp.join("ref.db"))?;
     let result = pipeline::run(&conn, &items, &itn, now)?;
-    let body: Value = serde_json::from_str(&page::publish(&conn, now)?)?;
+    let mut body: Value = serde_json::from_str(&page::publish(&conn, now)?)?;
+    body.as_object_mut().context("page")?.remove("sources");   // how many feeds there are, not what they make
     let out = json!({
         "snapshot": snapshot.file_name().unwrap().to_string_lossy(),
         "now": data["taken"],

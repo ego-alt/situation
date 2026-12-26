@@ -11,8 +11,8 @@ pub type Time = DateTime<Utc>;
 #[derive(Clone, Debug)]
 pub struct Item {
     pub id: i64,
+    /// Its outlet's key (sources.rs).
     pub source: String,
-    pub outlet: String,
     pub title: String,
     pub summary: Option<String>,
     pub url: String,
@@ -22,10 +22,6 @@ pub struct Item {
 impl Item {
     pub fn summary(&self) -> &str {
         self.summary.as_deref().unwrap_or("")
-    }
-    /// sources.outlet: the newsroom (its feed's key unless the newsroom has several).
-    pub fn outlet(&self) -> &str {
-        if self.outlet.is_empty() { &self.source } else { &self.outlet }
     }
 }
 

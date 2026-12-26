@@ -33,7 +33,6 @@ pub fn read_snapshot(data: &Value) -> Result<Snapshot> {
         items.push(Item {
             id: n as i64,
             source: src.key.into(),
-            outlet: src.key.into(),
             title: i["title"].as_str().unwrap_or("").into(),
             summary: i["summary"].as_str().map(str::to_string),
             url,
@@ -137,7 +136,7 @@ pub fn describe(w: &Window) -> String {
     for a in w.items() {
         let e = w.truth[&a.url].as_str();
         *sizes.entry(e).or_default() += 1;
-        outlets.entry(e).or_default().insert(&a.outlet);
+        outlets.entry(e).or_default().insert(&a.source);
         title.entry(e).or_insert(&a.title);
     }
     let mut order: Vec<&str> = sizes.keys().copied().collect();
@@ -161,7 +160,7 @@ pub fn describe(w: &Window) -> String {
     out
 }
 
-/// The same piece under any url (two feeds of one outlet, a re-filed story): its headline,
+/// The same piece under any url (two feeds, a re-filed story): its headline,
 /// lowercased, without punctuation. What may never be on both sides of a train/test split.
 pub fn piece(title: &str) -> String {
     title.to_lowercase().chars().map(|c| if c.is_alphanumeric() || c == '_' || c.is_whitespace() { c } else { ' ' }).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ")

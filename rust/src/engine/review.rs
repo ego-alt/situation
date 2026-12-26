@@ -63,7 +63,7 @@ fn prompt(articles: &[&Item]) -> String {
         .enumerate()
         .map(|(n, a)| {
             let summary = common::first_words(a.summary(), SUMMARY_WORDS);
-            let head = format!("[{}] {} · {}\n{}", n + 1, a.outlet(), a.published.format("%a %d %b %H:%M UTC"), a.title);
+            let head = format!("[{}] {} · {}\n{}", n + 1, a.source.as_str(), a.published.format("%a %d %b %H:%M UTC"), a.title);
             if summary.is_empty() { head } else { format!("{head}\n{summary}") }
         })
         .collect();
@@ -174,7 +174,7 @@ mod tests {
 
     fn item(id: i64, title: &str) -> Item {
         Item {
-            id, source: "bbc".into(), outlet: "bbc".into(), title: title.into(), summary: None, url: format!("https://example.com/{id}"),
+            id, source: "bbc".into(), title: title.into(), summary: None, url: format!("https://example.com/{id}"),
             published: chrono::DateTime::from_timestamp(1_792_000_000 + id, 0).unwrap(),
         }
     }

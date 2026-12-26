@@ -17,7 +17,6 @@ use super::window;
 pub struct FeedItem {
     pub url: String,
     pub source: String,
-    pub outlet: String,
     pub title: String,
     pub summary: Option<String>,
     pub published: Option<Time>,
@@ -38,7 +37,7 @@ pub fn store(conn: &Connection, items: &[FeedItem]) -> Result<usize> {
                     "INSERT INTO articles (url, source, outlet, title, summary, published, fetched, spots, updated) \
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     params![
-                        item.url, item.source, if item.outlet.is_empty() { &item.source } else { &item.outlet },
+                        item.url, item.source, item.source,
                         item.title, item.summary, item.published.map(t), t(db::now_utc()),
                         db::json_text(&serde_json::to_value(&s)?), item.updated.map(t)
                     ],
@@ -69,7 +68,6 @@ pub struct Article {
     pub id: i64,
     pub url: String,
     pub source: String,
-    pub outlet: String,
     pub title: String,
     pub summary: Option<String>,
     pub published: Option<Time>,
@@ -79,21 +77,20 @@ pub struct Article {
 }
 
 pub const ARTICLE_COLUMNS: &str =
-    "articles.id, articles.url, articles.source, articles.outlet, articles.title, articles.summary, articles.published, \
+    "articles.id, articles.url, articles.source, articles.title, articles.summary, articles.published, \
      articles.updated, articles.fetched, articles.spots";
 
 pub fn article_row(r: &rusqlite::Row) -> rusqlite::Result<Article> {
-    let spots: Option<String> = r.get(9)?;
+    let spots: Option<String> = r.get(8)?;
     Ok(Article {
         id: r.get(0)?,
         url: r.get(1)?,
         source: r.get(2)?,
-        outlet: r.get(3)?,
-        title: r.get(4)?,
-        summary: r.get(5)?,
-        published: db::opt_time(r.get(6)?),
-        updated: db::opt_time(r.get(7)?),
-        fetched: db::opt_time(r.get(8)?),
+        title: r.get(3)?,
+        summary: r.get(4)?,
+        published: db::opt_time(r.get(5)?),
+        updated: db::opt_time(r.get(6)?),
+        fetched: db::opt_time(r.get(7)?),
         spots: spots.and_then(|s| serde_json::from_str(&s).ok()),
     })
 }
@@ -103,7 +100,6 @@ impl Article {
         Item {
             id: self.id,
             source: self.source.clone(),
-            outlet: self.outlet.clone(),
             title: self.title.clone(),
             summary: self.summary.clone(),
             url: self.url.clone(),

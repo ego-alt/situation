@@ -6,8 +6,7 @@ use regex::Regex;
 
 use crate::engine::pipeline::{FeedItem, Itn};
 use crate::ingest::feed;
-use crate::sources::WIKIPEDIA_ITN;
-use crate::sources::{Feed, FEEDS};
+use crate::sources::{FEEDS, Feed, WIKIPEDIA_ITN};
 use crate::support::{common, http};
 use crate::support::db::Report;
 use crate::support::failure::Fields;
@@ -22,6 +21,9 @@ static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]+>").unwrap());
 
 /// The time a one-page feed puts after each title: "(18:35 HKT 25/12/2026)".
 static STAMP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*\([^()]*\d{4}\)$").unwrap());
+
+/// The editor RTHK names at the end of a report: "編輯：陳大文".
+static CREDIT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*編輯：\S*$").unwrap());
 
 /// Plain text: tags out, entities read, whitespace squeezed, at most `limit` characters.
 pub fn text(raw: Option<&str>, limit: usize) -> String {
@@ -39,7 +41,7 @@ pub fn web_link(url: Option<&str>) -> Option<String> {
 /// A topic or section page in Google's feed, not an article. Chinese has no spaces to count
 /// words by, and its headlines use the bar.
 pub fn topic_page(title: &str) -> bool {
-    if !title.is_ascii() && title.contains(|c| ('\u{4E00}'..='\u{9FFF}').contains(&c)) {
+    if title.contains(common::is_chinese) {
         return title.chars().count() < 8;
     }
     common::split(title).len() < 4 || title.contains(" | ")
@@ -60,7 +62,7 @@ pub fn fetch_source(source: &Feed) -> Result<Vec<FeedItem>, Failure> {
             title = STAMP.replace(&title, "").into_owned();
             url = format!("{url}#{}", e.published.map_or(0, |at| at.timestamp()));
         }
-        let mut summary = text(e.summary.as_deref(), 400);
+        let mut summary = CREDIT.replace(&text(e.summary.as_deref(), 400), "").into_owned();
         if source.via_google {
             summary = String::new();
             if let Some(name) = e.source.as_deref().filter(|n| !n.is_empty()) {
@@ -76,7 +78,6 @@ pub fn fetch_source(source: &Feed) -> Result<Vec<FeedItem>, Failure> {
         items.push(FeedItem {
             url,
             source: source.key.to_string(),
-            outlet: source.key.to_string(),
             title,
             summary: Some(summary),
             published: e.published,
@@ -98,7 +99,7 @@ fn attempt(source: &Feed) -> Read {
 type Read = (Vec<FeedItem>, Option<String>);
 
 /// Every feed's items, read by eight workers as ThreadPoolExecutor(8) reads them; an article
-/// carried by two feeds of one outlet once. Also how each feed did.
+/// carried by two feeds once. Also how each feed did.
 pub fn fetch_all() -> (Vec<FeedItem>, Report) {
     let next = std::sync::atomic::AtomicUsize::new(0);
     let results: Vec<std::sync::Mutex<Option<Read>>> = FEEDS.iter().map(|_| Default::default()).collect();

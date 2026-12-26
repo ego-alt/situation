@@ -38,38 +38,34 @@ fn centroid(members: &[usize], vectors: &[Vector], keep: impl Fn(&str) -> bool) 
     c.into_iter().map(|(t, x)| (t, x / norm)).collect()
 }
 
-/// Average linkage: two parts join only if their articles resemble each other as a whole.
-fn cores(members: &[usize], vectors: &[Vector]) -> Vec<Vec<usize>> {
-    let mut parts: IndexMap<usize, Vec<usize>> = members.iter().map(|&i| (i, vec![i])).collect();
-    let mut total: IndexMap<(usize, usize), f64> = IndexMap::new();
-    for (n, &a) in members.iter().enumerate() {
-        for &b in &members[n + 1..] {
-            total.insert((a, b), cosine(&vectors[a], &vectors[b]));
+/// Average linkage: the two groups most alike join first, by how alike their vectors are on
+/// average, until none are `least` alike. Gives positions; of equals, the first pair joins.
+pub fn average_linkage(vectors: &[&Vector], least: f64) -> Vec<Vec<usize>> {
+    let mut groups: Vec<Vec<usize>> = (0..vectors.len()).map(|i| vec![i]).collect();
+    // How alike every two groups' vectors are, summed.
+    let mut alike = vec![vec![0.0; vectors.len()]; vectors.len()];
+    for a in 0..vectors.len() {
+        for b in a + 1..vectors.len() {
+            alike[a][b] = cosine(vectors[a], vectors[b]);
+            alike[b][a] = alike[a][b];
         }
     }
-    let pair = |total: &IndexMap<(usize, usize), f64>, a: usize, b: usize| if total.contains_key(&(a, b)) { (a, b) } else { (b, a) };
-    while parts.len() > 1 {
-        let Some((&(a, b), best)) = common::max_by(
-            total.iter().map(|(k, t)| (k, t / (parts[&k.0].len() * parts[&k.1].len()) as f64)),
-            |&(_, v)| v,
-        ) else {
-            break;
-        };
-        if best < LINK {
-            break;
+    loop {
+        let average = |(a, b): (usize, usize)| alike[a][b] / (groups[a].len() * groups[b].len()) as f64;
+        let every = (0..groups.len()).flat_map(|a| (a + 1..groups.len()).map(move |b| (a, b)));
+        let Some((a, b)) = common::max_by(every, |&pair| average(pair)).filter(|&pair| average(pair) >= least) else { break };
+        let joined = groups.remove(b);
+        groups[a].extend(joined);
+        let sums = alike.remove(b);
+        for (sum, more) in alike[a].iter_mut().zip(sums) {
+            *sum += more;
         }
-        let moved = parts.shift_remove(&b).unwrap();
-        parts.get_mut(&a).unwrap().extend(moved);
-        let others: Vec<usize> = parts.keys().copied().filter(|&c| c != a).collect();
-        for c in others {
-            let from = pair(&total, b, c);
-            let gone = total.shift_remove(&from).unwrap();
-            let into = pair(&total, a, c);
-            *total.get_mut(&into).unwrap() += gone;
+        for row in &mut alike {
+            let more = row.remove(b);
+            row[a] += more;
         }
-        total.shift_remove(&(a, b));
     }
-    parts.into_values().collect()
+    groups
 }
 
 /// A linked group as the stories in it.
@@ -77,7 +73,8 @@ fn split(members: &[usize], vectors: &[Vector], named: &HashSet<String>, wheres:
     if members.len() < 4 {
         return vec![members.to_vec()];
     }
-    let parts = cores(members, vectors);
+    let own: Vec<&Vector> = members.iter().map(|&i| &vectors[i]).collect();
+    let parts: Vec<Vec<usize>> = average_linkage(&own, LINK).into_iter().map(|part| part.into_iter().map(|n| members[n]).collect()).collect();
     let big: Vec<&Vec<usize>> = parts.iter().filter(|c| c.len() >= 3).collect();
     if big.len() < 2 {
         return vec![members.to_vec()];
@@ -154,7 +151,7 @@ pub fn cluster(articles: &[Item]) -> Vec<Vec<usize>> {
             holders.push((i, x));
         }
         for (&j, &likeness) in &alike {
-            if likeness >= THRESHOLD && articles[i].outlet() != articles[j].outlet() && shared_enough(v, &vectors[j], &named) {
+            if likeness >= THRESHOLD && articles[i].source != articles[j].source && shared_enough(v, &vectors[j], &named) {
                 let (ri, rj) = (find(&mut parent, i), find(&mut parent, j));
                 parent[ri] = rj;
             }

@@ -47,7 +47,6 @@ fn article(source: &str, title: &str, hours: i64) -> Item {
     Item {
         id: 0,
         source: source.into(),
-        outlet: source.into(),
         title: title.into(),
         summary: None,
         url: format!("https://example.com/{source}/{hours}"),
@@ -71,7 +70,7 @@ fn the_french_riots_are_one_story_across_many_outlets() {
         let (items, _) = snapshot("2026-10-18");
         let g = groups(&items);
         let france = find(&g, &["macron", "violence"]);
-        assert!(france.iter().map(|a| &a.outlet).collect::<std::collections::HashSet<_>>().len() >= 9);
+        assert!(france.iter().map(|a| &a.source).collect::<std::collections::HashSet<_>>().len() >= 9);
     });
 }
 
@@ -100,7 +99,6 @@ fn riots_in_two_countries_are_two_stories() {
             Item {
                 id: n as i64,
                 source: source.into(),
-                outlet: source.into(),
                 title: a["title"].as_str().unwrap().into(),
                 summary: a["summary"].as_str().filter(|s| !s.is_empty()).map(str::to_string),
                 url: format!("https://example.com/{n}"),

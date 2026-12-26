@@ -1,8 +1,9 @@
 //! Hong Kong's own news, in Chinese: which reports are of one event, by the pairs of
 //! characters they share (cluster.rs reads English words). Most events here have one outlet.
 
+use crate::engine::cluster::average_linkage;
 use crate::engine::model::Item;
-use crate::engine::text::{Terms, cosine, tfidf};
+use crate::engine::text::{Terms, tfidf};
 
 const SUMMARY_CHARS: usize = 60;
 const ALIKE: f64 = 0.15;
@@ -17,47 +18,21 @@ fn pairs(a: &Item) -> Terms {
     out
 }
 
-/// The reports grouped into events, each event's newest first. The two groups most alike join
-/// first, by how alike their reports are on average: one report like two others doesn't make
-/// one event of three car crashes.
+/// The reports grouped into events, each event's newest first. They're compared as whole
+/// groups: one report like two others doesn't make one event of three car crashes.
 pub fn groups(items: &[Item]) -> Vec<Vec<Item>> {
     let vectors = tfidf(&items.iter().map(pairs).collect::<Vec<_>>());
-    let mut events: Vec<Vec<usize>> = (0..items.len()).map(|i| vec![i]).collect();
-    // How alike every two events' reports are, summed.
-    let mut alike: Vec<Vec<f64>> = vectors.iter().map(|a| vectors.iter().map(|b| cosine(a, b)).collect()).collect();
-    loop {
-        let mut best = (ALIKE, None);
-        for i in 0..events.len() {
-            for j in 0..i {
-                let average = alike[i][j] / (events[i].len() * events[j].len()) as f64;
-                if average >= best.0 {
-                    best = (average, Some((i, j)));
-                }
-            }
-        }
-        let Some((from, to)) = best.1 else { break };
-        let joined = events.remove(from);
-        events[to].extend(joined);
-        let sums = alike.remove(from);
-        for (sum, more) in alike[to].iter_mut().zip(&sums) {
-            *sum += more;
-        }
-        for row in &mut alike {
-            row[to] += row[from];
-            row.remove(from);
-        }
-    }
     let newest_first = |event: Vec<usize>| {
         let mut group: Vec<Item> = event.into_iter().map(|i| items[i].clone()).collect();
         group.sort_by_key(|a| std::cmp::Reverse((a.published, a.id)));
         group
     };
-    events.into_iter().map(newest_first).collect()
+    average_linkage(&vectors.iter().collect::<Vec<_>>(), ALIKE).into_iter().map(newest_first).collect()
 }
 
 /// The report an event goes by: the newest that says more than its title, else the newest.
-pub fn lead(group: &[Item]) -> &Item {
-    group.iter().find(|a| !a.summary().is_empty()).unwrap_or(&group[0])
+pub fn lead(reports: &[Item]) -> Option<&Item> {
+    reports.iter().max_by_key(|a| (!a.summary().is_empty(), a.published, a.id))
 }
 
 #[cfg(test)]
@@ -69,7 +44,7 @@ mod tests {
             .iter()
             .enumerate()
             .map(|(n, (source, title))| Item {
-                id: n as i64, source: (*source).into(), outlet: (*source).into(), title: (*title).into(), summary: None, url: String::new(),
+                id: n as i64, source: (*source).into(), title: (*title).into(), summary: None, url: String::new(),
                 published: chrono::DateTime::from_timestamp(1_792_000_000 + n as i64, 0).unwrap(),
             })
             .collect();

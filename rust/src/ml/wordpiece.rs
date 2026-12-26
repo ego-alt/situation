@@ -47,11 +47,6 @@ pub struct WordPiece {
     max_chars: usize,
 }
 
-fn is_chinese(c: char) -> bool {
-    matches!(c as u32, 0x4E00..=0x9FFF | 0x3400..=0x4DBF | 0x20000..=0x2A6DF | 0x2A700..=0x2B73F | 0x2B740..=0x2B81F
-        | 0x2B920..=0x2CEAF | 0xF900..=0xFAFF | 0x2F800..=0x2FA1F)
-}
-
 /// BertNormalizer: control characters out, whitespace as spaces, CJK characters set apart,
 /// accents stripped (NFD, then the non-spacing marks dropped), lower case (char by char).
 fn normalize(text: &str) -> String {
@@ -63,7 +58,7 @@ fn normalize(text: &str) -> String {
         }
         if matches!(c, '\t' | '\n' | '\r') || c.is_whitespace() {
             spaced.push(' ');
-        } else if is_chinese(c) {
+        } else if crate::support::common::is_chinese(c) {
             spaced.push(' ');
             spaced.push(c);
             spaced.push(' ');

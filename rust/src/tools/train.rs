@@ -93,7 +93,7 @@ fn grouping_command(review: bool) -> Result<()> {
             groups.iter().enumerate().flat_map(|(k, g)| g.iter().map(move |a| (a.url.clone(), format!("{}/{k}", w.name)))).collect();
         parts.extend(metrics::bcubed(&w.truth, &found));
         truth.extend(w.truth.clone());
-        outlet.extend(items.iter().map(|a| (a.url.clone(), a.outlet.clone())));
+        outlet.extend(items.iter().map(|a| (a.url.clone(), a.source.clone())));
     }
     let big = metrics::headline_articles(&truth, &outlet);
     let headline: HashMap<String, (f64, f64)> = parts.iter().filter(|(u, _)| big.contains(*u)).map(|(u, p)| (u.clone(), *p)).collect();

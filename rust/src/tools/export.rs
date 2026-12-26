@@ -66,7 +66,6 @@ fn news_command(out: &str) -> Result<()> {
             let item = Item {
                 id: n as i64,
                 source: a["source"].as_str().unwrap_or("").into(),
-                outlet: a["source"].as_str().unwrap_or("").into(),
                 title: a["title"].as_str().unwrap_or("").into(),
                 summary: a["summary"].as_str().map(str::to_string),
                 url: a["url"].as_str().unwrap_or("").into(),
@@ -117,7 +116,7 @@ fn week_command(args: &[String]) -> Result<()> {
             continue;
         }
         let snapshot = read_snapshot(&window)?;
-        let names: HashMap<&str, &str> = snapshot.items.iter().map(|a| (a.url.as_str(), by_key(&a.source).map_or(a.outlet.as_str(), |s| s.name))).collect();
+        let names: HashMap<&str, &str> = snapshot.items.iter().map(|a| (a.url.as_str(), by_key(&a.source).map_or(a.source.as_str(), |s| s.name))).collect();
         let articles: Vec<Value> = snapshot
             .items
             .iter()

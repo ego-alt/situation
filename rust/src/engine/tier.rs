@@ -150,7 +150,7 @@ pub fn match_itn(groups: &[Vec<Item>], itn_items: &[String], threshold: f64) -> 
 pub fn world(articles: &[Item], verdict: Option<Tier>, now: Time) -> Tier {
     let mut first: HashMap<&str, Time> = HashMap::new();
     for a in articles {
-        first.entry(a.outlet()).and_modify(|at| *at = a.published.min(*at)).or_insert(a.published);
+        first.entry(a.source.as_str()).and_modify(|at| *at = a.published.min(*at)).or_insert(a.published);
     }
     let mut starts: Vec<Time> = first.into_values().collect();
     starts.sort();

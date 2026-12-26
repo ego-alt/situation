@@ -65,11 +65,10 @@ fn check(snapshot: &str, models: bool) {
     }
     let status = cmd.status().expect("run the port");
     assert!(status.success(), "the port failed on {snapshot}");
-    let mut ours: Value = serde_json::from_str(&std::fs::read_to_string(&out).unwrap()).unwrap();
+    let ours: Value = serde_json::from_str(&std::fs::read_to_string(&out).unwrap()).unwrap();
     let kind = if models { "models" } else { "rules" };
     let reference: Value =
         serde_json::from_str(&std::fs::read_to_string(root.join(format!("parity/reference/{kind}/{snapshot}.json"))).unwrap()).unwrap();
-    ours["page"]["sources"] = reference["page"]["sources"].clone();   // how many feeds there are now
     let mut problems = vec![];
     for part in ["run", "articles", "stories", "page"] {
         diff(&reference[part], &ours[part], part, &mut problems);

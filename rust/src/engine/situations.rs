@@ -49,7 +49,7 @@ const CALENDAR: &[&str] = &[
 ];
 
 pub fn outlets<'a>(group: impl IntoIterator<Item = &'a Item>) -> usize {
-    group.into_iter().map(|a| a.outlet()).collect::<HashSet<_>>().len()
+    group.into_iter().map(|a| a.source.as_str()).collect::<HashSet<_>>().len()
 }
 
 /// The terms an article uses: its title and the start of its summary.
@@ -81,7 +81,7 @@ fn bursting(day: &[Item], usual: &HashMap<String, f64>, days: usize) -> IndexMap
     let mut carried: HashMap<String, HashSet<&str>> = HashMap::new();
     for (k, a) in day.iter().enumerate() {
         for t in words(&a.title, a.summary()) {
-            carried.entry(t.clone()).or_default().insert(a.outlet());
+            carried.entry(t.clone()).or_default().insert(a.source.as_str());
             used.entry(t).or_default().insert(k);
         }
     }

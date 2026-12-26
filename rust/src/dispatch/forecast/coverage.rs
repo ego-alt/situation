@@ -78,7 +78,7 @@ pub(super) fn coverage(conn: &Connection, title: &str, start: Time, limit: usize
     for (_, a) in alike {
         if out.len() < limit && seen.insert(a.title.to_lowercase()) {
             out.push(json!({
-                "title": a.title, "outlet": by_key(&a.source).map_or(a.outlet.as_str(), |s| s.name),
+                "title": a.title, "outlet": by_key(&a.source).map_or(a.source.as_str(), |s| s.name),
                 "url": a.url, "when": iso(a.published.or(a.fetched)),
             }));
         }
