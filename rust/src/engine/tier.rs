@@ -87,10 +87,15 @@ pub fn clean_title(title: &str) -> String {
 
 const HEADLINE_OUTLETS: usize = 2;
 
-/// A title that states news (not a live blog, gallery, explainer or question): three words or
+/// A title of something other than a report: a live blog, gallery, podcast, explainer or question.
+pub fn is_feature(title: &str) -> bool {
+    NOT_A_HEADLINE.is_match(title)
+}
+
+/// A title that states news (is_feature says what doesn't): three words or
 /// more, where the language parts them.
 pub fn is_headline(title: &str) -> bool {
-    (common::split(title).len() >= 3 || !title.contains(|c: char| c.is_ascii_alphabetic())) && !NOT_A_HEADLINE.is_match(title)
+    (common::split(title).len() >= 3 || !title.contains(|c: char| c.is_ascii_alphabetic())) && !is_feature(title)
 }
 
 pub fn pick_headline(articles: &[&Item], place: Option<&str>) -> String {

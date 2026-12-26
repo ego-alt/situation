@@ -1,6 +1,7 @@
 //! The language model as duty editor: which tier each event of the world's news belongs in
 //! (tier.rs), whatever its coverage, and the country it happened in. An event is judged once,
 //! and again only when articles join it; its verdict is kept, and every regrouping reads it.
+//! Hong Kong's (local.rs) are kept here too.
 
 use std::cmp::Reverse;
 
@@ -19,7 +20,7 @@ use crate::support::llm::Model;
 const ARTICLES: usize = 20;
 const SUMMARY_WORDS: usize = 35;
 
-const RUBRIC: &str = "You sort the news for one reader who wants to know what is happening in the world. Sort the story these articles tell by how far it reaches, whatever its subject, as a whole and not by its latest report, and never by how many outlets carry it or how loudly.
+pub const RUBRIC: &str = "You sort the news for one reader who wants to know what is happening in the world. Sort the story these articles tell by how far it reaches, whatever its subject, as a whole and not by its latest report, and never by how many outlets carry it or how loudly.
 
 - flash: grave, and it has happened. A war begins or ends, a coup, a government or national leader falls, a major escalation, a market crash, an attack or disaster so grave that a whole country stops for it. A threat or a warning is never flash.
 - priority: it reaches well beyond the place, company or people it happened to.
@@ -31,7 +32,7 @@ const RUBRIC: &str = "You sort the news for one reader who wants to know what is
 Also say where it happened: the two-letter code (ISO 3166-1) of the country it took place in, where the meeting was held, the attack landed or the law applies, not of those who comment on it. Hong Kong is HK, Taiwan TW, the Palestinian territories PS, Kosovo XK. \"none\" when it belongs to no one country.
 
 Write nothing yourself: answer only by calling judge, once.";
-const ANSWERS: [Tier; 4] = [Tier::Flash, Tier::Priority, Tier::Routine, Tier::None];
+pub(super) const ANSWERS: [Tier; 4] = [Tier::Flash, Tier::Priority, Tier::Routine, Tier::None];
 
 /// What the model said of an event: the articles it read, the tier, and the country, if it's in one.
 #[derive(Clone, Debug, PartialEq)]
@@ -95,11 +96,11 @@ pub fn verdict<'a>(ids: &[i64], verdicts: &'a [Verdict]) -> Option<&'a Verdict> 
     common::max_by(verdicts.iter().enumerate().filter_map(|(n, v)| Some((likeness(v)?, n, v))), |&(alike, n, _)| (alike, n)).map(|(_, _, v)| v)
 }
 
-/// The verdicts this model has given, oldest first; none without a model.
-pub fn load(conn: &Connection, model: Option<&Model>) -> Result<Vec<Verdict>> {
+/// The verdicts this model has given by a rubric, oldest first; none without a model.
+pub fn load(conn: &Connection, model: Option<&Model>, rubric: &str) -> Result<Vec<Verdict>> {
     let Some(model) = model else { return Ok(vec![]) };
     let mut stmt = conn.prepare("SELECT articles, tier, iso FROM verdicts WHERE asker = ? ORDER BY id")?;
-    let rows = stmt.query_map([model.asker(RUBRIC)], |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?)))?;
+    let rows = stmt.query_map([model.asker(rubric)], |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?)))?;
     rows.map(|row| {
         let (articles, tier, iso) = row?;
         Ok(Verdict { articles: serde_json::from_str(&articles)?, tier, iso })
@@ -107,10 +108,10 @@ pub fn load(conn: &Connection, model: Option<&Model>) -> Result<Vec<Verdict>> {
     .collect()
 }
 
-pub fn save(conn: &Connection, model: &Model, v: &Verdict, now: Time) -> Result<()> {
+pub fn save(conn: &Connection, model: &Model, rubric: &str, v: &Verdict, now: Time) -> Result<()> {
     conn.execute(
         "INSERT INTO verdicts (asker, articles, tier, iso, at) VALUES (?, ?, ?, ?, ?)",
-        params![model.asker(RUBRIC), db::json_text(&json!(v.articles)), v.tier, v.iso, t(now)],
+        params![model.asker(rubric), db::json_text(&json!(v.articles)), v.tier, v.iso, t(now)],
     )?;
     Ok(())
 }
@@ -152,9 +153,10 @@ mod tests {
     fn another_models_verdicts_are_not_used() {
         let conn = db::open(std::path::Path::new(":memory:")).unwrap();
         let model = |name: &str| Model { url: String::new(), key: String::new(), name: name.into() };
-        save(&conn, &model("a"), &verdict_on(&[1, 2], Tier::Priority), chrono::Utc::now()).unwrap();
-        assert_eq!(load(&conn, Some(&model("a"))).unwrap(), [verdict_on(&[1, 2], Tier::Priority)]);
-        assert!(load(&conn, Some(&model("b"))).unwrap().is_empty());
-        assert!(load(&conn, None).unwrap().is_empty());
+        save(&conn, &model("a"), RUBRIC, &verdict_on(&[1, 2], Tier::Priority), chrono::Utc::now()).unwrap();
+        assert_eq!(load(&conn, Some(&model("a")), RUBRIC).unwrap(), [verdict_on(&[1, 2], Tier::Priority)]);
+        assert!(load(&conn, Some(&model("a")), "another").unwrap().is_empty());
+        assert!(load(&conn, Some(&model("b")), RUBRIC).unwrap().is_empty());
+        assert!(load(&conn, None, RUBRIC).unwrap().is_empty());
     }
 }

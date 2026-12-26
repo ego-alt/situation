@@ -1,15 +1,36 @@
 //! Hong Kong's own news, in Chinese: which reports are of one event, by the pairs of
-//! characters they share (cluster.rs reads English words). Most events here have one outlet.
+//! characters they share (cluster.rs reads English words), and how much of the city each
+//! reaches, by the language model, many events to a call. Most events here have one outlet.
+
+use serde_json::{Value, json};
 
 use crate::engine::cluster::average_linkage;
+use crate::engine::judge::{ANSWERS, Verdict};
 use crate::engine::model::Item;
 use crate::engine::text::{Terms, tfidf};
+use crate::engine::tier::Tier;
+use crate::support::failure::Failure;
+use crate::support::llm::Model;
 
+/// How much of a report's beginning counts beside its title: more only makes reports less alike.
+const ALIKE_CHARS: usize = 30;
+/// How much of it the model reads.
 const SUMMARY_CHARS: usize = 60;
 const ALIKE: f64 = 0.15;
+/// How many events the model sorts in one call.
+pub const AT_ONCE: usize = 40;
+
+pub const RUBRIC: &str = "Sort Hong Kong's local news for someone who lives there: how much of the city does each numbered story reach? Not how loudly it's told.
+
+- flash: the whole city stops. Typhoon signal 8 or above, a black rainstorm, a disaster with many dead, the Chief Executive falling.
+- priority: a great many people here will feel it, or it sets the city's course. A law, policy, budget or election; a citywide change to housing, transport, health, schools, pay or prices; a landmark or national security ruling; an epidemic; a wide breakdown of trains, power or water; a weather warning in force; several dead.
+- routine: it stays with one place, company, school, case or person. An accident, fire, crime or trial; one body's troubles or one firm's leak; a new service, campaign or police operation; holiday crowds; the day's forecast; remarks and appeals.
+- none: not a report of news here. Entertainment, sport, food, shopping, travel and health tips, races and lotteries, promotions, podcasts, round-ups, opinion, features; news of elsewhere.
+
+If unsure between two, take the lower. Call sort once, with every story.";
 
 fn pairs(a: &Item) -> Terms {
-    let text = a.title.chars().chain(a.summary().chars().take(SUMMARY_CHARS));
+    let text = a.title.chars().chain(a.summary().chars().take(ALIKE_CHARS));
     let kept: Vec<char> = text.filter(|c| c.is_alphanumeric()).collect();
     let mut out = Terms::new();
     for pair in kept.windows(2) {
@@ -35,9 +56,56 @@ pub fn lead(reports: &[Item]) -> Option<&Item> {
     reports.iter().max_by_key(|a| (!a.summary().is_empty(), a.published, a.id))
 }
 
+fn tool() -> Value {
+    json!({
+        "name": "sort",
+        "description": "Record each story's tier.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"stories": {"type": "array", "items": {
+                "type": "object",
+                "properties": {"n": {"type": "integer"}, "tier": {"type": "string", "enum": ANSWERS.map(Tier::name)}},
+                "required": ["n", "tier"],
+            }}},
+            "required": ["stories"],
+        },
+    })
+}
+
+/// Each event on a line: its report's title, and how the report begins.
+fn prompt(events: &[Vec<Item>]) -> String {
+    let line = |(n, event): (usize, &Vec<Item>)| {
+        let report = lead(event)?;
+        Some(format!("[{}] {} | {}", n + 1, report.title, report.summary().chars().take(SUMMARY_CHARS).collect::<String>()))
+    };
+    events.iter().enumerate().filter_map(line).collect::<Vec<_>>().join("\n")
+}
+
+/// A verdict on each event it sorted; one it left out is asked about again.
+fn read(input: &Value, events: &[Vec<Item>]) -> Vec<Verdict> {
+    let verdict = |said: &Value| {
+        let event = events.get(usize::try_from(said["n"].as_u64()?).ok()?.checked_sub(1)?)?;
+        Some(Verdict { articles: event.iter().map(|a| a.id).collect(), tier: Tier::named(said["tier"].as_str()?)?, iso: None })
+    };
+    input["stories"].as_array().into_iter().flatten().filter_map(verdict).collect()
+}
+
+/// Ask the model to sort events, `AT_ONCE` at most.
+pub fn sort(model: &Model, events: &[Vec<Item>]) -> Result<Vec<Verdict>, Failure> {
+    Ok(model.ask(RUBRIC, &tool(), &prompt(events))?.map_or(vec![], |input| read(&input, events)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_story_the_model_leaves_out_has_no_verdict() {
+        let item = |id: i64| Item { id, source: "rthk".into(), title: "消息".into(), summary: None, url: String::new(), published: chrono::Utc::now() };
+        let events = [vec![item(1)], vec![item(2), item(3)]];
+        let said = read(&json!({"stories": [{"n": 2, "tier": "priority"}, {"n": 3, "tier": "none"}, {"n": 1, "tier": "huge"}]}), &events);
+        assert_eq!(said.iter().map(|v| (v.articles.as_slice(), v.tier)).collect::<Vec<_>>(), [([2, 3].as_slice(), Tier::Priority)]);
+    }
 
     fn events(titles: &[(&str, &str)]) -> Vec<Vec<i64>> {
         let items: Vec<Item> = titles

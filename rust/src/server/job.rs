@@ -13,7 +13,7 @@ use crate::dispatch::forecast;
 use crate::engine::model::{Item, Time};
 use crate::engine::pipeline::{self, Article, Story};
 use crate::engine::tier::Tier;
-use crate::engine::{judge, review};
+use crate::engine::{judge, local, review};
 use crate::ingest::{fetch, signals};
 use crate::server::page;
 use crate::support::db;
@@ -87,7 +87,7 @@ pub fn read(conn: &Connection, model: &Model) -> Result<()> {
             break;
         }
     }
-    Ok(())
+    sort_local(conn, model)
 }
 
 /// Tier the stories by what the model has said since, and make the page up again.
@@ -105,13 +105,13 @@ fn items(conn: &Connection, story: &Story) -> Result<Vec<Item>> {
 }
 
 fn judge_new(conn: &Connection, model: &Model) -> Result<()> {
-    let events = pipeline::to_judge(conn, db::now_utc())?;
-    let verdicts = judge::load(conn, Some(model))?;
+    let events = pipeline::to_judge(conn, false, db::now_utc())?;
+    let verdicts = judge::load(conn, Some(model), judge::RUBRIC)?;
     let (mut judged, mut moved, mut outcome) = (0, false, Ok(()));
     for s in events.iter().filter(|s| !judge::settled(&s.articles, &verdicts)) {
         match judge::ask(model, &items(conn, s)?) {
             Ok(Some(verdict)) => {
-                judge::save(conn, model, &verdict, db::now_utc())?;
+                judge::save(conn, model, judge::RUBRIC, &verdict, db::now_utc())?;
                 judged += 1;
                 moved |= verdict.tier != s.tier || (verdict.tier != Tier::None && verdict.iso != s.iso);
             }
@@ -126,6 +126,34 @@ fn judge_new(conn: &Connection, model: &Model) -> Result<()> {
         eprintln!("judge: {judged} events judged");
     }
     if moved {
+        apply(conn)?;
+    }
+    outcome.context("the model didn't answer")
+}
+
+/// Have the model sort Hong Kong's events it hasn't yet.
+fn sort_local(conn: &Connection, model: &Model) -> Result<()> {
+    let verdicts = judge::load(conn, Some(model), local::RUBRIC)?;
+    let mut new = pipeline::to_judge(conn, true, db::now_utc())?;
+    new.retain(|s| !judge::settled(&s.articles, &verdicts));
+    let (mut count, mut outcome) = (0, Ok(()));
+    for some in new.chunks(local::AT_ONCE) {
+        let events = some.iter().map(|s| items(conn, s)).collect::<Result<Vec<_>>>()?;
+        match local::sort(model, &events) {
+            Ok(sorted) => {
+                for verdict in &sorted {
+                    judge::save(conn, model, local::RUBRIC, verdict, db::now_utc())?;
+                    count += 1;
+                }
+            }
+            Err(e) => {
+                outcome = Err(e);
+                break;
+            }
+        }
+    }
+    if count > 0 {
+        eprintln!("local: {count} events sorted");
         apply(conn)?;
     }
     outcome.context("the model didn't answer")

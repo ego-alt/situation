@@ -16,7 +16,7 @@ use crate::engine::model::{Item, Time};
 use crate::engine::news::{is_news, news_only};
 use crate::engine::situations::Topic;
 use crate::engine::text::main_country;
-use crate::engine::tier::{Tier, clean_title, headline, match_itn, world};
+use crate::engine::tier::{Tier, clean_title, headline, is_feature, match_itn, world};
 use crate::sources::is_local;
 use crate::support::common::{self, Counter};
 use crate::support::{db, llm};
@@ -126,7 +126,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let (mut old, holding) = open(&tx, false)?;
     let mut claimed = HashSet::new();
     let mut events: Vec<Story> = vec![];
-    let verdicts = judge::load(&tx, model.as_ref())?;
+    let verdicts = judge::load(&tx, model.as_ref(), judge::RUBRIC)?;
     for (k, group) in groups.iter().enumerate() {
         let mut story = carry_over(group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
         let verdict = judge::verdict(&ids(group), &verdicts);
@@ -137,10 +137,12 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
         story.run_id = None;
         events.push(story);
     }
-    let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span()).collect();
+    let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span() && !is_feature(&a.title)).collect();
+    let verdicts = judge::load(&tx, model.as_ref(), local::RUBRIC)?;
     for group in local::groups(&today) {
         let mut story = carry_over(&group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
         story.fill(&group, clean_title(&local::lead(&group).unwrap().title), Tier::Local, Some("HK"));
+        story.reach = judge::verdict(&ids(&group), &verdicts).map(|v| v.tier);
         events.push(story);
     }
     for s in &mut events {

@@ -18,6 +18,8 @@ pub struct Story {
     pub id: Option<i64>,
     pub headline: String,
     pub tier: Tier,
+    /// how far a Hong Kong story reaches in the city, once the model has said
+    pub reach: Option<Tier>,
     pub outlets: i64,
     pub itn: Option<String>,
     pub iso: Option<String>,
@@ -39,7 +41,7 @@ pub struct Story {
 
 pub const STORY_COLUMNS: &str = "stories.id, stories.headline, stories.tier, stories.outlets, \
     stories.itn, stories.iso, stories.place, stories.lat, stories.lon, stories.x, stories.y, stories.first_seen, \
-    stories.newest, stories.closed, stories.shown, stories.running, stories.run_id";
+    stories.newest, stories.closed, stories.shown, stories.running, stories.run_id, stories.reach";
 
 pub fn story_row(r: &rusqlite::Row) -> rusqlite::Result<Story> {
     Ok(Story {
@@ -60,6 +62,7 @@ pub fn story_row(r: &rusqlite::Row) -> rusqlite::Result<Story> {
         shown: r.get(14)?,
         running: r.get(15)?,
         run_id: r.get(16)?,
+        reach: r.get(17)?,
         articles: vec![],
     })
 }
@@ -67,7 +70,7 @@ pub fn story_row(r: &rusqlite::Row) -> rusqlite::Result<Story> {
 impl Story {
     pub(super) fn new(running: bool, now: Time) -> Story {
         Story {
-            id: None, headline: String::new(), tier: Tier::None, outlets: 0, itn: None, iso: None,
+            id: None, headline: String::new(), tier: Tier::None, reach: None, outlets: 0, itn: None, iso: None,
             place: None, lat: None, lon: None, x: None, y: None, first_seen: Some(now), newest: None, closed: false,
             shown: false, running, run_id: None, articles: vec![],
         }
@@ -123,10 +126,10 @@ pub fn load_stories(conn: &Connection, sql_where: &str, p: impl rusqlite::Params
 pub(super) fn insert_story(conn: &Connection, s: &mut Story) -> Result<()> {
     conn.prepare_cached(
         "INSERT INTO stories (headline, tier, outlets, itn, iso, place, lat, lon, x, y, first_seen, newest, \
-         closed, running, run_id, shown) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         closed, running, run_id, shown, reach) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )?
     .execute(params![s.headline, s.tier, s.outlets, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
-                s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown])?;
+                s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown, s.reach])?;
     s.id = Some(conn.last_insert_rowid());
     Ok(())
 }
@@ -134,10 +137,10 @@ pub(super) fn insert_story(conn: &Connection, s: &mut Story) -> Result<()> {
 pub(super) fn update_story(conn: &Connection, s: &Story) -> Result<()> {
     conn.prepare_cached(
         "UPDATE stories SET headline = ?, tier = ?, outlets = ?, itn = ?, iso = ?, place = ?, lat = ?, \
-         lon = ?, x = ?, y = ?, first_seen = ?, newest = ?, closed = ?, running = ?, run_id = ?, shown = ? WHERE id = ?",
+         lon = ?, x = ?, y = ?, first_seen = ?, newest = ?, closed = ?, running = ?, run_id = ?, shown = ?, reach = ? WHERE id = ?",
     )?
     .execute(params![s.headline, s.tier, s.outlets, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
-                s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown, s.id])?;
+                s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown, s.reach, s.id])?;
     Ok(())
 }
 

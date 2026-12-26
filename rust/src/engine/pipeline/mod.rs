@@ -37,7 +37,7 @@ pub fn shown_span() -> Duration {
     Duration::hours(24)
 }
 
-/// How many LOCAL stories the page shows, as nothing judges them; every one of the rest.
+/// How many LOCAL stories the page shows, the furthest reaching first; every one of the rest.
 const MOST_LOCAL: usize = 8;
 
 fn silent_after() -> Duration {
@@ -77,14 +77,16 @@ pub fn last_fetch_ok(conn: &Connection) -> Result<Option<Time>> {
 
 const TODAY: &str = "stories.closed IS 0 AND stories.newest >= ?";
 
-/// Today's stories as the page has them, tier by tier: the most carried first, then the newest.
+/// Today's stories as the page has them, tier by tier: Hong Kong's by how far they reach, then
+/// the most carried first, then the newest. One the model hasn't read counts as routine.
 pub fn on_screen(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let mut today = load_stories(
         conn,
         &format!("WHERE {TODAY} AND stories.tier != ? AND stories.run_id IS NULL ORDER BY stories.outlets DESC, stories.newest DESC"),
         params![t(now - shown_span()), Tier::None],
     )?;
-    today.sort_by_key(|s| s.tier);
+    today.retain(|s| s.reach != Some(Tier::None));
+    today.sort_by_key(|s| (s.tier, s.reach.unwrap_or(Tier::Routine)));
     let mut local = 0;
     today.retain(|s| {
         local += usize::from(s.tier == Tier::Local);
@@ -93,11 +95,13 @@ pub fn on_screen(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     Ok(today)
 }
 
-/// The world's events today that two outlets bear out, to be judged, the most carried first.
-pub fn to_judge(conn: &Connection, now: Time) -> Result<Vec<Story>> {
+/// Today's events to be judged, the most carried first: Hong Kong's, or the world's that two
+/// outlets bear out.
+pub fn to_judge(conn: &Connection, local: bool, now: Time) -> Result<Vec<Story>> {
+    let whose = if local { "stories.tier = ?" } else { "stories.outlets > 1 AND stories.tier != ?" };
     load_stories(
         conn,
-        &format!("WHERE {TODAY} AND stories.running = 0 AND stories.outlets > 1 AND stories.tier != ? ORDER BY stories.outlets DESC, stories.id"),
+        &format!("WHERE {TODAY} AND stories.running = 0 AND {whose} ORDER BY stories.outlets DESC, stories.id"),
         params![t(now - shown_span()), Tier::Local],
     )
 }

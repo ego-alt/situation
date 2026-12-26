@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS stories (
 	outlets INTEGER NOT NULL, itn VARCHAR, iso VARCHAR, place VARCHAR,
 	lat FLOAT, lon FLOAT, x FLOAT, y FLOAT, first_seen DATETIME, newest DATETIME,
 	closed BOOLEAN NOT NULL DEFAULT 0, running BOOLEAN NOT NULL DEFAULT 0, run_id INTEGER,
-	shown BOOLEAN NOT NULL DEFAULT 0, PRIMARY KEY (id));
+	shown BOOLEAN NOT NULL DEFAULT 0, reach VARCHAR, PRIMARY KEY (id));
 CREATE INDEX IF NOT EXISTS ix_stories_tier ON stories (tier);
 CREATE INDEX IF NOT EXISTS ix_stories_closed ON stories (closed);
 CREATE INDEX IF NOT EXISTS ix_stories_running ON stories (running);
@@ -83,11 +83,12 @@ pub fn open(path: &std::path::Path) -> Result<Connection> {
 }
 
 /// Columns come and gone since databases were made.
-const CHANGES: [(&str, &str, &str); 4] = [
+const CHANGES: [(&str, &str, &str); 5] = [
     ("stories", "score", "DROP COLUMN score"),
     ("stories", "leads", "DROP COLUMN leads"),
     ("articles", "position", "DROP COLUMN position"),
     ("verdicts", "iso", "ADD COLUMN iso VARCHAR"),
+    ("stories", "reach", "ADD COLUMN reach VARCHAR"),
 ];
 
 /// A connection to a database whose schema is already there.

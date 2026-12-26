@@ -48,7 +48,7 @@ Every fetch (every 15 minutes):
 
    The page shows them all; within a tier, the most carried first, then the newest.
 
-   **Hong Kong's own news** is LOCAL by its source: grouped on its own (`rust/src/engine/local.rs`: shared pairs of characters, over 24 hours), never judged, and one outlet is enough. As nothing sorts them, the page shows eight.
+   **Hong Kong's own news** is LOCAL by its source: grouped on its own (`rust/src/engine/local.rs`: shared pairs of characters, over 24 hours), and one outlet is enough. The language model sorts them by how much of the city they reach, up to 40 to a call, and the page shows the first eight; until it has, they go by how many outlets carry them.
 5. **Running stories** (`rust/src/engine/situations.rs`): many events that are part of one thing, found from the news itself. Words whose use jumps over the last day against the fortnight before (at least 12 articles, 6 outlets, three times the usual rate; never a name that's always in the news, like "Trump") and mostly appear together are one candidate. An event joins when most of its articles use its words and it's near the candidate in meaning; a story stays in one country, needs three events, two of them carried by two or more outlets and none holding more than 70% of its articles (one big event is already a story), and words besides place names ("White House" is where, not what). It's named for a phrase at least three of its events use ("US midterm elections"), as their headlines write it; with none, its words were only shared by the day's stories ("president"), and there's no running story. It has its gravest event's tier. The page shows it once, its events as developments. Within a running story, an article the learned news filter doubts counts when the stricter rules call it news ("US midterms: Democrat wins North Carolina" is how running stories are headlined); election results pages are never news.
 6. **Ongoing** (`rust/src/engine/ongoing.rs`): each war in ITN's "Ongoing" list has a track, the places the week's reports of it name in its countries. A country's card names its wars, and its map shows the track.
 
@@ -145,6 +145,5 @@ The ground truth for events was labelled before a story took in what led up to i
 - Label running stories, a week at a time, and measure them.
 
 **The product**
-- A neutral headline and a "why it matters" line for each story, from the stack's model. Without the model, the most-shared outlet title stays.
 - The top headline on the dashboard's tile.
 - A weekly recap, and a timeline for each war.
