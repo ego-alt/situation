@@ -1,6 +1,7 @@
-//! The loop the server runs: every FETCH_EVERY_MINUTES the news, then Dispatch if it's due, then the forecast if it's due,
-//! then the language model's reading of the day's events (engine/judge.rs, engine/review.rs); and the Sync button,
-//! which joins a fetch already running and spares the news sites one moments after the last.
+//! The loop the server runs: every FETCH_EVERY_MINUTES the news, then Dispatch and the forecast
+//! if they're due, then the language model's reading of the day's events (engine/split.rs,
+//! merge.rs, judge.rs); and the Sync button, which joins a fetch already running and spares the
+//! news sites one moments after the last.
 
 use std::sync::Mutex;
 
@@ -14,7 +15,7 @@ use crate::engine::model::{Item, Time};
 use crate::engine::pipeline::{self, Story};
 use crate::engine::tier::Tier;
 use crate::engine::judge::{self, Verdict};
-use crate::engine::{local, merge, review};
+use crate::engine::{answers, local, merge, split};
 use crate::ingest::{fetch, signals};
 use crate::server::page;
 use crate::support::db;
@@ -77,6 +78,9 @@ pub fn after_news(conn: &Connection, now: Time, rng: &mut Random) {
     }
 }
 
+/// Why a step stopped short.
+const SILENT: &str = "the model didn't answer";
+
 /// Have the model read the stories it hasn't yet, the same way for all and each step once: split
 /// those that are several events, merge those told twice, judge how far each reaches. Nothing
 /// is held while it's asked, so Sync goes on.
@@ -106,10 +110,31 @@ fn items(conn: &Connection, story: &Story) -> Result<Vec<Item>> {
     Ok(story.reports(&pipeline::articles_by_id(conn, &story.articles)?))
 }
 
+/// Cut apart the stories that are several events. What it said before failing counts.
+fn split(conn: &Connection, model: &Model) -> Result<()> {
+    let answers = answers::load(conn, Some(model), split::RUBRIC)?;
+    let mut stories = pipeline::to_read(conn, db::now_utc())?;
+    stories.retain(|s| s.articles.len() > 1 && !split::settled(&s.articles, &answers));
+    let (mut asked, mut cut) = (0, 0);
+    let outcome = stories.iter().try_for_each(|s| {
+        let answer = split::ask(model, &items(conn, s)?).context(SILENT)?;
+        asked += 1;
+        cut += usize::from(answer.len() > 1);
+        answers::save(conn, model, split::RUBRIC, &answer, db::now_utc())
+    });
+    if asked > 0 {
+        eprintln!("split: {asked} stories read, {cut} cut");
+    }
+    if cut > 0 {
+        apply(conn)?;
+    }
+    outcome
+}
+
 /// Join the stories told twice: a call for the world's headlines and one for Hong Kong's, when
 /// there's a new one among them.
 fn merge(conn: &Connection, model: &Model) -> Result<()> {
-    let answers = review::load(conn, Some(model), merge::RUBRIC)?;
+    let answers = answers::load(conn, Some(model), merge::RUBRIC)?;
     let (world, local) = to_read(conn)?;
     let mut joined = 0;
     for stories in [world, local] {
@@ -117,8 +142,8 @@ fn merge(conn: &Connection, model: &Model) -> Result<()> {
             continue;
         }
         let told: Vec<merge::Told> = stories.into_iter().map(|s| (s.headline, s.articles)).collect();
-        if let Some(answer) = merge::ask(model, &told).context("the model didn't answer")? {
-            review::save(conn, model, merge::RUBRIC, &answer, db::now_utc())?;
+        if let Some(answer) = merge::ask(model, &told).context(SILENT)? {
+            answers::save(conn, model, merge::RUBRIC, &answer, db::now_utc())?;
             joined += told.len() - answer.len();
         }
     }
@@ -129,61 +154,24 @@ fn merge(conn: &Connection, model: &Model) -> Result<()> {
     Ok(())
 }
 
-/// Cut apart the stories that are several events.
-fn split(conn: &Connection, model: &Model) -> Result<()> {
-    let answers = review::load(conn, Some(model), review::RUBRIC)?;
-    let mut stories = pipeline::to_read(conn, db::now_utc())?;
-    stories.retain(|s| s.articles.len() > 1 && !review::settled(&s.articles, &answers));
-    let (mut asked, mut cut, mut outcome) = (0, 0, Ok(()));
-    for s in &stories {
-        match review::ask(model, &items(conn, s)?) {
-            Ok(answer) => {
-                review::save(conn, model, review::RUBRIC, &answer, db::now_utc())?;
-                asked += 1;
-                cut += usize::from(answer.len() > 1);
-            }
-            Err(e) => {
-                outcome = Err(e);
-                break;
-            }
-        }
-    }
-    if asked > 0 {
-        eprintln!("split: {asked} stories read, {cut} cut");
-    }
-    if cut > 0 {
-        apply(conn)?;
-    }
-    outcome.context("the model didn't answer")
-}
-
 type Ask = fn(&Model, &[Vec<Item>]) -> Result<Vec<Verdict>, Failure>;
 
-/// Judge the stories a rubric hasn't yet, `at_once` to a call.
+/// Judge the stories a rubric hasn't yet, `at_once` to a call. What it said before failing counts.
 fn judge(conn: &Connection, model: &Model, whose: &str, mut stories: Vec<Story>, rubric: &str, at_once: usize, ask: Ask) -> Result<()> {
     let verdicts = judge::load(conn, Some(model), rubric)?;
     stories.retain(|s| !judge::settled(&s.articles, &verdicts));
-    let (mut judged, mut outcome) = (0, Ok(()));
-    for some in stories.chunks(at_once) {
+    let mut judged = 0;
+    let outcome = stories.chunks(at_once).try_for_each(|some| {
         let events = some.iter().map(|s| items(conn, s)).collect::<Result<Vec<_>>>()?;
-        match ask(model, &events) {
-            Ok(said) => {
-                for verdict in &said {
-                    judge::save(conn, model, rubric, verdict, db::now_utc())?;
-                }
-                judged += said.len();
-            }
-            Err(e) => {
-                outcome = Err(e);
-                break;
-            }
-        }
-    }
+        let said = ask(model, &events).context(SILENT)?;
+        judged += said.len();
+        said.iter().try_for_each(|verdict| judge::save(conn, model, rubric, verdict, db::now_utc()))
+    });
     if judged > 0 {
         eprintln!("judge: {judged} {whose} stories judged");
         apply(conn)?;
     }
-    outcome.context("the model didn't answer")
+    outcome
 }
 
 /// "fetched", "joined" (one was running: this waited for it) or "recent".

@@ -1,13 +1,13 @@
 //! The language model's merge: which of the day's stories are one story told twice, that the
 //! rules (cluster, local) kept apart for want of words in common. It reads every headline in
-//! one call, once review has split them into single stories.
+//! one call, once split has cut them into single stories.
 
 use std::collections::HashSet;
 
 use serde_json::{Value, json};
 
+use crate::engine::answers::Answer;
 use crate::engine::model::Item;
-use crate::engine::review::Answer;
 use crate::support::failure::Failure;
 use crate::support::llm::Model;
 

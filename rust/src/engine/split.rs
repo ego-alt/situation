@@ -1,19 +1,17 @@
 //! The language model's split: is a story one event, or several the rules (cluster, local) ran
-//! together? A story is asked about whole, its answer kept, and every
-//! regrouping cuts its groups as the answers say. The parts of a cut story are asked about the
-//! next round, like any story that has changed. With no answers the rules' groups stand.
+//! together? A story is asked about whole, its answer kept (answers.rs), and every regrouping
+//! cuts its groups as the answers say. The parts of a cut story are asked about the next round,
+//! like any story that has changed. With no answers the rules' groups stand.
 
 use std::cmp::Reverse;
 use std::collections::HashSet;
 
-use anyhow::Result;
-use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 
-use crate::engine::model::{Item, Time};
+use crate::engine::answers::Answer;
+use crate::engine::model::Item;
 use crate::engine::text::{Terms, cosine, tfidf};
 use crate::support::common;
-use crate::support::db::{self, t};
 use crate::support::failure::Failure;
 use crate::support::llm::Model;
 
@@ -34,9 +32,6 @@ Examples:
 - "President and Modi agree trade deal", "President sacks finance minister": two stories.
 
 First settle what the separate stories are, then place each article. Answer only by calling record_events, once, with every article in exactly one of them."#;
-
-/// One answer: the articles asked about, by id, as the events they report.
-pub type Answer = Vec<Vec<i64>>;
 
 fn tool() -> Value {
     json!({
@@ -156,19 +151,6 @@ fn sorted(group: Vec<Item>, answer: &Answer, terms: fn(&Item) -> Terms) -> Vec<V
     parts
 }
 
-/// The answers this model has given to a rubric (this one's, or merge's), oldest first; none without a model.
-pub fn load(conn: &Connection, model: Option<&Model>, rubric: &str) -> Result<Vec<Answer>> {
-    let Some(model) = model else { return Ok(vec![]) };
-    let mut stmt = conn.prepare("SELECT events FROM reviews WHERE asker = ? ORDER BY id")?;
-    let rows = stmt.query_map([model.asker(rubric)], |r| r.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(rows.iter().map(|e| serde_json::from_str(e)).collect::<serde_json::Result<_>>()?)
-}
-
-pub fn save(conn: &Connection, model: &Model, rubric: &str, answer: &Answer, now: Time) -> Result<()> {
-    conn.execute("INSERT INTO reviews (asker, events, at) VALUES (?, ?, ?)", params![model.asker(rubric), db::json_text(&json!(answer)), t(now)])?;
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -275,16 +257,5 @@ mod tests {
         assert_eq!(ask(&fake(vec![good]), &floods()).unwrap(), [vec![1, 2, 4], vec![3, 5]]);
         assert_eq!(ask(&fake(vec![bad]), &floods()).unwrap(), [vec![1, 2, 3, 4, 5]]);
         assert!(ask(&fake(vec![None]), &floods()).is_err());
-    }
-
-    #[test]
-    fn another_models_answers_are_not_used() {
-        let conn = crate::support::db::open(std::path::Path::new(":memory:")).unwrap();
-        let model = |name: &str| Model { url: String::new(), key: String::new(), name: name.into() };
-        let answer = vec![vec![1, 2], vec![3]];
-        save(&conn, &model("a"), RUBRIC, &answer, chrono::Utc::now()).unwrap();
-        assert_eq!(load(&conn, Some(&model("a")), RUBRIC).unwrap(), [answer]);
-        assert!(load(&conn, Some(&model("b")), RUBRIC).unwrap().is_empty());
-        assert!(load(&conn, None, RUBRIC).unwrap().is_empty());
     }
 }

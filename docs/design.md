@@ -41,7 +41,7 @@ Every fetch (every 15 minutes):
 2. **Cluster** items about the same event. The cluster key is TF-IDF over titles and summaries; items join when they're similar enough within 48 hours. A linked group is then cut into tight cores, and cores stay one story only if they share what happened, not just names: the Wainwright base fire and Alberta's referendum share "Alberta" and "Carney" but not "fire" or "vote", so one article mentioning both can't fuse them. Clusters live across fetches, so a story keeps its identity as it develops.
 
    The rules' groups are only candidates; the language model settles them, in two steps, each once a round:
-   - **Split** (`rust/src/engine/review.rs`): it reads every story that could be shown and has two reports or more, Hong Kong's too, and cuts apart any the rules ran together. What led up to an event and what came of it stay in its story: a truce, its breaches and the calls to extend it are one.
+   - **Split** (`rust/src/engine/split.rs`): it reads every story that could be shown and has two reports or more, Hong Kong's too, and cuts apart any the rules ran together. What led up to an event and what came of it stay in its story: a truce, its breaches and the calls to extend it are one.
    - **Merge** (`rust/src/engine/merge.rs`): it reads the headlines of the stories that leaves, one call for the world's and one for Hong Kong's, and joins those told twice in other words. Its joins are kept, and made again at every regrouping.
 3. **Judge** each cluster (`rust/src/engine/judge.rs`): the language model reads up to twenty of its articles, the newest first, and answers with a tier, or none, by how far the story reaches, and the country it happened in. Every story carried by two or more outlets is judged once, and again only when articles join it. It's never told how many outlets there are.
 4. **Tier** each story (`rust/src/engine/tier.rs`) with two rules:
@@ -94,7 +94,7 @@ To label a week and score the grouping on it:
 ```sh
 situation export week /tmp/situation.db /tmp/week.json   # the last full week's windows, bundled
 uv run python -I tools/label_week.py /tmp/week.json      # label it (steps in its docstring)
-situation train grouping                                 # score it (--review: with the language model's check)
+situation train grouping                                 # score it (--split: with the language model's split)
 situation export news /tmp/news.json.gz                  # then tools/fit_news.py /tmp/news.json.gz [--save]
 ```
 

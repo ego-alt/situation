@@ -10,8 +10,9 @@ use indexmap::IndexMap;
 use rusqlite::{Connection, params};
 
 use crate::engine::situations;
+use crate::engine::answers::Answer;
 use crate::engine::cluster;
-use crate::engine::{judge, local, merge, review};
+use crate::engine::{answers, judge, local, merge, split};
 use crate::engine::model::{Item, Time};
 use crate::engine::news::{is_news, news_only};
 use crate::engine::situations::Topic;
@@ -88,9 +89,9 @@ fn retire(conn: &Connection, gone: impl Iterator<Item = Story>) -> Result<()> {
 
 /// The rules' groups as the model has read them: split, then merged. A merged story that grows is
 /// read like any other, so its split holds too.
-fn as_read(groups: Vec<Vec<Item>>, checked: &[review::Answer], merged: &[review::Answer], terms: fn(&Item) -> Terms) -> Vec<Vec<Item>> {
-    let single = review::apply(groups, checked, terms);
-    review::apply(merge::apply(single, merged), checked, terms)
+fn as_read(groups: Vec<Vec<Item>>, splits: &[Answer], merges: &[Answer], terms: fn(&Item) -> Terms) -> Vec<Vec<Item>> {
+    let single = split::apply(groups, splits, terms);
+    split::apply(merge::apply(single, merges), splits, terms)
 }
 
 /// Regroup the window's articles into stories, carrying each over from the last round where
@@ -128,9 +129,9 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
         items.extend(extra);
     }
     let model = llm::model();
-    let merged = review::load(&tx, model.as_ref(), merge::RUBRIC)?;
-    let checked = review::load(&tx, model.as_ref(), review::RUBRIC)?;
-    let groups = as_read(cluster::groups(&items), &checked, &merged, cluster::terms);
+    let splits = answers::load(&tx, model.as_ref(), split::RUBRIC)?;
+    let merges = answers::load(&tx, model.as_ref(), merge::RUBRIC)?;
+    let groups = as_read(cluster::groups(&items), &splits, &merges, cluster::terms);
     let matched = match_itn(&groups, &latest_itn(&tx)?.items, 0.2);
     let (mut old, holding) = open(&tx, false)?;
     let mut claimed = HashSet::new();
@@ -148,7 +149,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     }
     let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span() && !is_feature(&a.title)).collect();
     let verdicts = judge::load(&tx, model.as_ref(), local::RUBRIC)?;
-    for group in as_read(local::groups(&today), &checked, &merged, local::pairs) {
+    for group in as_read(local::groups(&today), &splits, &merges, local::pairs) {
         let mut story = carry_over(&group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
         story.fill(&group, clean_title(&local::lead(&group).unwrap().title), Tier::Local, Some("HK"));
         story.reach = judge::verdict(&ids(&group), &verdicts).map(|v| v.tier);

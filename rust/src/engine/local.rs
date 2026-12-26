@@ -17,7 +17,7 @@ const ALIKE_CHARS: usize = 30;
 /// How much of it the model reads.
 const SUMMARY_CHARS: usize = 60;
 const ALIKE: f64 = 0.15;
-/// How many events the model sorts in one call.
+/// How many events the model judges in one call.
 pub const AT_ONCE: usize = 40;
 
 pub const RUBRIC: &str = "Sort Hong Kong's local news for someone who lives there: how much of the city does each numbered story reach? Not how loudly it's told.
@@ -81,7 +81,7 @@ fn prompt(events: &[Vec<Item>]) -> String {
     events.iter().enumerate().filter_map(line).collect::<Vec<_>>().join("\n")
 }
 
-/// A verdict on each event it sorted; one it left out is asked about again.
+/// A verdict on each event it judged; one it left out is asked about again.
 fn read(input: &Value, events: &[Vec<Item>]) -> Vec<Verdict> {
     let verdict = |said: &Value| {
         let event = events.get(usize::try_from(said["n"].as_u64()?).ok()?.checked_sub(1)?)?;
