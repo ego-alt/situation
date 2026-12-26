@@ -1,9 +1,92 @@
-//! Every service Situation reads besides the news outlets (outlets.rs): where it is, what
-//! it's called, what reads it. How often each is read belongs to the loop that reads it (server/job.rs, ingest/live/).
+//! Everything Situation reads from outside, in this one file: the news outlets, then every
+//! other service. Reading and making sense of them is ingest/ (the news and the live layers)
+//! and dispatch/ (the issue). How often each is read belongs to the loop that reads it
+//! (server/job.rs, ingest/live/).
 
-use super::Endpoint;
+/// A place Situation reads from.
+pub struct Endpoint {
+    /// Its key: source_status's, and the logs'.
+    pub key: &'static str,
+    /// Its name, as the page credits it.
+    pub name: &'static str,
+    pub url: &'static str,
+}
 
-// ---------- the news ----------
+// ---------- the news outlets ----------
+
+/// An outlet's feed.
+pub struct Feed {
+    pub key: &'static str,
+    pub name: &'static str,
+    pub url: &'static str,
+    /// Hong Kong's own news, in Chinese: LOCAL on the page.
+    pub local: bool,
+    /// Read through a Google News search of its site: titles only.
+    pub via_google: bool,
+    /// Its items all link to one page.
+    pub one_page: bool,
+    /// The links in it that aren't articles.
+    pub skip: &'static str,
+}
+
+const fn world(key: &'static str, name: &'static str, url: &'static str) -> Feed {
+    Feed { key, name, url, local: false, via_google: false, one_page: false, skip: "" }
+}
+
+const fn local(key: &'static str, name: &'static str, url: &'static str) -> Feed {
+    Feed { local: true, ..world(key, name, url) }
+}
+
+/// The last day of a site's articles, or a section's, from Google News.
+macro_rules! google {
+    (en, $site:literal) => { concat!("https://news.google.com/rss/search?q=when:1d+site:", $site, "&hl=en-US&gl=US&ceid=US:en") };
+    (hk, $site:literal) => { concat!("https://news.google.com/rss/search?q=when:1d+site:", $site, "&hl=zh-HK&gl=HK&ceid=HK:zh-Hant") };
+}
+
+pub static FEEDS: &[Feed] = &[
+    // the world
+    Feed { via_google: true, ..world("reuters", "Reuters", google!(en, "reuters.com/world")) },
+    Feed { via_google: true, ..world("ap", "AP", google!(en, "apnews.com")) },
+    world("bbc", "BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"),
+    world("guardian", "The Guardian", "https://www.theguardian.com/world/rss"),
+    world("nyt", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"),
+    world("aljazeera", "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
+    world("france24", "France 24", "https://www.france24.com/en/rss"),
+    world("dw", "DW", "https://rss.dw.com/rdf/rss-en-top"),
+    world("npr", "NPR", "https://feeds.npr.org/1004/rss.xml"),
+    world("lemonde", "Le Monde", "https://www.lemonde.fr/en/rss/une.xml"),
+    world("euronews", "Euronews", "https://www.euronews.com/rss"),
+    Feed { skip: r"/videos?/", ..world("bloomberg", "Bloomberg", "https://www.bloomberg.com/feeds/politics/news.rss") },
+    world("scmp", "SCMP", "https://www.scmp.com/rss/91/feed/"),
+    world("taipeitimes", "Taipei Times", "https://www.taipeitimes.com/xml/index.rss"),
+    world("cna", "CNA", "https://www.channelnewsasia.com/rssfeeds/8395986"),
+    // Hong Kong
+    local("rthk-local", "香港電台", "https://rthk9.rthk.hk/rthk/news/rss/c_expressnews_clocal.xml"),
+    local("mingpao", "明報", "https://news.mingpao.com/rss/ins/s00001.xml"),
+    local("yahoo-hk", "Yahoo 新聞", "https://hk.news.yahoo.com/rss/hong-kong"),
+    local("collective", "集誌社", "https://thecollectivehk.com/feed/"),
+    local("bastille", "巴士的報", "https://www.bastillepost.com/hongkong/feed"),
+    Feed { via_google: true, ..local("oncc", "東網", google!(hk, "hk.on.cc/hk/bkn/cnt/news")) },
+    Feed { via_google: true, ..local("stheadline", "星島頭條", google!(hk, "stheadline.com/society")) },
+    Feed { via_google: true, ..local("now", "Now 新聞", google!(hk, "news.now.com/home/local")) },
+    Feed { one_page: true, ..local("hko", "天文台", "https://rss.weather.gov.hk/rss/WeatherWarningSummaryv2_uc.xml") },
+];
+
+pub fn by_key(key: &str) -> Option<&'static Feed> {
+    FEEDS.iter().find(|s| s.key == key)
+}
+
+pub fn is_local(key: &str) -> bool {
+    by_key(key).is_some_and(|s| s.local)
+}
+
+/// The SQL condition for the articles of the world's news, leaving out Hong Kong's own.
+pub fn world_only() -> String {
+    let keys: Vec<String> = FEEDS.iter().filter(|s| s.local).map(|s| format!("'{}'", s.key)).collect();
+    format!("articles.source NOT IN ({})", keys.join(", "))
+}
+
+// ---------- the news (besides the outlets) ----------
 
 /// Wikipedia's "In the news" box: a few items a day picked by editors with a high, global
 /// bar, and an "Ongoing" list of long-running situations (ingest/fetch.rs, engine/ongoing.rs).

@@ -13,7 +13,7 @@ The day's news in the world and in Hong Kong, sorted by how far each story reach
 
 ## The news
 
-Twenty feeds are read every 15 minutes and grouped into stories. The stack's language model sorts the world's by how far they reach, never by how loudly they're covered.
+Twenty-four feeds are read every 15 minutes and grouped into stories. The stack's language model sorts the world's by how far they reach, never by how loudly they're covered.
 
 | Section | What's in it |
 |---|---|
@@ -87,7 +87,7 @@ The Pi has 1.9 GB for everything, so memory is what the app is built around: it 
 One Rust binary, `rust/src/`. Each folder's `mod.rs` says what's in it.
 
 ```
-sources/    what's read from outside: the outlets, every other service
+sources.rs  what's read from outside: the outlets, every other service
 ingest/     reading it: feeds, Wikipedia, disasters, the live layers
 engine/     the news: is it news, which story, how far it reaches
 geo/        countries, places, time zones, the map's projection

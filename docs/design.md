@@ -28,10 +28,10 @@ So the job isn't "more news". It's the day's news **once each and in order**, so
 | Wires (Google News search) | Reuters World, AP | The two agencies most newsrooms build on; their own feeds are gone, so they're read through a Google News site search, titles only. |
 | World desks (RSS) | BBC World, Guardian World, NYT World, Al Jazeera, France 24, DW, NPR World, Le Monde (English), Euronews, Bloomberg Politics (videos skipped) | Independent newsrooms on different continents; two of them on a story confirm it. |
 | Region (RSS) | SCMP, Taipei Times, CNA Asia | Asia seen from Asia. |
-| Hong Kong (RSS, in Chinese) | 香港電台, 明報, Yahoo 新聞, 集誌社, the Observatory's warnings | LOCAL. |
+| Hong Kong (in Chinese) | 香港電台, 明報, Yahoo 新聞, 集誌社, 巴士的報, the Observatory's warnings (RSS); 東網, 星島頭條, Now 新聞 (Google News search, titles only) | LOCAL. More newsrooms tell the day's big stories from the rest. |
 | Curated (Wikipedia) | "In the news" and its "Ongoing" list | Human editors with a high, global bar. A story it lists says so, and its wars get a track on the map. |
 
-Twitter/X is out: its API is expensive and its ranking is the problem being solved. Feeds are configured in `rust/src/sources/outlets.rs`.
+Twitter/X is out: its API is expensive and its ranking is the problem being solved. Feeds are configured in `rust/src/sources.rs`.
 
 ## How importance is decided
 

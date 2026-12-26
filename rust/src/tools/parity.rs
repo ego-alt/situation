@@ -11,7 +11,6 @@ use crate::geo;
 use crate::engine::{news, pipeline, tier};
 use crate::ml::{embed, learn};
 use crate::server::page;
-use crate::sources::outlets;
 use crate::support::{db, paths};
 use crate::support::cli::arg;
 
@@ -32,7 +31,7 @@ pub fn snapshot(args: &[String]) -> Result<()> {
             continue;
         }
         let source = i["source"].as_str().unwrap_or("").to_string();
-        let outlet = outlets::by_key(&source).map(|s| s.outlet.to_string()).unwrap_or_else(|| source.clone());
+        let outlet = source.clone();
         items.push(pipeline::FeedItem {
             url,
             outlet,

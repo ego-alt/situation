@@ -8,7 +8,7 @@ use regex::Regex;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
-use crate::sources::endpoints::CLEVELAND_ART;
+use crate::sources::CLEVELAND_ART;
 use crate::support::{common, http};
 use crate::support::db::Report;
 use crate::support::failure::{Failure, Fields, bad, int, s, truthy};

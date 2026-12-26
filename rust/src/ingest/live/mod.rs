@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 
 use crate::engine::model::Time;
 use crate::geo::projection::project;
-use crate::sources::endpoints::{ADSB_MILITARY, GPSJAM_MANIFEST, IODA_ALERTS, TZEVA_ADOM_ALERTS, TZEVA_ADOM_PLACES, UKRAINE_ALERTS};
+use crate::sources::{ADSB_MILITARY, GPSJAM_MANIFEST, IODA_ALERTS, TZEVA_ADOM_ALERTS, TZEVA_ADOM_PLACES, UKRAINE_ALERTS};
 use crate::support::failure::Failure;
 
 type Read = fn(Time) -> Result<(), Failure>;

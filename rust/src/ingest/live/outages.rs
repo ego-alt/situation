@@ -7,7 +7,7 @@ use chrono::{Duration, TimeZone, Utc};
 use serde_json::{Value, json};
 
 use crate::engine::model::Time;
-use crate::sources::endpoints::IODA_ALERTS;
+use crate::sources::IODA_ALERTS;
 use crate::support::http;
 use crate::support::failure::{Failure, Fields, bad, s};
 

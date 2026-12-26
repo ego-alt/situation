@@ -42,7 +42,7 @@ fn dropped_command(conn: &Connection, args: &[String]) -> Result<()> {
         return Ok(());
     };
     let since = db::t(db::now_utc() - Duration::hours(hours));
-    let mut stmt = conn.prepare(&format!("SELECT {} FROM articles WHERE articles.fetched >= ? AND {}", crate::engine::pipeline::ARTICLE_COLUMNS, crate::sources::outlets::world_only()))?;
+    let mut stmt = conn.prepare(&format!("SELECT {} FROM articles WHERE articles.fetched >= ? AND {}", crate::engine::pipeline::ARTICLE_COLUMNS, crate::sources::world_only()))?;
     let items: Vec<Item> = stmt.query_map([since], crate::engine::pipeline::article_row)?.collect::<rusqlite::Result<Vec<_>>>()?.iter().map(|a| a.as_item()).collect();
     let Some(chances) = news::chances(&items, &model) else {
         println!("the news model can't be applied (no embedding model, or saved for other evidence)");

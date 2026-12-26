@@ -9,7 +9,7 @@ use chrono::{Datelike, Duration, FixedOffset, NaiveDate};
 use serde_json::{Map, Value, json};
 
 use crate::server::page::iso;
-use crate::sources::endpoints::{ESPN_UFC, IFSC_CALENDAR};
+use crate::sources::{ESPN_UFC, IFSC_CALENDAR};
 use crate::support::{common, http};
 use crate::support::db::Report;
 use crate::support::failure::{Failure, Fields, bad, s, text};

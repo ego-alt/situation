@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 use crate::engine::news;
 use crate::engine::model::Item;
 use crate::ml::embed;
-use crate::sources::outlets::{by_key, world_only};
+use crate::sources::{by_key, world_only};
 use crate::support::cli::arg;
 use crate::tools::groundtruth;
 use crate::tools::groundtruth::{piece, read_gz, read_snapshot};

@@ -11,9 +11,9 @@ use crate::engine::news::{formats, is_news};
 use crate::engine::tier::{Tier, clean_title, headline, is_headline, match_itn, pick_headline, world};
 use crate::engine::text::main_country;
 use crate::geo::{places, spots};
+use crate::ingest::fetch::topic_page;
 use crate::ml::learn;
 use crate::server::page::develops;
-use crate::sources::outlets::by_key;
 use crate::tools::groundtruth::read_snapshot;
 
 fn now() -> Time {
@@ -47,7 +47,7 @@ fn article(source: &str, title: &str, hours: i64) -> Item {
     Item {
         id: 0,
         source: source.into(),
-        outlet: by_key(source).unwrap().outlet.into(),
+        outlet: source.into(),
         title: title.into(),
         summary: None,
         url: format!("https://example.com/{source}/{hours}"),
@@ -100,7 +100,7 @@ fn riots_in_two_countries_are_two_stories() {
             Item {
                 id: n as i64,
                 source: source.into(),
-                outlet: by_key(source).unwrap().outlet.into(),
+                outlet: source.into(),
                 title: a["title"].as_str().unwrap().into(),
                 summary: a["summary"].as_str().filter(|s| !s.is_empty()).map(str::to_string),
                 url: format!("https://example.com/{n}"),
@@ -218,6 +218,8 @@ fn headlines_skip_live_blogs_emoji_labels_and_topic_pages() {
     assert_eq!(clean_title("🔴Live: Paris braces"), "Paris braces");
     assert_eq!(clean_title("France protests escalate with riots – The Latest"), "France protests escalate with riots");
     assert!(!is_headline("Saudi Arabia"));
+    assert!(topic_page("香港01") && topic_page("Asia | Reuters"));
+    assert!(!topic_page("破邊洲聖誕實施第二階段預約制") && !topic_page("聖誕節 | 西九巨型聖誕樹吸客人頭湧湧"));
 }
 
 // ---------- places ----------

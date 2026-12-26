@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::engine::model::Time;
 use crate::engine::text::{Terms, cosine, tfidf, tokens};
 use crate::server::page::iso;
-use crate::sources::outlets::by_key;
+use crate::sources::by_key;
 use crate::support::db::t;
 
 // ---------- the reading ----------

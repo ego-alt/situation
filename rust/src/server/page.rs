@@ -17,7 +17,7 @@ use crate::engine::tier::{Tier, clean_title, is_headline};
 use crate::engine::text::tokens;
 use crate::geo::projection::project;
 use crate::ingest::signals;
-use crate::sources::outlets::by_key;
+use crate::sources::by_key;
 use crate::support::{db, failure};
 use crate::support::db::t;
 

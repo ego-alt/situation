@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::engine::model::Time;
 use crate::server::page::iso;
-use crate::sources::endpoints::{POLYMARKET_EVENTS, POLYMARKET_MARKET};
+use crate::sources::{POLYMARKET_EVENTS, POLYMARKET_MARKET};
 use crate::support::http;
 use crate::support::failure::{Failure, Fields, bad, text, truthy};
 

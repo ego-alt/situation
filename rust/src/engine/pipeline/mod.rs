@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 
 use crate::engine::model::Time;
 use crate::engine::tier::Tier;
-use crate::sources::outlets::FEEDS;
+use crate::sources::FEEDS;
 use crate::support::db;
 use crate::support::db::t;
 

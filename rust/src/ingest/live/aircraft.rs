@@ -4,7 +4,7 @@
 use serde_json::{Value, json};
 
 use crate::engine::model::Time;
-use crate::sources::endpoints::ADSB_MILITARY;
+use crate::sources::ADSB_MILITARY;
 use crate::support::http;
 use crate::support::failure::{Failure, Fields, bad, s};
 

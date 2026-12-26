@@ -8,7 +8,7 @@ use regex::Regex;
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 
-use crate::sources::endpoints::{WIKIDATA, WIKIMEDIA_COMMONS, WIKIPEDIA_SUMMARY, WIKIPEDIA_ZH};
+use crate::sources::{WIKIDATA, WIKIMEDIA_COMMONS, WIKIPEDIA_SUMMARY, WIKIPEDIA_ZH};
 use crate::support::{common, http};
 use crate::support::db::Report;
 use crate::support::failure::{Failure, Fields, bad};

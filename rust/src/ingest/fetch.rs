@@ -6,8 +6,8 @@ use regex::Regex;
 
 use crate::engine::pipeline::{FeedItem, Itn};
 use crate::ingest::feed;
-use crate::sources::endpoints::WIKIPEDIA_ITN;
-use crate::sources::outlets::{Feed, FEEDS};
+use crate::sources::WIKIPEDIA_ITN;
+use crate::sources::{Feed, FEEDS};
 use crate::support::{common, http};
 use crate::support::db::Report;
 use crate::support::failure::Fields;
@@ -36,8 +36,12 @@ pub fn web_link(url: Option<&str>) -> Option<String> {
     (head.starts_with("http://") || head.starts_with("https://")).then(|| u.to_string())
 }
 
-/// A topic or section page in Google's feed, not an article.
+/// A topic or section page in Google's feed, not an article. Chinese has no spaces to count
+/// words by, and its headlines use the bar.
 pub fn topic_page(title: &str) -> bool {
+    if !title.is_ascii() && title.contains(|c| ('\u{4E00}'..='\u{9FFF}').contains(&c)) {
+        return title.chars().count() < 8;
+    }
     common::split(title).len() < 4 || title.contains(" | ")
 }
 
@@ -72,7 +76,7 @@ pub fn fetch_source(source: &Feed) -> Result<Vec<FeedItem>, Failure> {
         items.push(FeedItem {
             url,
             source: source.key.to_string(),
-            outlet: source.outlet.to_string(),
+            outlet: source.key.to_string(),
             title,
             summary: Some(summary),
             published: e.published,

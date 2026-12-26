@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use serde_json::Value;
 
 use crate::engine::model::Item;
-use crate::sources::outlets::by_key;
+use crate::sources::by_key;
 use crate::support::db::iso_time;
 
 /// A window's articles.
@@ -33,7 +33,7 @@ pub fn read_snapshot(data: &Value) -> Result<Snapshot> {
         items.push(Item {
             id: n as i64,
             source: src.key.into(),
-            outlet: src.outlet.into(),
+            outlet: src.key.into(),
             title: i["title"].as_str().unwrap_or("").into(),
             summary: i["summary"].as_str().map(str::to_string),
             url,

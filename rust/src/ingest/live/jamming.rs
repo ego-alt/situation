@@ -5,7 +5,7 @@
 use serde_json::{Value, json};
 
 use crate::engine::model::Time;
-use crate::sources::endpoints::{GPSJAM_DAYS, GPSJAM_MANIFEST};
+use crate::sources::{GPSJAM_DAYS, GPSJAM_MANIFEST};
 use crate::support::http;
 use crate::support::failure::{Failure, bad};
 

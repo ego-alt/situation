@@ -17,7 +17,7 @@ use crate::engine::news::{is_news, news_only};
 use crate::engine::situations::Topic;
 use crate::engine::text::main_country;
 use crate::engine::tier::{Tier, clean_title, headline, match_itn, world};
-use crate::sources::outlets::is_local;
+use crate::sources::is_local;
 use crate::support::common::{self, Counter};
 use crate::support::{db, llm};
 use crate::support::db::t;
