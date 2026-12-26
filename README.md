@@ -13,13 +13,13 @@ The day's news in the world and in Hong Kong, sorted by how far each story reach
 
 ## The news
 
-Twenty-four feeds are read every 15 minutes and grouped into stories. The stack's language model sorts the world's by how far they reach, never by how loudly they're covered.
+Twenty-four feeds are read every 15 minutes and grouped into stories. The stack's language model sorts them by how far they reach, never by how loudly they're covered.
 
 | Section | What's in it |
 |---|---|
 | **FLASH** | Grave and just happened: a war, a coup, a disaster a whole country stops for. PRIORITY after half a day. |
 | **PRIORITY** | Reaches well beyond where it happened: world affairs, a landmark ruling, a giant company banned, a real breakthrough. |
-| **LOCAL** | Hong Kong's own news, in Chinese, from its newsrooms and the Observatory. Eight stories, not sorted by the model. |
+| **LOCAL** | Hong Kong's own news, in Chinese, from its newsrooms and the Observatory. The eight that reach the most of the city. |
 | **ROUTINE** | Real news that stays with one company, city or court. |
 
 Sport, ceremonies and celebrity life are left out. A world story needs two outlets.
@@ -28,6 +28,35 @@ Sport, ceremonies and celebrity life are left out. A world story needs two outle
 - **Signals** are disaster alerts and strong earthquakes, often seen before the news.
 - **Your list**: tap a section's bar to fold it, swipe a headline away (with Undo), and see what's *new* or *updated* since your last visit.
 - **Honest about itself**: the page says when its news is old, a feed has gone quiet or you're signed out.
+
+## How a story gets on the page
+
+```mermaid
+flowchart TD
+    feeds["<b>24 news feeds</b><br>every 15 minutes"]
+    feeds -->|World| news["<b>Is it news?</b><br>small trained model"]
+    feeds -->|Hong Kong| pairs["<b>Group by event</b><br>shared characters"]
+    news --> group["<b>Group by event</b><br>shared words"]
+    group --> judge["<b>LLM 1 · Judge</b><br>tier and country"]
+    judge --> review["<b>LLM 2 · Check</b><br>one event or more?"]
+    review -.->|cut in parts| judge
+    review --> running["<b>Running stories</b><br>events, one topic"]
+    pairs --> sort["<b>LLM 3 · Sort</b><br>reach in the city"]
+    running --> page["<b>The page</b>"]
+    sort --> page
+    classDef llm fill:#1f4e8c,stroke:#1f4e8c,color:#ffffff
+    class judge,review,sort llm
+```
+
+Blue is the language model, on the Mac mini. Everything else runs on the Pi.
+
+| Call | How many | When |
+|---|---|---|
+| **1. Judge** | One for each world story two outlets carry | It's new, or reports have joined it |
+| **2. Check** | One for each world story on the page | The same |
+| **3. Sort** | One for every 40 Hong Kong stories | The same |
+
+The page never waits for the model: it's made up by the rules first, then again with the answers, which are kept for the next rounds. It only sorts: every headline is an outlet's own.
 
 ## The map
 
@@ -69,7 +98,7 @@ Tests and lint: `cargo test --release` and `cargo clippy --release --all-targets
 
 | Variable | Does |
 |---|---|
-| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The language model. Without it, world stories four outlets carry are PRIORITY and the others aren't shown. |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The language model. Without it, world stories four outlets carry are PRIORITY and the others aren't shown, and Hong Kong's go by how many outlets carry them. |
 | `FETCH_EVERY_MINUTES` | How often to fetch (default 15) |
 | `FETCH_LOOP=0` | Fetch only by command |
 | `LEARNED=0` | Hand rules instead of the trained news model |
