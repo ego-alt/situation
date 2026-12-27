@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 use crate::engine::news;
 use crate::engine::model::Item;
 use crate::ml::embed;
-use crate::sources::{by_key, world_only};
+use crate::sources::{Feed, by_key, world_only};
 use crate::support::{cli::arg, common};
 use crate::tools::groundtruth;
 use crate::tools::groundtruth::{piece, read_gz, read_snapshot};
@@ -50,7 +50,7 @@ fn news_command(out: &str) -> Result<()> {
     let mut articles: Vec<(Item, String, bool)> = vec![];
     for w in groundtruth::windows(&dir, groundtruth::KEEP_WEEKS)? {
         for a in &w.snapshot.items {
-            let google = by_key(&a.source).is_some_and(|s| s.via_google);
+            let google = by_key(&a.source).is_some_and(Feed::via_google);
             if let Some(&is_news) = w.news.get(&a.url)
                 && !(google && crate::ingest::fetch::topic_page(&a.title))
             {

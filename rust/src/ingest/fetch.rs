@@ -63,7 +63,7 @@ pub fn fetch_source(source: &Feed) -> Result<Vec<FeedItem>, Failure> {
             url = format!("{url}#{}", e.published.map_or(0, |at| at.timestamp()));
         }
         let mut summary = CREDIT.replace(&text(e.summary.as_deref(), 400), "").into_owned();
-        if source.via_google {
+        if source.via_google() {
             summary = String::new();
             if let Some(name) = e.source.as_deref().filter(|n| !n.is_empty()) {
                 let tail = format!(" - {name}");

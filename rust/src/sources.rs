@@ -21,16 +21,21 @@ pub struct Feed {
     pub url: &'static str,
     /// Hong Kong's own news, in Chinese: LOCAL on the page.
     pub local: bool,
-    /// Read through a Google News search of its site: titles only.
-    pub via_google: bool,
     /// Its items all link to one page.
     pub one_page: bool,
     /// The links in it that aren't articles.
     pub skip: &'static str,
 }
 
+impl Feed {
+    /// Read through a Google News search of its site: titles only.
+    pub fn via_google(&self) -> bool {
+        self.url.starts_with("https://news.google.com/")
+    }
+}
+
 const fn world(key: &'static str, name: &'static str, url: &'static str) -> Feed {
-    Feed { key, name, url, local: false, via_google: false, one_page: false, skip: "" }
+    Feed { key, name, url, local: false, one_page: false, skip: "" }
 }
 
 const fn local(key: &'static str, name: &'static str, url: &'static str) -> Feed {
@@ -45,8 +50,8 @@ macro_rules! google {
 
 pub static FEEDS: &[Feed] = &[
     // the world
-    Feed { via_google: true, ..world("reuters", "Reuters", google!(en, "reuters.com/world")) },
-    Feed { via_google: true, ..world("ap", "AP", google!(en, "apnews.com")) },
+    world("reuters", "Reuters", google!(en, "reuters.com/world")),
+    world("ap", "AP", google!(en, "apnews.com")),
     world("bbc", "BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"),
     world("guardian", "The Guardian", "https://www.theguardian.com/world/rss"),
     world("nyt", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"),
@@ -60,7 +65,7 @@ pub static FEEDS: &[Feed] = &[
     world("euronews", "Euronews", "https://www.euronews.com/rss"),
     Feed { skip: r"/videos?/", ..world("bloomberg", "Bloomberg", "https://www.bloomberg.com/feeds/politics/news.rss") },
     world("scmp", "SCMP", "https://www.scmp.com/rss/91/feed/"),
-    Feed { via_google: true, ..world("nikkei", "Nikkei Asia", google!(en, "asia.nikkei.com")) },
+    world("nikkei", "Nikkei Asia", google!(en, "asia.nikkei.com")),
     world("cna", "CNA", "https://www.channelnewsasia.com/rssfeeds/8395986"),
     // Hong Kong
     local("rthk-local", "香港電台", "https://rthk9.rthk.hk/rthk/news/rss/c_expressnews_clocal.xml"),
@@ -68,9 +73,9 @@ pub static FEEDS: &[Feed] = &[
     local("yahoo-hk", "Yahoo 新聞", "https://hk.news.yahoo.com/rss/hong-kong"),
     local("collective", "集誌社", "https://thecollectivehk.com/feed/"),
     local("bastille", "巴士的報", "https://www.bastillepost.com/hongkong/feed"),
-    Feed { via_google: true, ..local("oncc", "東網", google!(hk, "hk.on.cc/hk/bkn/cnt/news")) },
-    Feed { via_google: true, ..local("stheadline", "星島頭條", google!(hk, "stheadline.com/society")) },
-    Feed { via_google: true, ..local("now", "Now 新聞", google!(hk, "news.now.com/home/local")) },
+    local("oncc", "東網", google!(hk, "hk.on.cc/hk/bkn/cnt/news")),
+    local("stheadline", "星島頭條", google!(hk, "stheadline.com/society")),
+    local("now", "Now 新聞", google!(hk, "news.now.com/home/local")),
     Feed { one_page: true, ..local("hko", "天文台", "https://rss.weather.gov.hk/rss/WeatherWarningSummaryv2_uc.xml") },
 ];
 
