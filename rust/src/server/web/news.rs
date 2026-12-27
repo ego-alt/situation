@@ -32,8 +32,7 @@ fn news(app: &App, c: &rusqlite::Connection) -> Result<News> {
     {
         return Ok(n.clone());
     }
-    let body = page::published(c, db::now_utc())?;
-    let made = c.query_row("SELECT made FROM pages WHERE id = 1", [], |r| r.get(0))?;
+    let (made, body) = page::published(c, db::now_utc())?;
     let fresh = News { made, etag: etag(&body).into(), body: body.into() };
     *app.news.lock().unwrap() = Some(fresh.clone());
     Ok(fresh)
@@ -58,29 +57,30 @@ pub(super) async fn situation(State(app): State<Shared>, headers: HeaderMap) -> 
     let a = app.clone();
     let news = query(&app, move |c| news(&a, c)).await?;
     let tag = news.etag.to_string();
-    if has(&headers, &tag) {
-        return Ok((StatusCode::NOT_MODIFIED, [(header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())]).into_response());
-    }
-    Ok(([(header::CONTENT_TYPE, "application/json".to_string()), (header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())], news.body.to_string())
-        .into_response())
+    Ok(tagged(&headers, tag, news.body.to_string()))
 }
 
-/// The live layers (ingest/live/), with an ETag: the page asks every 30 seconds.
-fn tagged(headers: &HeaderMap, body: String) -> Response {
-    let tag = etag(&body);
+/// JSON with its ETag, or "not modified" to a page that has it.
+fn tagged(headers: &HeaderMap, tag: String, body: String) -> Response {
     if has(headers, &tag) {
         return (StatusCode::NOT_MODIFIED, [(header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())]).into_response();
     }
     ([(header::CONTENT_TYPE, "application/json".to_string()), (header::ETAG, tag), (header::CACHE_CONTROL, "no-cache".into())], body).into_response()
 }
 
+/// The live layers (ingest/live/): the page asks every 30 seconds.
+fn live(headers: &HeaderMap, layers: impl ToString) -> Response {
+    let body = layers.to_string();
+    tagged(headers, etag(&body), body)
+}
+
 pub(super) async fn live_now(headers: HeaderMap) -> Response {
-    tagged(&headers, crate::ingest::live::now().to_string())
+    live(&headers, crate::ingest::live::now())
 }
 
 pub(super) async fn live_jamming(headers: HeaderMap) -> Response {
     match crate::ingest::live::jamming() {
-        Some(j) => tagged(&headers, j.to_string()),
+        Some(j) => live(&headers, j),
         None => error(StatusCode::SERVICE_UNAVAILABLE, "not read yet"),
     }
 }

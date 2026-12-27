@@ -92,12 +92,12 @@ pub fn publish(conn: &Connection, now: Time) -> Result<String> {
     Ok(body)
 }
 
-/// The page as last made up (now, the first time).
-pub fn published(conn: &Connection, now: Time) -> Result<String> {
-    let body: Option<String> = conn.query_row("SELECT body FROM pages WHERE id = 1", [], |r| r.get(0)).optional()?;
-    match body {
-        Some(b) => Ok(b),
-        None => publish(conn, now),
+/// The page as last made up (now, the first time), and when.
+pub fn published(conn: &Connection, now: Time) -> Result<(String, String)> {
+    let kept = conn.query_row("SELECT made, body FROM pages WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
+    match kept {
+        Some(page) => Ok(page),
+        None => Ok((t(now), publish(conn, now)?)),
     }
 }
 
