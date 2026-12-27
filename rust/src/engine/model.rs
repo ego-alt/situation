@@ -32,8 +32,6 @@ pub struct Place {
     pub name: String,
     pub lat: f64,
     pub lon: f64,
-    pub x: f64,
-    pub y: f64,
 }
 
 /// A city or region an article names (geo.spots), as stored in articles.spots.

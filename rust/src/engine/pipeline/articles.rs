@@ -34,11 +34,10 @@ pub fn store(conn: &Connection, items: &[FeedItem]) -> Result<usize> {
             None => {
                 let s = article_spots(&item.title, item.summary.as_deref());
                 tx.execute(
-                    "INSERT INTO articles (url, source, outlet, title, summary, published, fetched, spots, updated) \
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO articles (url, source, title, summary, published, fetched, spots, updated) \
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                     params![
-                        item.url, item.source, item.source,
-                        item.title, item.summary, item.published.map(t), t(db::now_utc()),
+                        item.url, item.source, item.title, item.summary, item.published.map(t), t(db::now_utc()),
                         db::json_text(&serde_json::to_value(&s)?), item.updated.map(t)
                     ],
                 )?;
@@ -58,7 +57,7 @@ pub fn store(conn: &Connection, items: &[FeedItem]) -> Result<usize> {
 }
 
 /// The cities and regions an article names, worked out once when it's stored.
-pub fn article_spots(title: &str, summary: Option<&str>) -> Vec<Spot> {
+fn article_spots(title: &str, summary: Option<&str>) -> Vec<Spot> {
     spots(&format!("{title}. {}", summary.unwrap_or("")))
 }
 
@@ -73,7 +72,7 @@ pub struct Article {
     pub published: Option<Time>,
     pub updated: Option<Time>,
     pub fetched: Option<Time>,
-    pub spots: Option<Vec<Spot>>,
+    pub spots: Vec<Spot>,
 }
 
 pub const ARTICLE_COLUMNS: &str =
@@ -91,7 +90,7 @@ pub fn article_row(r: &rusqlite::Row) -> rusqlite::Result<Article> {
         published: db::opt_time(r.get(5)?),
         updated: db::opt_time(r.get(6)?),
         fetched: db::opt_time(r.get(7)?),
-        spots: spots.and_then(|s| serde_json::from_str(&s).ok()),
+        spots: spots.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default(),
     })
 }
 

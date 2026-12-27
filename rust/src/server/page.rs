@@ -144,13 +144,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
                             "published": iso(a.at()), "updated": iso(revised)}));
     }
     let spots = story_spots(s, articles);
-    let (x, y) = match (s.lat, s.lon) {
-        (Some(lat), Some(lon)) => {
-            let (x, y) = project(lon, lat);
-            (json!(x), json!(y))
-        }
-        _ => (json!(s.x), json!(s.y)),
-    };
+    let (x, y) = s.point().unzip();
     let zone = {
         let here = spots.iter().find(|p| p["iso"].as_str() == s.iso.as_deref());
         match here {
@@ -194,7 +188,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
 fn story_spots(s: &Story, articles: &HashMap<i64, Article>) -> Vec<Value> {
     let mut counts: indexmap::IndexMap<(String, String), (crate::engine::model::Spot, usize)> = indexmap::IndexMap::new();
     for a in s.members(articles) {
-        for sp in a.spots.as_deref().unwrap_or(&[]) {
+        for sp in &a.spots {
             counts.entry((sp.name.clone(), sp.iso.clone())).or_insert((sp.clone(), 0)).1 += 1;
         }
     }

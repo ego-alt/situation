@@ -23,7 +23,7 @@ use crate::support::common::{self, Counter};
 use crate::support::{db, llm};
 use crate::support::db::t;
 
-use super::articles::{Article, article_spots, in_window};
+use super::articles::{Article, in_window};
 use super::itn::latest_itn;
 use super::shown_span;
 use super::stories::{Story, delete_story, insert_story, load_stories, update_story, write_articles};
@@ -101,14 +101,7 @@ fn as_read(groups: Vec<Vec<Item>>, splits: &[Answer], merges: &[Answer], terms: 
 /// the stories that left the window closed or deleted, then each running story in turn.
 pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let tx = conn.unchecked_transaction()?;
-    let mut articles = in_window(&tx, now)?;
-    for a in &mut articles {
-        if a.spots.is_none() {
-            let s = article_spots(&a.title, a.summary.as_deref());
-            tx.execute("UPDATE articles SET spots = ? WHERE id = ?", params![db::json_text(&serde_json::to_value(&s)?), a.id])?;
-            a.spots = Some(s);
-        }
-    }
+    let articles = in_window(&tx, now)?;
     let (own, every): (Vec<Item>, Vec<Item>) = articles.iter().map(Article::as_item).partition(|a| is_local(&a.source));
     let mut items = news_only(&every);
     let day_start = now - situations::day();

@@ -8,7 +8,7 @@ use rusqlite::{Connection, params};
 use crate::engine::model::{Item, Place, Time};
 use crate::engine::situations;
 use crate::engine::tier::Tier;
-use crate::geo::country_place;
+use crate::geo::{country_place, projection::project};
 use crate::support::db;
 use crate::support::db::t;
 
@@ -28,8 +28,6 @@ pub struct Story {
     pub place: Option<String>,
     pub lat: Option<f64>,
     pub lon: Option<f64>,
-    pub x: Option<f64>,
-    pub y: Option<f64>,
     pub first_seen: Option<Time>,
     pub newest: Option<Time>,
     pub closed: bool,
@@ -42,7 +40,7 @@ pub struct Story {
 }
 
 pub const STORY_COLUMNS: &str = "stories.id, stories.headline, stories.tier, stories.outlets, \
-    stories.itn, stories.iso, stories.place, stories.lat, stories.lon, stories.x, stories.y, stories.first_seen, \
+    stories.itn, stories.iso, stories.place, stories.lat, stories.lon, stories.first_seen, \
     stories.newest, stories.closed, stories.shown, stories.running, stories.run_id, stories.reach";
 
 pub fn story_row(r: &rusqlite::Row) -> rusqlite::Result<Story> {
@@ -56,15 +54,13 @@ pub fn story_row(r: &rusqlite::Row) -> rusqlite::Result<Story> {
         place: r.get(6)?,
         lat: r.get(7)?,
         lon: r.get(8)?,
-        x: r.get(9)?,
-        y: r.get(10)?,
-        first_seen: db::opt_time(r.get(11)?),
-        newest: db::opt_time(r.get(12)?),
-        closed: r.get(13)?,
-        shown: r.get(14)?,
-        running: r.get(15)?,
-        run_id: r.get(16)?,
-        reach: r.get(17)?,
+        first_seen: db::opt_time(r.get(9)?),
+        newest: db::opt_time(r.get(10)?),
+        closed: r.get(11)?,
+        shown: r.get(12)?,
+        running: r.get(13)?,
+        run_id: r.get(14)?,
+        reach: r.get(15)?,
         articles: vec![],
     })
 }
@@ -77,9 +73,13 @@ impl Story {
     pub(super) fn new(running: bool, now: Time) -> Story {
         Story {
             id: None, headline: String::new(), tier: Tier::None, reach: None, outlets: 0, itn: None, iso: None,
-            place: None, lat: None, lon: None, x: None, y: None, first_seen: Some(now), newest: None, closed: false,
+            place: None, lat: None, lon: None, first_seen: Some(now), newest: None, closed: false,
             shown: false, running, run_id: None, articles: vec![],
         }
+    }
+    /// Where it is on the map.
+    pub fn point(&self) -> Option<(f64, f64)> {
+        Some(project(self.lon?, self.lat?))
     }
     /// Its articles, in its own order.
     pub fn members<'a>(&'a self, articles: &'a HashMap<i64, Article>) -> impl Iterator<Item = &'a Article> {
@@ -101,7 +101,6 @@ impl Story {
     }
     fn set_place(&mut self, place: Option<Place>) {
         (self.lat, self.lon) = place.as_ref().map(|p| (p.lat, p.lon)).unzip();
-        (self.x, self.y) = place.as_ref().map(|p| (p.x, p.y)).unzip();
         (self.iso, self.place) = place.map(|p| (p.iso, p.name)).unzip();
     }
 }
@@ -139,10 +138,10 @@ pub fn load_stories(conn: &Connection, sql_where: &str, p: impl rusqlite::Params
 
 pub(super) fn insert_story(conn: &Connection, s: &mut Story) -> Result<()> {
     conn.prepare_cached(
-        "INSERT INTO stories (headline, tier, outlets, itn, iso, place, lat, lon, x, y, first_seen, newest, \
-         closed, running, run_id, shown, reach) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO stories (headline, tier, outlets, itn, iso, place, lat, lon, first_seen, newest, \
+         closed, running, run_id, shown, reach) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )?
-    .execute(params![s.headline, s.tier, s.outlets, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
+    .execute(params![s.headline, s.tier, s.outlets, s.itn, s.iso, s.place, s.lat, s.lon,
                 s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown, s.reach])?;
     s.id = Some(conn.last_insert_rowid());
     Ok(())
@@ -151,9 +150,9 @@ pub(super) fn insert_story(conn: &Connection, s: &mut Story) -> Result<()> {
 pub(super) fn update_story(conn: &Connection, s: &Story) -> Result<()> {
     conn.prepare_cached(
         "UPDATE stories SET headline = ?, tier = ?, outlets = ?, itn = ?, iso = ?, place = ?, lat = ?, \
-         lon = ?, x = ?, y = ?, first_seen = ?, newest = ?, closed = ?, running = ?, run_id = ?, shown = ?, reach = ? WHERE id = ?",
+         lon = ?, first_seen = ?, newest = ?, closed = ?, running = ?, run_id = ?, shown = ?, reach = ? WHERE id = ?",
     )?
-    .execute(params![s.headline, s.tier, s.outlets, s.itn, s.iso, s.place, s.lat, s.lon, s.x, s.y,
+    .execute(params![s.headline, s.tier, s.outlets, s.itn, s.iso, s.place, s.lat, s.lon,
                 s.first_seen.map(t), s.newest.map(t), s.closed, s.running, s.run_id, s.shown, s.reach, s.id])?;
     Ok(())
 }

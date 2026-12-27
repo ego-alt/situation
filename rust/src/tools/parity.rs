@@ -98,9 +98,10 @@ fn dump_stories(conn: &rusqlite::Connection) -> Result<Vec<Value>> {
         .map(|s| {
             let u = urls(s);
             let run = s.run_id.and_then(|r| by_id.get(&r)).map(|p| urls(p).into_iter().take(1).collect::<Vec<_>>());
+            let (x, y) = s.point().unzip();
             let v = json!({
                 "urls": u, "headline": s.headline, "tier": s.tier.name(), "outlets": s.outlets, "itn": s.itn, "iso": s.iso, "place": s.place, "lat": s.lat, "lon": s.lon,
-                "x": s.x, "y": s.y, "closed": s.closed, "shown": s.shown, "running": s.running, "run": run,
+                "x": x, "y": y, "closed": s.closed, "shown": s.shown, "running": s.running, "run": run,
             });
             (s.running, u, v)
         })

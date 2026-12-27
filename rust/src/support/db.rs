@@ -11,7 +11,7 @@ use crate::engine::model::Time;
 
 pub const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS articles (
-	id INTEGER NOT NULL, url VARCHAR NOT NULL, source VARCHAR NOT NULL, outlet VARCHAR NOT NULL,
+	id INTEGER NOT NULL, url VARCHAR NOT NULL, source VARCHAR NOT NULL,
 	title VARCHAR NOT NULL, summary VARCHAR, published DATETIME, fetched DATETIME,
 	spots JSON, updated DATETIME, PRIMARY KEY (id), UNIQUE (url));
 CREATE INDEX IF NOT EXISTS ix_articles_source ON articles (source);
@@ -20,7 +20,7 @@ CREATE INDEX IF NOT EXISTS ix_articles_published ON articles (published);
 CREATE TABLE IF NOT EXISTS stories (
 	id INTEGER NOT NULL, headline VARCHAR NOT NULL, tier VARCHAR NOT NULL,
 	outlets INTEGER NOT NULL, itn VARCHAR, iso VARCHAR, place VARCHAR,
-	lat FLOAT, lon FLOAT, x FLOAT, y FLOAT, first_seen DATETIME, newest DATETIME,
+	lat FLOAT, lon FLOAT, first_seen DATETIME, newest DATETIME,
 	closed BOOLEAN NOT NULL DEFAULT 0, running BOOLEAN NOT NULL DEFAULT 0, run_id INTEGER,
 	shown BOOLEAN NOT NULL DEFAULT 0, reach VARCHAR, PRIMARY KEY (id));
 CREATE INDEX IF NOT EXISTS ix_stories_tier ON stories (tier);
@@ -83,10 +83,13 @@ pub fn open(path: &std::path::Path) -> Result<Connection> {
 }
 
 /// Columns come and gone since databases were made.
-const CHANGES: [(&str, &str, &str); 5] = [
+const CHANGES: [(&str, &str, &str); 8] = [
     ("stories", "score", "DROP COLUMN score"),
     ("stories", "leads", "DROP COLUMN leads"),
+    ("stories", "x", "DROP COLUMN x"),
+    ("stories", "y", "DROP COLUMN y"),
     ("articles", "position", "DROP COLUMN position"),
+    ("articles", "outlet", "DROP COLUMN outlet"),
     ("verdicts", "iso", "ADD COLUMN iso VARCHAR"),
     ("stories", "reach", "ADD COLUMN reach VARCHAR"),
 ];

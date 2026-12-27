@@ -8,7 +8,6 @@ use regex::Regex;
 use serde::Deserialize;
 
 use crate::engine::model::Place;
-use crate::geo::projection::project;
 use crate::support::common::Counter;
 
 pub const DEMONYMS: &[(&str, &str)] = &[
@@ -220,6 +219,5 @@ pub fn places(text: &str) -> Counter {
 /// A country as a place: its own point.
 pub fn country_place(iso: &str) -> Option<Place> {
     let c = TABLE.countries.get(iso)?;
-    let (x, y) = project(c.lon, c.lat);
-    Some(Place { iso: iso.into(), name: c.name.clone(), lat: c.lat, lon: c.lon, x, y })
+    Some(Place { iso: iso.into(), name: c.name.clone(), lat: c.lat, lon: c.lon })
 }
