@@ -41,7 +41,8 @@ pub struct TrackSpot {
     pub last: Time,
 }
 
-/// A report of the week's in the words of conflict: the countries it names, and the places.
+/// A report of the week's from the wars' countries: the countries it names, if in the words of
+/// conflict, and the places there.
 struct Report {
     named: HashSet<String>,
     at: Time,
@@ -74,9 +75,11 @@ pub struct War {
 
 /// Each "Ongoing" topic, with its week's track.
 pub fn wars(conn: &Connection, topics: &[String], now: Time) -> Result<Vec<War>> {
+    let topics: Vec<(&String, BTreeSet<String>)> =
+        topics.iter().map(|topic| (topic, places(&topic.replace("Russo-Ukrainian", "Russian Ukrainian")).into_keys().collect())).collect();
     let mut stmt = conn.prepare(
         "SELECT articles.title, articles.summary, articles.published, articles.spots FROM articles \
-         WHERE articles.published >= ? AND articles.spots IS NOT NULL",
+         WHERE articles.published >= ? AND articles.spots != '[]'",
     )?;
     let mut week = vec![];
     let rows = stmt.query_map(params![t(now - track_span())], |r| {
@@ -84,16 +87,11 @@ pub fn wars(conn: &Connection, topics: &[String], now: Time) -> Result<Vec<War>>
     })?;
     for row in rows {
         let (title, summary, published, spots) = row?;
-        let named = fought(&format!("{title}. {}", summary.unwrap_or_default()));
-        if let Some(at) = db::opt_time(published).filter(|_| !named.is_empty()) {
-            week.push(Report { named, at, spots: serde_json::from_str(&spots)? });
+        let mut spots: Vec<Spot> = serde_json::from_str(&spots)?;
+        spots.retain(|s| topics.iter().any(|(_, isos)| isos.contains(&s.iso)));
+        if let Some(at) = db::opt_time(published).filter(|_| !spots.is_empty()) {
+            week.push(Report { named: fought(&format!("{title}. {}", summary.unwrap_or_default())), at, spots });
         }
     }
-    Ok(topics
-        .iter()
-        .map(|topic| {
-            let isos: BTreeSet<String> = places(&topic.replace("Russo-Ukrainian", "Russian Ukrainian")).into_keys().collect();
-            War { topic: topic.clone(), track: track(&week, &isos), isos }
-        })
-        .collect())
+    Ok(topics.into_iter().map(|(topic, isos)| War { topic: topic.clone(), track: track(&week, &isos), isos }).collect())
 }
