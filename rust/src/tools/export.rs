@@ -23,7 +23,7 @@ use crate::engine::news;
 use crate::engine::model::Item;
 use crate::ml::embed;
 use crate::sources::{by_key, world_only};
-use crate::support::cli::arg;
+use crate::support::{cli::arg, common};
 use crate::tools::groundtruth;
 use crate::tools::groundtruth::{piece, read_gz, read_snapshot};
 
@@ -169,14 +169,7 @@ fn bundles(items: &[Item], threshold: f64) -> Vec<Vec<usize>> {
     use crate::engine::text::{cosine, document, tfidf};
     let vectors = tfidf(&items.iter().map(|a| document(&a.title, a.summary())).collect::<Vec<_>>());
     let meaning = embed::encode(&items.iter().map(|a| embed::text(&a.title, a.summary())).collect::<Vec<_>>());
-    let mut parent: Vec<usize> = (0..items.len()).collect();
-    fn find(parent: &mut [usize], mut i: usize) -> usize {
-        while parent[i] != i {
-            parent[i] = parent[parent[i]];
-            i = parent[i];
-        }
-        i
-    }
+    let mut links = vec![];
     let mut index: HashMap<&str, Vec<usize>> = HashMap::new();
     for (i, v) in vectors.iter().enumerate() {
         for t in v.keys() {
@@ -185,31 +178,16 @@ fn bundles(items: &[Item], threshold: f64) -> Vec<Vec<usize>> {
     }
     for (i, v) in vectors.iter().enumerate() {
         let near: HashSet<usize> = v.keys().flat_map(|t| index[t.as_str()].iter().copied()).filter(|&j| j > i).collect();
-        for j in near {
-            if cosine(v, &vectors[j]) >= threshold {
-                let (a, b) = (find(&mut parent, i), find(&mut parent, j));
-                parent[a] = b;
-            }
-        }
+        links.extend(near.into_iter().filter(|&j| cosine(v, &vectors[j]) >= threshold).map(|j| (i, j)));
     }
     if let Some(m) = &meaning {
         let cut = MEANING + (threshold - BUNDLE) as f32;
         for i in 0..items.len() {
-            for j in i + 1..items.len() {
-                if embed::dot(&m[i], &m[j]) >= cut {
-                    let (a, b) = (find(&mut parent, i), find(&mut parent, j));
-                    parent[a] = b;
-                }
-            }
+            links.extend((i + 1..items.len()).filter(|&j| embed::dot(&m[i], &m[j]) >= cut).map(|j| (i, j)));
         }
     }
-    let mut groups: indexmap::IndexMap<usize, Vec<usize>> = indexmap::IndexMap::new();
-    for i in 0..items.len() {
-        let r = find(&mut parent, i);
-        groups.entry(r).or_default().push(i);
-    }
     let mut out = vec![];
-    for g in groups.into_values() {
+    for g in common::linked(items.len(), links) {
         if g.len() > MAX_BUNDLE && threshold < 0.6 {
             let part: Vec<Item> = g.iter().map(|&i| items[i].clone()).collect();
             out.extend(bundles(&part, threshold + 0.05).into_iter().map(|b| b.into_iter().map(|i| g[i]).collect()));

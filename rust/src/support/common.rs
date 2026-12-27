@@ -133,6 +133,27 @@ pub fn max_by<T, K: PartialOrd>(items: impl IntoIterator<Item = T>, key: impl Fn
     best.map(|(t, _)| t)
 }
 
+/// 0 to `n`, those linked by any of `pairs` together: groups by their first member, each in order.
+pub fn linked(n: usize, pairs: impl IntoIterator<Item = (usize, usize)>) -> Vec<Vec<usize>> {
+    fn root(parent: &mut [usize], mut i: usize) -> usize {
+        while parent[i] != i {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        i
+    }
+    let mut parent: Vec<usize> = (0..n).collect();
+    for (a, b) in pairs {
+        let (a, b) = (root(&mut parent, a), root(&mut parent, b));
+        parent[a] = b;
+    }
+    let mut groups: IndexMap<usize, Vec<usize>> = IndexMap::new();
+    for i in 0..n {
+        groups.entry(root(&mut parent, i)).or_default().push(i);
+    }
+    groups.into_values().collect()
+}
+
 /// The first letter upper case, the rest lower.
 pub fn capitalize(s: &str) -> String {
     let mut c = s.chars();
@@ -150,6 +171,12 @@ mod tests {
     fn rounding_is_half_to_even_on_the_binary_value() {
         assert_eq!(round(2.675, 2), 2.67); // 2.675 is just under in binary
         assert_eq!(round(0.125, 2), 0.12);
+    }
+
+    #[test]
+    fn linked_ones_are_grouped_by_their_first() {
+        assert_eq!(linked(6, [(4, 1), (5, 4), (3, 0)]), [vec![0, 3], vec![1, 4, 5], vec![2]]);
+        assert_eq!(linked(0, []), Vec::<Vec<usize>>::new());
     }
 
     #[test]

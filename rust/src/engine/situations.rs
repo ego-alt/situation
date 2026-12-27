@@ -111,27 +111,12 @@ fn bursting(day: &[Item], usual: &HashMap<String, f64>, days: usize) -> IndexMap
 /// Bursting words that mostly appear in the same articles, as sets.
 fn together(burst: &IndexMap<String, BTreeSet<usize>>) -> Vec<BTreeSet<String>> {
     let terms: Vec<&String> = burst.keys().collect();
-    let mut parent: HashMap<&String, &String> = terms.iter().map(|t| (*t, *t)).collect();
-    fn root<'a>(parent: &HashMap<&'a String, &'a String>, mut t: &'a String) -> &'a String {
-        while parent[t] != t {
-            t = parent[t];
-        }
-        t
-    }
-    for (i, t) in terms.iter().enumerate() {
-        for u in &terms[i + 1..] {
-            let (a, b) = (&burst[*t], &burst[*u]);
-            if a.intersection(b).count() as f64 >= TOGETHER * a.len().min(b.len()) as f64 {
-                let (rt, ru) = (root(&parent, t), root(&parent, u));
-                parent.insert(rt, ru);
-            }
-        }
-    }
-    let mut sets: IndexMap<&String, BTreeSet<String>> = IndexMap::new();
-    for t in &terms {
-        sets.entry(root(&parent, t)).or_default().insert((*t).clone());
-    }
-    sets.into_values().collect()
+    let pairs = (0..terms.len()).flat_map(|i| (i + 1..terms.len()).map(move |j| (i, j)));
+    let mostly = pairs.filter(|&(i, j)| {
+        let (a, b) = (&burst[i], &burst[j]);
+        a.intersection(b).count() as f64 >= TOGETHER * a.len().min(b.len()) as f64
+    });
+    common::linked(terms.len(), mostly).into_iter().map(|set| set.into_iter().map(|i| terms[i].clone()).collect()).collect()
 }
 
 static PLACE_WORDS: LazyLock<HashSet<String>> =

@@ -81,31 +81,11 @@ fn split(members: &[usize], vectors: &[Vector], named: &HashSet<String>, wheres:
     }
     let event: Vec<Vector> = big.iter().map(|c| centroid(c, vectors, |t| !named.contains(t) && !common::is_digit(t))).collect();
     let place: Vec<Option<String>> = big.iter().map(|c| main_place(c, wheres)).collect();
-    let mut parent: Vec<usize> = (0..big.len()).collect();
-    fn find(parent: &[usize], mut i: usize) -> usize {
-        while parent[i] != i {
-            i = parent[i];
-        }
-        i
-    }
-    for a in 0..big.len() {
-        for b in a + 1..big.len() {
-            if let (Some(pa), Some(pb)) = (&place[a], &place[b])
-                && pa != pb
-            {
-                continue;
-            }
-            if cosine(&event[a], &event[b]) >= EVENT {
-                let (ra, rb) = (find(&parent, a), find(&parent, b));
-                parent[ra] = rb;
-            }
-        }
-    }
-    let mut stories: IndexMap<usize, Vec<usize>> = IndexMap::new();
-    for (n, c) in big.iter().enumerate() {
-        stories.entry(find(&parent, n)).or_default().extend(c.iter().copied());
-    }
-    let mut out: Vec<Vec<usize>> = stories.into_values().collect();
+    let elsewhere = |a: usize, b: usize| place[a].is_some() && place[b].is_some() && place[a] != place[b];
+    let pairs = (0..big.len()).flat_map(|a| (a + 1..big.len()).map(move |b| (a, b)));
+    let same = pairs.filter(|&(a, b)| !elsewhere(a, b) && cosine(&event[a], &event[b]) >= EVENT);
+    let mut out: Vec<Vec<usize>> =
+        common::linked(big.len(), same).into_iter().map(|story| story.into_iter().flat_map(|n| big[n]).copied().collect()).collect();
     let whole: Vec<Vector> = out.iter().map(|s| centroid(s, vectors, |_| true)).collect();
     for c in &parts {
         if c.len() < 3 {
@@ -137,14 +117,7 @@ pub fn terms(a: &Item) -> Terms {
 pub fn cluster(articles: &[Item]) -> Vec<Vec<usize>> {
     let vectors = tfidf(&articles.iter().map(terms).collect::<Vec<_>>());
     let named = names(articles.iter().map(|a| (a.title.as_str(), a.summary())));
-    let mut parent: Vec<usize> = (0..articles.len()).collect();
-    fn find(parent: &mut [usize], mut i: usize) -> usize {
-        while parent[i] != i {
-            parent[i] = parent[parent[i]];
-            i = parent[i];
-        }
-        i
-    }
+    let mut links = vec![];
     let mut index: std::collections::HashMap<&str, Vec<(usize, f64)>> = std::collections::HashMap::new();
     for (i, v) in vectors.iter().enumerate() {
         let mut alike: IndexMap<usize, f64> = IndexMap::new();
@@ -157,20 +130,14 @@ pub fn cluster(articles: &[Item]) -> Vec<Vec<usize>> {
         }
         for (&j, &likeness) in &alike {
             if likeness >= THRESHOLD && articles[i].source != articles[j].source && shared_enough(v, &vectors[j], &named) {
-                let (ri, rj) = (find(&mut parent, i), find(&mut parent, j));
-                parent[ri] = rj;
+                links.push((i, j));
             }
         }
     }
-    let mut groups: IndexMap<usize, Vec<usize>> = IndexMap::new();
-    for i in 0..articles.len() {
-        let r = find(&mut parent, i);
-        groups.entry(r).or_default().push(i);
-    }
     let wheres: Vec<Counter> = articles.iter().map(|a| place_weights(&a.title, a.summary())).collect();
     let mut out = vec![];
-    for group in groups.values() {
-        for members in split(group, &vectors, &named, &wheres) {
+    for group in common::linked(articles.len(), links) {
+        for members in split(&group, &vectors, &named, &wheres) {
             if members.len() < 3 {
                 out.push(members);
                 continue;
