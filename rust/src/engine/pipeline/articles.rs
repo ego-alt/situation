@@ -96,6 +96,10 @@ pub fn article_row(r: &rusqlite::Row) -> rusqlite::Result<Article> {
 }
 
 impl Article {
+    /// When it went out, or was fetched when the feed didn't say.
+    pub fn at(&self) -> Option<Time> {
+        self.published.or(self.fetched)
+    }
     pub fn as_item(&self) -> Item {
         Item {
             id: self.id,
@@ -103,7 +107,7 @@ impl Article {
             title: self.title.clone(),
             summary: self.summary.clone(),
             url: self.url.clone(),
-            published: self.published.or(self.fetched).unwrap_or_else(db::now_utc),
+            published: self.at().unwrap_or_else(db::now_utc),
         }
     }
 }

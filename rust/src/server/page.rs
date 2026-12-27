@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use chrono::{Duration, NaiveDateTime};
+use chrono::Duration;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Map, Value, json};
 
@@ -126,9 +126,8 @@ pub fn country(conn: &Connection, iso_code: &str, now: Time) -> Result<Option<Va
 }
 
 fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Time) -> Result<Value> {
-    let mut arts: Vec<&Article> = s.articles.iter().filter_map(|id| articles.get(id)).collect();
-    let min = NaiveDateTime::MIN.and_utc();
-    arts.sort_by_key(|a| std::cmp::Reverse(a.published.or(a.fetched).unwrap_or(min)));
+    let mut arts: Vec<&Article> = s.members(articles).collect();
+    arts.sort_by_key(|a| std::cmp::Reverse(a.at()));
     let mut seen = std::collections::HashSet::new();
     let mut sources = vec![];
     for a in &arts {
@@ -137,14 +136,14 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
         }
         let src = by_key(&a.source);
         let revised = match (a.updated, a.published) {
-            (Some(u), Some(p)) if (u - p).num_microseconds().unwrap() as f64 / 1e6 > 600.0 => Some(u),
+            (Some(u), Some(p)) if u - p > Duration::minutes(10) => Some(u),
             _ => None,
         };
         let outlet = src.map_or(a.source.clone(), |src| src.name.to_string());
         sources.push(json!({"outlet": outlet, "title": clean_title(&a.title), "url": a.url,
-                            "published": iso(a.published.or(a.fetched)), "updated": iso(revised)}));
+                            "published": iso(a.at()), "updated": iso(revised)}));
     }
-    let spots = story_spots(s, &arts);
+    let spots = story_spots(s, articles);
     let (x, y) = match (s.lat, s.lon) {
         (Some(lat), Some(lon)) => {
             let (x, y) = project(lon, lat);
@@ -159,7 +158,8 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
             None => geo::timezone(s.iso.as_deref(), None),
         }
     };
-    let (joined, breaking) = momentum::pickup(s.impact(), &s.reports(articles), now);
+    let reports = s.reports(articles);
+    let (joined, breaking) = momentum::pickup(s.impact(), &reports, now);
     let mut out = json!({
         "id": s.id, "headline": s.headline, "tier": s.tier.name(), "impact": s.impact().name(), "outlets": s.outlets,
         "joined": joined, "breaking": breaking,
@@ -168,7 +168,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
         "spots": spots, "zone": zone, "also": another(s, &sources),
     });
     if s.tier == Tier::Local {
-        out["opening"] = opening(&arts);
+        out["opening"] = opening(&reports);
     }
     if s.running {
         let events = pipeline::load_stories(
@@ -191,16 +191,14 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
 }
 
 /// The cities and regions a story's articles name, most named first.
-fn story_spots(s: &Story, arts: &[&Article]) -> Vec<Value> {
-    // the articles in the story's own order (the page's newest-first order is for its sources)
+fn story_spots(s: &Story, articles: &HashMap<i64, Article>) -> Vec<Value> {
     let mut counts: indexmap::IndexMap<(String, String), (crate::engine::model::Spot, usize)> = indexmap::IndexMap::new();
-    let ordered: Vec<&&Article> = s.articles.iter().filter_map(|id| arts.iter().find(|a| a.id == *id)).collect();
-    for a in &ordered {
+    for a in s.members(articles) {
         for sp in a.spots.as_deref().unwrap_or(&[]) {
             counts.entry((sp.name.clone(), sp.iso.clone())).or_insert((sp.clone(), 0)).1 += 1;
         }
     }
-    let texts: Vec<String> = ordered.iter().map(|a| format!("{}. {}", a.title, a.summary.as_deref().unwrap_or(""))).collect();
+    let texts: Vec<String> = s.members(articles).map(|a| format!("{}. {}", a.title, a.summary.as_deref().unwrap_or(""))).collect();
     let people = geo::surnames(texts.iter().map(String::as_str));
     let mut ranked: Vec<(crate::engine::model::Spot, usize)> = counts
         .into_iter()
@@ -248,9 +246,8 @@ fn another(s: &Story, sources: &[Value]) -> Value {
 }
 
 /// How a Hong Kong story begins, in the report it goes by.
-fn opening(arts: &[&Article]) -> Value {
-    let reports: Vec<Item> = arts.iter().map(|a| a.as_item()).collect();
-    let text: String = local::lead(&reports).map_or("", |a| a.summary()).chars().take(OPENING_CHARS).collect();
+fn opening(reports: &[Item]) -> Value {
+    let text: String = local::lead(reports).map_or("", |a| a.summary()).chars().take(OPENING_CHARS).collect();
     json!((!text.is_empty()).then_some(text))
 }
 
@@ -259,12 +256,12 @@ fn signals_json(conn: &Connection, now: Time, shown: &[Story], articles: &HashMa
     for g in signals::current(conn, now)? {
         let story = shown.iter().find(|s| {
             s.iso == g.iso && {
-                let mut text = vec![s.headline.clone()];
-                text.extend(s.articles.iter().filter_map(|id| articles.get(id)).map(|a| a.title.clone()));
+                let mut text = vec![s.headline.as_str()];
+                text.extend(s.members(articles).map(|a| a.title.as_str()));
                 signals::about(&g, &text.join(" "))
             }
         });
-        let first = story.and_then(|s| s.articles.iter().filter_map(|id| articles.get(id)?.published).min());
+        let first = story.and_then(|s| s.members(articles).filter_map(|a| a.published).min());
         let lead = match first {
             Some(f) if g.kind == "EQ" || g.kind == "VO" => {
                 let minutes = (f - g.started).num_microseconds().unwrap() as f64 / 1e6 / 60.0;

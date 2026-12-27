@@ -81,9 +81,13 @@ impl Story {
             shown: false, running, run_id: None, articles: vec![],
         }
     }
+    /// Its articles, in its own order.
+    pub fn members<'a>(&'a self, articles: &'a HashMap<i64, Article>) -> impl Iterator<Item = &'a Article> {
+        self.articles.iter().filter_map(|id| articles.get(id))
+    }
     /// Its articles, as items.
     pub fn reports(&self, articles: &HashMap<i64, Article>) -> Vec<Item> {
-        self.articles.iter().filter_map(|id| articles.get(id)).map(Article::as_item).collect()
+        self.members(articles).map(Article::as_item).collect()
     }
     /// What a regrouping says of it (the only place a tier is set).
     pub(super) fn fill(&mut self, group: &[Item], headline: String, tier: Tier, country: Option<&str>) {
