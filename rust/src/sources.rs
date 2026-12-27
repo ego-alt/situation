@@ -58,7 +58,6 @@ pub static FEEDS: &[Feed] = &[
     world("euronews", "Euronews", "https://www.euronews.com/rss"),
     Feed { skip: r"/videos?/", ..world("bloomberg", "Bloomberg", "https://www.bloomberg.com/feeds/politics/news.rss") },
     world("scmp", "SCMP", "https://www.scmp.com/rss/91/feed/"),
-    world("taipeitimes", "Taipei Times", "https://www.taipeitimes.com/xml/index.rss"),
     world("cna", "CNA", "https://www.channelnewsasia.com/rssfeeds/8395986"),
     // Hong Kong
     local("rthk-local", "香港電台", "https://rthk9.rthk.hk/rthk/news/rss/c_expressnews_clocal.xml"),

@@ -125,7 +125,7 @@ fn one_shared_phrase_is_not_one_event() {
     let others = ["Floods force thousands from homes in Bangladesh", "Central bank holds rates steady",
                   "Parliament passes budget after late vote", "Typhoon Champi brushes past Taiwan",
                   "Wildfire spreads near Athens suburbs", "Train strike halts services in Germany"];
-    let mut items = vec![article("taipeitimes", "NPA cracks down on meddling", 1), article("ap", "Authorities crack down on dissent", 2)];
+    let mut items = vec![article("cna", "NPA cracks down on meddling", 1), article("ap", "Authorities crack down on dissent", 2)];
     items.extend(others.iter().zip(["bbc", "nyt", "guardian", "aljazeera", "dw", "npr"]).enumerate().map(|(i, (t, o))| article(o, t, 3 + i as i64)));
     assert!(!cluster(&items).iter().any(|g| g.contains(&0) && g.contains(&1)));
 }
