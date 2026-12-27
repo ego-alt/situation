@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 use crate::engine::news;
 use crate::engine::model::Item;
 use crate::ml::embed;
-use crate::sources::{Feed, by_key, world_only};
+use crate::sources::{Feed, by_key, name, world_only};
 use crate::support::{cli::arg, common};
 use crate::tools::groundtruth;
 use crate::tools::groundtruth::{piece, read_gz, read_snapshot};
@@ -116,7 +116,7 @@ fn week_command(args: &[String]) -> Result<()> {
             continue;
         }
         let snapshot = read_snapshot(&window)?;
-        let names: HashMap<&str, &str> = snapshot.items.iter().map(|a| (a.url.as_str(), by_key(&a.source).map_or(a.source.as_str(), |s| s.name))).collect();
+        let names: HashMap<&str, &str> = snapshot.items.iter().map(|a| (a.url.as_str(), name(&a.source))).collect();
         let articles: Vec<Value> = snapshot
             .items
             .iter()

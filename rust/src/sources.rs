@@ -83,6 +83,11 @@ pub fn by_key(key: &str) -> Option<&'static Feed> {
     FEEDS.iter().find(|s| s.key == key)
 }
 
+/// The outlet's name, or its key when it's no longer read.
+pub fn name(key: &str) -> &str {
+    by_key(key).map_or(key, |s| s.name)
+}
+
 pub fn is_local(key: &str) -> bool {
     by_key(key).is_some_and(|s| s.local)
 }

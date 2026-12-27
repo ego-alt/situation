@@ -13,7 +13,7 @@ use crate::engine::model::Item;
 use crate::engine::text::{Terms, cosine, tfidf};
 use crate::support::common;
 use crate::support::failure::Failure;
-use crate::support::llm::Model;
+use crate::support::llm::{self, Model};
 
 const SUMMARY_WORDS: usize = 35;
 
@@ -69,7 +69,7 @@ fn prompt(articles: &[&Item]) -> String {
 /// found them alike, so all of them apart is the model giving up. One it leaves out is in the
 /// story when there's only one, and otherwise placed by likeness (sorted).
 fn read(input: &Value, articles: &[&Item]) -> Option<Answer> {
-    let id = |n: &Value| Some(articles.get(usize::try_from(n.as_u64()?).ok()?.checked_sub(1)?)?.id);
+    let id = |n: &Value| Some(articles.get(llm::index(n)?)?.id);
     let events = input["events"].as_array()?.iter();
     let mut events: Answer = events.map(|e| e["articles"].as_array()?.iter().map(id).collect()).collect::<Option<_>>()?;
     events.retain(|e| !e.is_empty());

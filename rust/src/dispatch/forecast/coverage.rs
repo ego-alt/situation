@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::engine::model::Time;
 use crate::engine::text::{Terms, cosine, tfidf, tokens};
 use crate::server::page::iso;
-use crate::sources::by_key;
+use crate::sources::name;
 use crate::support::db::t;
 
 // ---------- the reading ----------
@@ -78,7 +78,7 @@ pub(super) fn coverage(conn: &Connection, title: &str, start: Time, limit: usize
     for (_, a) in alike {
         if out.len() < limit && seen.insert(a.title.to_lowercase()) {
             out.push(json!({
-                "title": a.title, "outlet": by_key(&a.source).map_or(a.source.as_str(), |s| s.name),
+                "title": a.title, "outlet": name(&a.source),
                 "url": a.url, "when": iso(a.published.or(a.fetched)),
             }));
         }

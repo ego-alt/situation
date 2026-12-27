@@ -125,7 +125,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let splits = answers::load(&tx, model.as_ref(), split::RUBRIC)?;
     let merges = answers::load(&tx, model.as_ref(), merge::RUBRIC)?;
     let groups = as_read(cluster::groups(&items), &splits, &merges, cluster::terms);
-    let matched = match_itn(&groups, &latest_itn(&tx)?.items, 0.2);
+    let matched = match_itn(&groups, &latest_itn(&tx)?.items);
     let (mut old, holding) = open(&tx, false)?;
     let mut claimed = HashSet::new();
     let mut events: Vec<Story> = vec![];

@@ -186,22 +186,17 @@ fn name(events: &[Vec<&str>], main: &str, iso: Option<&str>) -> Option<String> {
             *grams.entry(g).or_insert(0) += 1;
         }
     }
-    if grams.is_empty() || *grams.values().max().unwrap() < MIN_EVENTS {
+    let (mut phrase, top) = common::max_by(grams.iter(), |(g, c)| (**c, std::cmp::Reverse(g.chars().count()))).map(|(g, c)| (g.clone(), *c))?;
+    if top < MIN_EVENTS {
         return None;
     }
-    let (mut phrase, top) = common::max_by(grams.iter(), |(g, c)| (**c, std::cmp::Reverse(g.chars().count()))).map(|(g, c)| (g.clone(), *c))?;
-    let longer: Vec<(&String, &usize)> =
-        grams.iter().filter(|(g, c)| g.contains(phrase.as_str()) && **g != phrase && **c as f64 >= 0.8 * top as f64).collect();
+    let longer = grams.iter().filter(|(g, c)| g.contains(phrase.as_str()) && **g != phrase && **c as f64 >= 0.8 * top as f64);
     if let Some((g, _)) = common::max_by(longer, |(_, c)| **c) {
         phrase = g.clone();
     }
     let names = country_names(iso);
     let lead = !names.iter().any(|n| phrase.contains(n.to_lowercase().as_str()));
-    let form = forms[&phrase].iter().fold(None::<(&String, usize)>, |best, (f, &c)| match best {
-        Some((_, b)) if c <= b => best,
-        _ => Some((f, c)),
-    });
-    let mut phrase = form.map(|(f, _)| f.clone())?;
+    let mut phrase = common::max_by(&forms[&phrase], |(_, c)| **c).map(|(form, _)| form.clone())?;
     if !names.is_empty() && lead {
         phrase = format!("{} {phrase}", names[0]);
     }

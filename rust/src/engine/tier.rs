@@ -75,14 +75,12 @@ static NOT_A_HEADLINE: LazyLock<Regex> = LazyLock::new(|| {
 static EMOJI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]+").unwrap());
 static LEAD_IN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^\s*(live|breaking|watch|replay)\s*[:|-]\s*").unwrap());
 static THE_LATEST: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\s*[-–—|:]\s*the latest\s*\n?\z").unwrap());
-static SPACES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
 
 pub fn clean_title(title: &str) -> String {
     let t = EMOJI.replace_all(title, "");
     let t = LEAD_IN.replace(&t, "");
     let t = THE_LATEST.replace(&t, "");
-    let t = SPACES.replace_all(&t, " ");
-    t.trim_matches(|c| " -–—|:".contains(c)).to_string()
+    common::squash(&t).trim_matches(|c| " -–—|:".contains(c)).to_string()
 }
 
 const HEADLINE_OUTLETS: usize = 2;
@@ -99,25 +97,19 @@ pub fn is_headline(title: &str) -> bool {
 }
 
 pub fn pick_headline(articles: &[&Item], place: Option<&str>) -> String {
-    let fits = |a: &Item| {
+    let fits = |a: &&&Item| {
         let named = geo::places(&a.title);
-        place.is_none() || named.is_empty() || named.contains_key(place.unwrap())
+        named.is_empty() || place.is_none_or(|place| named.contains_key(place))
     };
-    for a in articles.iter().take(8) {
-        if is_headline(&a.title) && fits(a) {
-            return clean_title(&a.title);
-        }
-    }
-    for a in articles.iter().take(8) {
-        if is_headline(&a.title) {
-            return clean_title(&a.title);
-        }
-    }
-    clean_title(&articles[0].title)
+    let stated = || articles.iter().take(8).filter(|a| is_headline(&a.title));
+    clean_title(&stated().find(fits).or_else(|| stated().next()).unwrap_or(&articles[0]).title)
 }
 
+/// How alike an ITN item and a report of what it describes are.
+const DESCRIBED: f64 = 0.2;
+
 /// {group index: ITN item} for groups an ITN item describes.
-pub fn match_itn(groups: &[Vec<Item>], itn_items: &[String], threshold: f64) -> HashMap<usize, String> {
+pub fn match_itn(groups: &[Vec<Item>], itn_items: &[String]) -> HashMap<usize, String> {
     let mut matches = HashMap::new();
     if itn_items.is_empty() || groups.is_empty() {
         return matches;
@@ -141,7 +133,7 @@ pub fn match_itn(groups: &[Vec<Item>], itn_items: &[String], threshold: f64) -> 
         // the most alike; of equals, the later owner
         let best = common::max_by(article_v.iter().enumerate().map(|(j, v)| (cosine(&itn_v[k], v), owners[j])), |&(c, o)| (c, o));
         if let Some((likeness, owner)) = best
-            && likeness >= threshold
+            && likeness >= DESCRIBED
             && !matches.contains_key(&owner)
         {
             matches.insert(owner, item.clone());

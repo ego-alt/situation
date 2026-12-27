@@ -10,7 +10,7 @@ use crate::engine::model::Item;
 use crate::engine::text::{Terms, tfidf};
 use crate::engine::tier::Tier;
 use crate::support::failure::Failure;
-use crate::support::llm::Model;
+use crate::support::llm::{self, Model};
 
 /// How much of a report's beginning counts beside its title: more only makes reports less alike.
 const ALIKE_CHARS: usize = 30;
@@ -84,7 +84,7 @@ fn prompt(events: &[Vec<Item>]) -> String {
 /// A verdict on each event it judged; one it left out is asked about again.
 fn read(input: &Value, events: &[Vec<Item>]) -> Vec<Verdict> {
     let verdict = |said: &Value| {
-        let event = events.get(usize::try_from(said["n"].as_u64()?).ok()?.checked_sub(1)?)?;
+        let event = events.get(llm::index(&said["n"])?)?;
         Some(Verdict { articles: event.iter().map(|a| a.id).collect(), tier: Tier::named(said["tier"].as_str()?)?, iso: None })
     };
     input["stories"].as_array().into_iter().flatten().filter_map(verdict).collect()

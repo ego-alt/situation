@@ -79,7 +79,7 @@ fn wikipedia_names_the_stories_it_lists() {
     hand(|| {
         let (items, itn) = snapshot("2026-10-18");
         let g = groups(&items);
-        let named: Vec<String> = match_itn(&g, &itn, 0.2).keys().map(|&k| g[k][0].title.to_lowercase()).collect();
+        let named: Vec<String> = match_itn(&g, &itn).keys().map(|&k| g[k][0].title.to_lowercase()).collect();
         assert!(["macron", "houthi"].iter().all(|w| named.iter().any(|t| t.contains(w))), "{named:?}");
     });
 }

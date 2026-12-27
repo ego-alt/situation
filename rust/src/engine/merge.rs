@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use crate::engine::answers::Answer;
 use crate::engine::model::Item;
 use crate::support::failure::Failure;
-use crate::support::llm::Model;
+use crate::support::llm::{self, Model};
 
 pub const RUBRIC: &str = "These are today's news stories, one headline each. Some are the same story told twice: find those.
 
@@ -44,7 +44,7 @@ fn read(input: &Value, stories: &[Told]) -> Answer {
     let mut left: Vec<Option<&Vec<i64>>> = stories.iter().map(|(_, articles)| Some(articles)).collect();
     let mut out: Answer = vec![];
     for group in input["groups"].as_array().into_iter().flatten() {
-        let numbers = group["stories"].as_array().into_iter().flatten().filter_map(|n| usize::try_from(n.as_u64()?).ok()?.checked_sub(1));
+        let numbers = group["stories"].as_array().into_iter().flatten().filter_map(llm::index);
         out.push(numbers.filter_map(|n| left.get_mut(n)?.take()).flatten().copied().collect());
     }
     out.extend(left.into_iter().flatten().cloned());

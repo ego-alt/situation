@@ -18,7 +18,7 @@ use crate::engine::tier::{Tier, clean_title, is_headline};
 use crate::engine::text::tokens;
 use crate::geo::projection::project;
 use crate::ingest::signals;
-use crate::sources::by_key;
+use crate::sources;
 use crate::support::{db, failure};
 use crate::support::db::t;
 
@@ -134,13 +134,11 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
         if !seen.insert(a.source.clone()) {
             continue;
         }
-        let src = by_key(&a.source);
         let revised = match (a.updated, a.published) {
             (Some(u), Some(p)) if u - p > Duration::minutes(10) => Some(u),
             _ => None,
         };
-        let outlet = src.map_or(a.source.clone(), |src| src.name.to_string());
-        sources.push(json!({"outlet": outlet, "title": clean_title(&a.title), "url": a.url,
+        sources.push(json!({"outlet": sources::name(&a.source), "title": clean_title(&a.title), "url": a.url,
                             "published": iso(a.at()), "updated": iso(revised)}));
     }
     let spots = story_spots(s, articles);

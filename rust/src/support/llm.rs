@@ -21,6 +21,11 @@ pub fn model() -> Option<Model> {
     Some(Model { url: set("LLM_BASE_URL")?, key: set("LLM_API_KEY")?, name: set("LLM_MODEL")? })
 }
 
+/// Which of the things it was shown, numbered from 1, the model means by `n`.
+pub fn index(n: &Value) -> Option<usize> {
+    usize::try_from(n.as_u64()?).ok()?.checked_sub(1)
+}
+
 impl Model {
     /// Who answers: another model, or the question put another way, starts afresh.
     pub fn asker(&self, question: &str) -> String {
