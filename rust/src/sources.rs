@@ -57,7 +57,6 @@ pub static FEEDS: &[Feed] = &[
     world("nyt", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"),
     world("wapo", "Washington Post", "https://feeds.washingtonpost.com/rss/world"),
     world("ft", "Financial Times", "https://www.ft.com/world?format=rss"),
-    world("aljazeera", "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
     world("france24", "France 24", "https://www.france24.com/en/rss"),
     world("dw", "DW", "https://rss.dw.com/rdf/rss-en-top"),
     world("npr", "NPR", "https://feeds.npr.org/1004/rss.xml"),

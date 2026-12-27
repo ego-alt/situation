@@ -60,7 +60,7 @@ fn tier_of(outlets: &[&str], hours: i64, verdict: Option<Tier>) -> Tier {
     world(&reports, verdict, now())
 }
 
-const FOUR: [&str; 4] = ["bbc", "nyt", "guardian", "aljazeera"];
+const FOUR: [&str; 4] = ["bbc", "nyt", "guardian", "france24"];
 
 // ---------- grouping and tiers on a real day ----------
 
@@ -126,7 +126,7 @@ fn one_shared_phrase_is_not_one_event() {
                   "Parliament passes budget after late vote", "Typhoon Champi brushes past Taiwan",
                   "Wildfire spreads near Athens suburbs", "Train strike halts services in Germany"];
     let mut items = vec![article("cna", "NPA cracks down on meddling", 1), article("ap", "Authorities crack down on dissent", 2)];
-    items.extend(others.iter().zip(["bbc", "nyt", "guardian", "aljazeera", "dw", "npr"]).enumerate().map(|(i, (t, o))| article(o, t, 3 + i as i64)));
+    items.extend(others.iter().zip(["bbc", "nyt", "guardian", "france24", "dw", "npr"]).enumerate().map(|(i, (t, o))| article(o, t, 3 + i as i64)));
     assert!(!cluster(&items).iter().any(|g| g.contains(&0) && g.contains(&1)));
 }
 
@@ -201,7 +201,7 @@ fn a_story_is_named_by_its_last_half_day() {
     hand(|| {
         let report = |outlets: &[&str], title: &str, hours| outlets.iter().map(|o| article(o, title, hours)).collect::<Vec<_>>();
         let old = report(&FOUR[..3], "Riots spread across France", 30);
-        let new = report(&["aljazeera", "dw"], "Curfew imposed in Paris after riots", 2);
+        let new = report(&["france24", "dw"], "Curfew imposed in Paris after riots", 2);
         let both: Vec<Item> = old.iter().chain(&new).cloned().collect();
         assert_eq!(headline(&both, main_country(&both).as_deref(), now()), "Curfew imposed in Paris after riots");
         assert_eq!(headline(&old, main_country(&old).as_deref(), now()), "Riots spread across France", "nothing recent: its own");
