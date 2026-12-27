@@ -216,7 +216,7 @@
      * its links, and under the picture who made it, when that's to be said. `shut`, its text is
      * shut, its title the button that opens it to the whole text and the links;
      * the picture stays whole (dispatch.css). */
-    function drawPicture(name, head, p, kicker, title, links, { caption = '', shut = false } = {}) {
+    function drawPicture(name, head, p, kicker, title, links, { caption = '', shut = false, after = '' } = {}) {
         const el = $(name);
         el.hidden = !p;
         if (!p) { el.innerHTML = ''; return; }
@@ -226,7 +226,7 @@
                 <div class="flow">${figure(p, caption)}<div class="story-head">
                     <p class="kicker"><span class="kicker-k">${first}</span>${more.map((m) => `<span>${m}</span>`).join('')}</p>
                     ${heading(title, shut)}
-                </div><p class="abstract">${marked(p.text)}</p></div>
+                </div><p class="abstract">${marked(p.text)}</p>${after}</div>
                 ${links ? `<p class="links">${links}</p>` : ''}
             </article></div>`;
     }
@@ -239,12 +239,16 @@
     }
 
     /** The day's bird as the print is, whole, with what Wikipedia says of it shut until it's opened:
-     * its Chinese name beside its English, and under its photograph who took it and the licence. */
+     * its Chinese name beside its English, and under its photograph who took it and the licence.
+     * Last, the birds it's often taken for, when there are some. */
     function drawBird() {
         const b = section('bird');
+        const by = (p) => `<a href="${esc(webLink(p.photo))}" target="_blank" rel="noopener">${p.credit} · ${esc(p.licence)}</a>`;
+        const named = (p) => `${marked(p.title)} <span class="bird-zh" lang="zh-HK">${esc(p.zh || '')}</span>`;
+        const alike = !b?.alike?.length ? '' : `<div class="alike"><p class="kicker">Often mistaken for</p><ul>${b.alike.map((p) => `<li>
+            ${figure(p, by(p))}<a href="${esc(webLink(p.url))}" target="_blank" rel="noopener">${named(p)}</a></li>`).join('')}</ul></div>`;
         drawPicture('bird', 'The day’s bird', b, b ? [esc(b.status), `<i class="latin">${esc(b.latin)}</i>`] : [],
-            b && `${marked(b.title)} <span class="bird-zh" lang="zh-HK">${esc(b.zh)}</span>`, '',
-            { caption: b && webLink(b.photo) && `<a href="${esc(b.photo)}" target="_blank" rel="noopener">${b.credit} · ${esc(b.licence)}</a>`, shut: true });
+            b && named(b), '', { caption: b && by(b), shut: true, after: alike });
     }
 
     /** A line of the poem; of a passage, with the words that have a note marked, each a button to it. */
@@ -388,7 +392,7 @@
     /** A press on a story (the print, the bird, a passage) opens or shuts it; on an open one's figure, shows the figure. */
     function read(e) {
         if (e.target.closest('.retry')) return load(fromPath());
-        if (e.target.closest('a, .gloss, .gloss-note') || window.getSelection()?.toString()) return;
+        if (e.target.closest('a, .alike, .gloss, .gloss-note') || window.getSelection()?.toString()) return;
         const el = e.target.closest('.story');
         if (!el) return;
         if (e.target.closest('.fig') && el.classList.contains('open')) return view(el);

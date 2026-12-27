@@ -35,6 +35,8 @@ The tools also cut the typeface down to the characters used.
 
 A species [Wikidata](https://www.wikidata.org/) knows to have a photograph, articles in English and Chinese, and articles in 40 languages or more. Its account is Wikipedia's (CC BY-SA); its photograph is Wikimedia Commons', shown only under an open licence, with who took it.
 
+Under it, the bird it's **often mistaken for**, if one stands out (rarely two), from [iNaturalist](https://www.inaturalist.org/), where several people name each sighting: one that makes up at least 40% of the wrong names its sightings were given, at least 20 times, and at least five times in a thousand sightings. Most birds have none.
+
 ## The question
 
 One yes/no question a day from [Polymarket](https://polymarket.com), read only: nothing is traded. You give your chance of Yes; once it settles, the next issue says what happened, with a Brier score for you and for the crowd.

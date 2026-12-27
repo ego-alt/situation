@@ -132,6 +132,9 @@ pub const WIKIPEDIA_SUMMARY: Endpoint = Endpoint { key: "bird:wiki", name: "Wiki
 pub const WIKIPEDIA_ZH: Endpoint = Endpoint { key: "bird:wiki", name: "Wikipedia", url: "https://zh.wikipedia.org/w/api.php" };
 /// Wikimedia Commons: the bird's photograph and its credit (dispatch/sections/).
 pub const WIKIMEDIA_COMMONS: Endpoint = Endpoint { key: "bird:wiki", name: "Wikimedia Commons", url: "https://commons.wikimedia.org/w/api.php" };
+/// iNaturalist: which birds people take for which (dispatch/sections/), its sightings being
+/// named by several people each.
+pub const INATURALIST: Endpoint = Endpoint { key: "bird:alike", name: "iNaturalist", url: "https://api.inaturalist.org/v1/" };
 /// The IFSC's climbing World Cups and Championships (dispatch/sections/).
 pub const IFSC_CALENDAR: Endpoint = Endpoint {
     key: "dates:climbing",

@@ -19,6 +19,7 @@ use crate::support::db::t;
 const SOURCES: &[(&str, &str)] = &[
     ("print:cma", "the Cleveland Museum of Art"),
     ("bird:wiki", "Wikipedia"),
+    ("bird:alike", "iNaturalist"),
     ("dates:climbing", "the climbing calendar"),
     ("dates:ufc", "the UFC’s schedule"),
 ];

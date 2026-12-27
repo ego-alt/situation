@@ -125,6 +125,15 @@
 .back > #poem { grid-column: span 4; }
 .back > [hidden] + #poem, .back > #print:has(+ [hidden]) { grid-column: 1 / -1; }
 /* The bird's Chinese name, after its English, in the page's own type (the Song type has only the poems' characters). */
+/* The birds it's often taken for, side by side: each one's photograph, under it its names. */
+.alike { display: flow-root; padding-top: var(--space-4); }
+.alike ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); max-width: 560px; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.alike li { display: flex; flex-direction: column; }
+.alike .fig { display: contents; }
+.alike .fig img { height: auto; aspect-ratio: 4 / 3; margin-bottom: var(--space-2); border-radius: var(--radius-sm); object-fit: cover; object-position: center; }
+.alike .fig figcaption { order: 1; }
+.alike li > a { color: var(--color-text-primary); text-decoration: none; }
+.alike .bird-zh { display: block; margin: 0; }
 .kicker .latin { text-transform: none; letter-spacing: normal; }   /* a Latin name as it's written */
 .bird-zh { margin-left: var(--space-2); font-weight: 400; color: var(--color-text-secondary); }
 /* The poem in Song type, its title and lines one size, to read aloud: one line to a line. */
