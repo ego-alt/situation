@@ -57,28 +57,16 @@ pub fn tokens(text: &str) -> Terms {
     out
 }
 
-/// `a + b` for integer counters.
-fn add_terms(a: &Terms, b: &Terms) -> Terms {
-    let mut out = Terms::new();
-    for (k, v) in a {
-        let n = v + b.get(k).copied().unwrap_or(0);
-        if n > 0 {
-            out.insert(k.clone(), n);
-        }
-    }
-    for (k, v) in b {
-        if !a.contains_key(k) && *v > 0 {
-            out.insert(k.clone(), *v);
-        }
-    }
-    out
-}
-
 /// The title counted twice and the start of the summary: what the story is about.
 pub fn document(title: &str, summary: &str) -> Terms {
-    let t = tokens(title);
-    let s = tokens(&common::first_words(summary, 40));
-    add_terms(&add_terms(&t, &t), &s)
+    let mut terms = tokens(title);
+    for n in terms.values_mut() {
+        *n *= 2;
+    }
+    for (term, n) in tokens(&common::first_words(summary, 40)) {
+        *terms.entry(term).or_insert(0) += n;
+    }
+    terms
 }
 
 pub fn tfidf(docs: &[Terms]) -> Vec<Vector> {
