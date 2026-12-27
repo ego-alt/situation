@@ -257,12 +257,13 @@ pub fn status(conn: &Connection, key: &str, now: Time, count: Option<usize>, err
 /// How some sources answered a read: (status key, items, error).
 pub type Report = Vec<(String, usize, Option<String>)>;
 
-/// Several reads noted at once.
+/// Several reads noted at once, in one write to the disk.
 pub fn record(conn: &Connection, report: &Report, now: Time) -> rusqlite::Result<()> {
+    let tx = conn.unchecked_transaction()?;
     for (key, n, err) in report {
-        status(conn, key, now, Some(*n), err.as_deref(), true)?;
+        status(&tx, key, now, Some(*n), err.as_deref(), true)?;
     }
-    Ok(())
+    tx.commit()
 }
 
 pub fn now_utc() -> Time {
