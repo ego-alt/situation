@@ -50,6 +50,8 @@ pub static FEEDS: &[Feed] = &[
     world("bbc", "BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"),
     world("guardian", "The Guardian", "https://www.theguardian.com/world/rss"),
     world("nyt", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"),
+    world("wapo", "Washington Post", "https://feeds.washingtonpost.com/rss/world"),
+    world("ft", "Financial Times", "https://www.ft.com/world?format=rss"),
     world("aljazeera", "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
     world("france24", "France 24", "https://www.france24.com/en/rss"),
     world("dw", "DW", "https://rss.dw.com/rdf/rss-en-top"),
@@ -58,6 +60,7 @@ pub static FEEDS: &[Feed] = &[
     world("euronews", "Euronews", "https://www.euronews.com/rss"),
     Feed { skip: r"/videos?/", ..world("bloomberg", "Bloomberg", "https://www.bloomberg.com/feeds/politics/news.rss") },
     world("scmp", "SCMP", "https://www.scmp.com/rss/91/feed/"),
+    Feed { via_google: true, ..world("nikkei", "Nikkei Asia", google!(en, "asia.nikkei.com")) },
     world("cna", "CNA", "https://www.channelnewsasia.com/rssfeeds/8395986"),
     // Hong Kong
     local("rthk-local", "香港電台", "https://rthk9.rthk.hk/rthk/news/rss/c_expressnews_clocal.xml"),
