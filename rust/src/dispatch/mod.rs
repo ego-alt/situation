@@ -15,7 +15,7 @@ use crate::server::page::iso;
 use crate::support::db;
 use crate::support::db::t;
 
-/// The places issues are made from: SourceStatus key → name, in the order of the page.
+/// The places issues are made from: source_status key → name, in the order of the page.
 const SOURCES: &[(&str, &str)] = &[
     ("print:cma", "the Cleveland Museum of Art"),
     ("bird:wiki", "Wikipedia"),

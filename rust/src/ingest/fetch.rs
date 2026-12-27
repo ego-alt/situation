@@ -98,8 +98,8 @@ fn attempt(source: &Feed) -> Read {
 /// What one feed gave, and its error if it gave nothing.
 type Read = (Vec<FeedItem>, Option<String>);
 
-/// Every feed's items, read by eight workers as ThreadPoolExecutor(8) reads them; an article
-/// carried by two feeds once. Also how each feed did.
+/// Every feed's items, read by eight workers; an article carried by two feeds
+/// once. Also how each feed did.
 pub fn fetch_all() -> (Vec<FeedItem>, Report) {
     let next = std::sync::atomic::AtomicUsize::new(0);
     let results: Vec<std::sync::Mutex<Option<Read>>> = FEEDS.iter().map(|_| Default::default()).collect();

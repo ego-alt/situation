@@ -234,7 +234,7 @@ pub fn json_text(v: &Value) -> String {
     out
 }
 
-/// Note one read of a source (SourceStatus): tried now; its count and error when `set`, and
+/// Note one read of a source (source_status): tried now; its count and error when `set`, and
 /// answered now when it gave something (a count of None leaves the count as it was).
 pub fn status(conn: &Connection, key: &str, now: Time, count: Option<usize>, error: Option<&str>, set: bool) -> rusqlite::Result<()> {
     conn.execute(
@@ -257,7 +257,7 @@ pub fn status(conn: &Connection, key: &str, now: Time, count: Option<usize>, err
 /// How some sources answered a read: (status key, items, error).
 pub type Report = Vec<(String, usize, Option<String>)>;
 
-/// SourceStatus.record: several reads at once.
+/// Several reads noted at once.
 pub fn record(conn: &Connection, report: &Report, now: Time) -> rusqlite::Result<()> {
     for (key, n, err) in report {
         status(conn, key, now, Some(*n), err.as_deref(), true)?;

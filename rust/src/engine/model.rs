@@ -1,4 +1,4 @@
-//! The shapes the pipeline passes around: an article as an item (Article.as_item), a
+//! The shapes the pipeline passes around: an article as an item (Article::as_item), a
 //! place, a spot. Times are UTC throughout.
 
 use chrono::{DateTime, Utc};
@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 pub type Time = DateTime<Utc>;
 
-/// An article as the pipeline reads it (models.Article.as_item): `published` is when it
+/// An article as the pipeline reads it (Article::as_item): `published` is when it
 /// went out, or when it was fetched when the feed didn't say.
 #[derive(Clone, Debug)]
 pub struct Item {

@@ -26,8 +26,8 @@ So the job isn't "more news". It's the day's news **once each and in order**, so
 | Kind | Sources | Why |
 |---|---|---|
 | Wires (Google News search) | Reuters World, AP | The two agencies most newsrooms build on; their own feeds are gone, so they're read through a Google News site search, titles only. |
-| World desks (RSS) | BBC World, Guardian World, NYT World, Al Jazeera, France 24, DW, NPR World, Le Monde (English), Euronews, Bloomberg Politics (videos skipped) | Independent newsrooms on different continents; two of them on a story confirm it. |
-| Region (RSS) | SCMP, Taipei Times, CNA Asia | Asia seen from Asia. |
+| World desks (RSS) | BBC World, Guardian World, NYT World, Washington Post World, Financial Times World, Al Jazeera, France 24, DW, NPR World, Le Monde (English), Euronews, Bloomberg Politics (videos skipped) | Independent newsrooms on different continents; two of them on a story confirm it. |
+| Region | SCMP, CNA Asia (RSS); Nikkei Asia (Google News search, titles only) | Asia seen from Asia. |
 | Hong Kong (in Chinese) | 香港電台, 明報, Yahoo 新聞, 集誌社, 巴士的報, the Observatory's warnings (RSS); 東網, 星島頭條, Now 新聞 (Google News search, titles only) | LOCAL. More newsrooms tell the day's big stories from the rest. |
 | Curated (Wikipedia) | "In the news" and its "Ongoing" list | Human editors with a high, global bar. A story it lists says so, and its wars get a track on the map. |
 
@@ -61,7 +61,7 @@ Every article goes through four decisions, in order. Each has its own ground tru
 | Stage | Question | Objective or taste | Ground truth | Metric | Method today |
 |---|---|---|---|---|---|
 | **1. News** | Is this a report of something happening? | objective | the model | precision and recall of what's dropped (dropping real news costs more than letting cruft through) | a learned model on the feed's own evidence (`engine/news.rs`), with hand rules behind it |
-| **2. Event** | Do these articles report one thing that happened? | objective | the model, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`tools/metrics.rs`) | hand rules (`engine/cluster.rs`), checked by the language model (`engine/review.rs`) |
+| **2. Event** | Do these articles report one thing that happened? | objective | the model, weekly (`tools/label_week.py`) | B-cubed, over all articles and headline-size events (`tools/metrics.rs`) | hand rules (`engine/cluster.rs`), checked by the language model (`engine/split.rs`, `engine/merge.rs`) |
 | **3. Situation** | Are these events part of one running story? | mixed: that they're linked is objective, how wide is taste | the model with your rubric, plus your checks | is each headline event under the right situation | running stories from bursting words (`engine/situations.rs`) |
 | **4. Tier** | How far does it reach: flash, priority, routine or nothing? | taste | you, reading the page | is the page right | the language model with your rubric (`engine/judge.rs`), and two rules (`engine/tier.rs`) |
 
