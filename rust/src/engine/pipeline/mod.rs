@@ -28,7 +28,7 @@ use crate::support::db::t;
 pub use articles::{ARTICLE_COLUMNS, Article, FeedItem, article_row, articles_by_id, store};
 pub use itn::{Itn, latest_itn, save_itn};
 pub use regroup::regroup;
-pub use stories::{Story, load_stories};
+pub use stories::{Story, current, load_stories};
 
 pub fn window() -> Duration {
     Duration::hours(48)
