@@ -23,6 +23,7 @@
     const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (_) { return null; } };
     let before = store(SEEN_KEY);       // null: the first visit, when nothing is marked
     let openId = null;
+    const openDevelopments = new Set();   // the developments whose outlets are showing, by id
     let filter = null;                 // { label, isos?: Set, ids?: Set, country?: iso } when the list shows one place
     let failure = null;                // 'offline' | 'signed-out' while refreshes fail
     // While a headline is open and the map went to it, where the map was before;
@@ -852,12 +853,14 @@
     }
 
     /** A running story's developments, the newest first: three at a glance (not the one
-     * it's named for), and once it's open every one, each with its own outlets. */
+     * it's named for), every one once it's open, and a development's outlets once it's tapped. */
     function developmentsHtml(s) {
         let glance = 0;
         const rows = (s.developments || []).map((d) => {
             const more = d.headline === s.headline || glance++ >= 3;
-            return `<li${more ? ' class="more"' : ''}><p class="development"><span class="n">${d.outlets} src</span>${esc(d.headline)}</p>${sourcesHtml(d.sources)}</li>`;
+            const shown = openDevelopments.has(d.id);
+            const kind = [more && 'more', shown && 'shown'].filter(Boolean).join(' ');
+            return `<li${kind ? ` class="${kind}"` : ''}><button type="button" class="development" data-development="${d.id}" aria-expanded="${shown}"><span class="n">${d.outlets} src</span><span>${esc(d.headline)}</span></button>${sourcesHtml(d.sources)}</li>`;
         }).join('');
         const rest = s.events - (s.developments || []).length;
         return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} earlier ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';
@@ -1352,12 +1355,20 @@
         const signal = e.target.closest('.item[data-signal]');
         if (signal) return showSignal(signal.dataset.signal);
         const item = e.target.closest('.item[data-id]');
+        const development = e.target.closest('.item.open .development');
+        if (development) {
+            const id = Number(development.dataset.development);
+            const shown = !openDevelopments.delete(id) && !!openDevelopments.add(id);
+            development.setAttribute('aria-expanded', shown);
+            development.parentElement.classList.toggle('shown', shown);
+            return;
+        }
         if (item) toggle(Number(item.dataset.id));
     });
     $('feed').addEventListener('keydown', (e) => {
         const story = e.target.closest('.item[data-id]');
         if (story && (e.key === 'Delete' || e.key === 'Backspace')) return dismiss(story);
-        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if ((e.key !== 'Enter' && e.key !== ' ') || e.target.closest('button')) return;
         const item = e.target.closest('.item[data-id], .item[data-signal]');
         if (!item) return;
         e.preventDefault();

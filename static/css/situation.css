@@ -261,9 +261,21 @@ button.section-head:focus-visible { outline: 1px solid var(--color-accent); outl
 /* A running story: its events as developments under the headline, each with its outlets. */
 .developments { margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); line-height: var(--leading-text); color: var(--color-text-secondary); }
 .developments li { padding: 2px 0; }
-.development { display: flex; gap: var(--space-2); margin: 0; }
-.item.open .developments li + li { margin-top: var(--space-2); }
-.item.open .development { color: var(--color-text-primary); }
+/* Opened: every development under a hairline; tapped, one shows its outlets on an indented rule. */
+.development { display: flex; gap: var(--space-2); width: 100%; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: inherit; }
+.item.open .developments > li { padding: var(--space-2) 0; }
+.item.open .developments > li + li { border-top: 1px solid var(--color-border-soft); }
+.item.open .development { color: var(--color-text-primary); cursor: pointer; }
+.item.open .development::after { content: '+'; margin-left: auto; padding-left: var(--space-2); font: var(--text-xs)/var(--leading-text) var(--font-mono); color: var(--color-text-muted); }
+.item.open .shown > .development::after { content: '−'; }
+.development:focus-visible { outline: 1px solid var(--color-accent); outline-offset: 2px; }
+.developments .sources { margin: var(--space-2) 0 var(--space-1) calc(5.5ch + var(--space-2)); padding-left: var(--space-3); border-left: 1px solid var(--color-border); }
+.item.open .developments .sources { display: none; }
+.item.open .developments .shown > .sources { display: block; }
+.developments .sources li { padding: var(--space-2) 0; }
+.developments .sources li:first-child { border-top: 0; padding-top: 0; }
+.developments .sources li:last-child { padding-bottom: 0; }
+.developments .sources .outlet { margin-bottom: 2px; }
 .developments .n { flex: none; min-width: 5.5ch; font: var(--text-xs)/var(--leading-label) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .developments li.more { display: none; }
 .item.open .developments li.more { display: block; }
