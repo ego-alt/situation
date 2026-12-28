@@ -1508,7 +1508,18 @@
         remember();
         drawFeed();
         drawZones();
+        openAsked();
     }
+
+    /** A notification's link names a story (#story-<id>): open it once it's on the page. */
+    function openAsked() {
+        const id = Number(location.hash.match(/^#story-(\d+)$/)?.[1]);
+        if (!id || !data?.stories.some((s) => s.id === id)) return;
+        history.replaceState(null, '', location.pathname + location.search);
+        toggle(id, id);
+        document.querySelector(`.item[data-id="${id}"]`)?.scrollIntoView({ block: 'center' });
+    }
+    window.addEventListener('hashchange', openAsked);
 
     async function refresh() {
         try {
