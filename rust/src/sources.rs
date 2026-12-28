@@ -63,6 +63,7 @@ pub static FEEDS: &[Feed] = &[
     // the world
     world("reuters", "Reuters", google!(en, "reuters.com/world")),
     world("ap", "AP", google!(en, "apnews.com")),
+    world("cnn", "CNN", google!(en, "cnn.com")),
     world("bbc", "BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"),
     world("guardian", "The Guardian", "https://www.theguardian.com/world/rss"),
     world("nyt", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"),

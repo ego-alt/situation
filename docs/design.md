@@ -26,7 +26,7 @@ So the job isn't "more news". It's the day's news **once each and in order**, so
 | Kind | Sources | Why |
 |---|---|---|
 | Wires (Google News search) | Reuters World, AP | The two agencies most newsrooms build on; their own feeds are gone, so they're read through a Google News site search, titles only. |
-| World desks (RSS) | BBC World, Guardian World, NYT World, Washington Post World, Financial Times World, France 24, DW, NPR World, Le Monde (English), Euronews, Bloomberg Politics (videos skipped) | Independent newsrooms on different continents; two of them on a story confirm it. |
+| World desks (RSS) | BBC World, Guardian World, NYT World, Washington Post World, Financial Times World, France 24, DW, NPR World, Le Monde (English), Euronews, Bloomberg Politics (videos skipped) (RSS); CNN (Google News search, titles only: its own feeds stopped in 2023) | Independent newsrooms on different continents; two of them on a story confirm it. |
 | Region | SCMP, CNA Asia (RSS); Nikkei Asia (Google News search, titles only) | Asia seen from Asia. |
 | Hong Kong (in Chinese) | 香港電台, 明報, Yahoo 新聞, 集誌社, 巴士的報, the Observatory's warnings (RSS); 東網, 星島頭條, Now 新聞 (Google News search, titles only); 香港01 (its site's own page data: it has no feed, and Google barely indexes it) | LOCAL. More newsrooms tell the day's big stories from the rest. |
 | Curated (Wikipedia) | "In the news" and its "Ongoing" list | Human editors with a high, global bar. A story it lists says so, and its wars get a track on the map. |

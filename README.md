@@ -13,7 +13,7 @@ The day's news in the world and in Hong Kong, sorted by how far each story reach
 
 ## The news
 
-Twenty-six feeds are read every 15 minutes and grouped into stories. The stack's language model sorts them by how far they reach, never by how loudly they're covered.
+Twenty-seven feeds are read every 15 minutes and grouped into stories. The stack's language model sorts them by how far they reach, never by how loudly they're covered.
 
 It reads as a front page: **World**, then **Hong Kong**, each in the order of its momentum: the fifteen world stories with the most, and Hong Kong's eight.
 
@@ -36,7 +36,7 @@ A story climbs as outlets pick it up and sinks once they stop. **Breaking** mark
 
 ```mermaid
 flowchart TD
-    feeds["<b>26 news feeds</b><br>every 15 minutes"]
+    feeds["<b>27 news feeds</b><br>every 15 minutes"]
     feeds --> news["<b>Is it news?</b>"]
     news --> group["<b>Group by event</b>"]
     group --> split["<b>LLM 1 · Split</b><br>more than one event?"]
