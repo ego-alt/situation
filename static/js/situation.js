@@ -859,11 +859,25 @@
         const rows = (s.developments || []).map((d) => {
             const more = d.headline === s.headline || glance++ >= 3;
             const shown = openDevelopments.has(d.id);
-            const kind = [more && 'more', shown && 'shown'].filter(Boolean).join(' ');
-            return `<li${kind ? ` class="${kind}"` : ''}><button type="button" class="development" data-development="${d.id}" aria-expanded="${shown}"><span class="n">${d.outlets} src</span><span>${esc(d.headline)}</span></button>${sourcesHtml(d.sources)}</li>`;
+            return `<li${more ? ' class="more"' : ''}><button type="button" class="development" data-development="${d.id}" aria-expanded="${shown}"><span class="n">${d.outlets} src</span><span>${esc(d.headline)}</span></button>${shown ? sourcesHtml(d.sources) : ''}</li>`;
         }).join('');
         const rest = s.events - (s.developments || []).length;
         return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} earlier ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';
+    }
+
+    /** Show a development's outlets under it, or put them away. */
+    function showOutlets(button) {
+        const id = Number(button.dataset.development);
+        const shown = !openDevelopments.has(id);
+        if (shown) {
+            openDevelopments.add(id);
+            const d = data.stories.flatMap((s) => s.developments || []).find((x) => x.id === id);
+            button.insertAdjacentHTML('afterend', sourcesHtml(d?.sources || []));
+        } else {
+            openDevelopments.delete(id);
+            button.nextElementSibling?.remove();
+        }
+        button.setAttribute('aria-expanded', shown);
     }
 
     const FOLDED_KEY = 'situation.folded';
@@ -1356,13 +1370,7 @@
         if (signal) return showSignal(signal.dataset.signal);
         const item = e.target.closest('.item[data-id]');
         const development = e.target.closest('.item.open .development');
-        if (development) {
-            const id = Number(development.dataset.development);
-            const shown = !openDevelopments.delete(id) && !!openDevelopments.add(id);
-            development.setAttribute('aria-expanded', shown);
-            development.parentElement.classList.toggle('shown', shown);
-            return;
-        }
+        if (development) return showOutlets(development);
         if (item) toggle(Number(item.dataset.id));
     });
     $('feed').addEventListener('keydown', (e) => {

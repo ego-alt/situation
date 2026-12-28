@@ -199,7 +199,7 @@ body {
 button.section-head { width: 100%; text-align: left; cursor: pointer; }
 button.section-head:focus-visible { outline: 1px solid var(--color-accent); outline-offset: -1px; }
 .section-head .n { color: var(--color-text-muted); font-weight: 400; letter-spacing: var(--tracking-label); }
-.item { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-soft); cursor: pointer; }
+.item { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-soft); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .item.active { background: var(--color-bg-inset); }
 @media (hover: hover) { .item:hover { background: var(--color-bg-inset); } }
 .item:focus-visible { outline: 1px solid var(--color-accent); outline-offset: -1px; }
@@ -258,27 +258,22 @@ button.section-head:focus-visible { outline: 1px solid var(--color-accent); outl
 .map .tag.signal-tag { fill: var(--color-signal); }
 /* New, or moved on, since your last visit. */
 .fresh { color: var(--color-accent); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; font-size: var(--text-xs); }
-/* A running story: its events as developments under the headline, each with its outlets. */
+/* A running story: its events as developments under the headline. Open, every one under a
+   hairline, and a tapped one's outlets on an indented rule. */
 .developments { margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); line-height: var(--leading-text); color: var(--color-text-secondary); }
-.developments li { padding: 2px 0; }
-/* Opened: every development under a hairline; tapped, one shows its outlets on an indented rule. */
-.development { display: flex; gap: var(--space-2); width: 100%; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: inherit; }
-.item.open .developments > li { padding: var(--space-2) 0; }
+.developments > li { padding: 2px 0; }
+.developments > li.more { display: none; }
+.item.open .developments > li { display: block; padding: var(--space-2) 0; }
 .item.open .developments > li + li { border-top: 1px solid var(--color-border-soft); }
+.development { display: flex; gap: var(--space-2); width: 100%; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: inherit; -webkit-tap-highlight-color: transparent; }
 .item.open .development { color: var(--color-text-primary); cursor: pointer; }
-.item.open .development::after { content: '+'; margin-left: auto; padding-left: var(--space-2); font: var(--text-xs)/var(--leading-text) var(--font-mono); color: var(--color-text-muted); }
-.item.open .shown > .development::after { content: '−'; }
 .development:focus-visible { outline: 1px solid var(--color-accent); outline-offset: 2px; }
+.developments .n { flex: none; min-width: 5.5ch; font: var(--text-xs)/var(--leading-label) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .developments .sources { margin: var(--space-2) 0 var(--space-1) calc(5.5ch + var(--space-2)); padding-left: var(--space-3); border-left: 1px solid var(--color-border); }
-.item.open .developments .sources { display: none; }
-.item.open .developments .shown > .sources { display: block; }
 .developments .sources li { padding: var(--space-2) 0; }
 .developments .sources li:first-child { border-top: 0; padding-top: 0; }
 .developments .sources li:last-child { padding-bottom: 0; }
 .developments .sources .outlet { margin-bottom: 2px; }
-.developments .n { flex: none; min-width: 5.5ch; font: var(--text-xs)/var(--leading-label) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-.developments li.more { display: none; }
-.item.open .developments li.more { display: block; }
 .developments-rest { margin: 2px 0 0; font: var(--text-xs) var(--font-sans); color: var(--color-text-muted); padding-left: calc(5.5ch + var(--space-2)); }
 .sources { display: none; margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
 .item.open .sources { display: block; }
