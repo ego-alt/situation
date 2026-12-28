@@ -182,6 +182,33 @@ struct Raw {
     source: Option<String>,
 }
 
+/// The articles on one of HK01's zone pages, each once: its sponsored ones and its 01論壇
+/// opinion pieces left out.
+pub fn parse_hk01(bytes: &[u8]) -> Vec<Entry> {
+    let Ok(page) = serde_json::from_slice::<serde_json::Value>(bytes) else { return vec![] };
+    let sections = page["sections"].as_array().into_iter().flatten();
+    let mut seen = std::collections::HashSet::new();
+    let mut entries = vec![];
+    for d in sections.flat_map(|s| s["items"].as_array().into_iter().flatten()).map(|i| &i["data"]) {
+        let text = |k: &str| d[k].as_str().map(str::to_string);
+        if d["isSponsored"].as_bool() == Some(true) || d["mainCategory"].as_str() == Some("01論壇") {
+            continue;
+        }
+        let Some(link) = text("canonicalUrl").filter(|l| seen.insert(l.clone())) else { continue };
+        let at = |k: &str| d[k].as_i64().and_then(|s| DateTime::from_timestamp(s, 0));
+        let (published, revised) = (at("publishTime"), at("lastModifyTime"));
+        entries.push(Entry {
+            title: text("title"),
+            link: Some(link),
+            summary: text("description"),
+            published: published.or(revised),
+            updated: revised.or(published),
+            source: None,
+        });
+    }
+    entries
+}
+
 pub fn parse(bytes: &[u8]) -> Vec<Entry> {
     let text = decode(bytes);
     let toks = tokens(&text);
@@ -405,6 +432,25 @@ fn iso(s: &str) -> Option<Time> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hk01_pages_give_each_article_once_without_ads_or_opinion() {
+        let item = |id: u32, category: &str, sponsored: bool| {
+            serde_json::json!({"data": {"title": format!("t{id}"), "canonicalUrl": format!("https://www.hk01.com/a/{id}"),
+                "description": "d", "publishTime": 1_798_000_000 + id, "lastModifyTime": 1_798_000_100,
+                "mainCategory": category, "isSponsored": sponsored}})
+        };
+        let page = serde_json::json!({"sections": [
+            {"items": [item(1, "社會新聞", false), item(2, "01論壇", false), item(3, "社會新聞", true)]},
+            {"items": [item(1, "社會新聞", false), item(4, "突發", false)]},
+        ]});
+        let entries = parse_hk01(page.to_string().as_bytes());
+        let titles: Vec<_> = entries.iter().map(|e| e.title.clone().unwrap()).collect();
+        assert_eq!(titles, ["t1", "t4"]);
+        assert_eq!(entries[0].published.unwrap().timestamp(), 1_798_000_001);
+        assert_eq!(entries[0].updated.unwrap().timestamp(), 1_798_000_100);
+        assert!(parse_hk01(b"not json").is_empty());
+    }
 
     fn d(s: &str) -> String {
         date(s).map(|t| t.format("%Y-%m-%d %H:%M:%S").to_string()).unwrap_or_default()

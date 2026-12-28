@@ -6,7 +6,7 @@ use regex::Regex;
 
 use crate::engine::pipeline::{FeedItem, Itn};
 use crate::ingest::feed;
-use crate::sources::{FEEDS, Feed, WIKIPEDIA_ITN};
+use crate::sources::{FEEDS, Feed, Format, WIKIPEDIA_ITN};
 use crate::support::{common, http};
 use crate::support::db::Report;
 use crate::support::failure::Fields;
@@ -52,7 +52,8 @@ pub fn fetch_source(source: &Feed) -> Result<Vec<FeedItem>, Failure> {
     let body = http::get(source.url, &[])?.body;
     let skip = SKIPS.iter().find(|(k, _)| *k == source.key).map(|(_, r)| r);
     let mut items = vec![];
-    for e in feed::parse(&body) {
+    let entries = if source.format == Format::Hk01 { feed::parse_hk01(&body) } else { feed::parse(&body) };
+    for e in entries {
         let mut title = text(e.title.as_deref(), 300);
         let Some(mut url) = web_link(e.link.as_deref()) else { continue };
         if title.is_empty() || skip.as_ref().is_some_and(|r| r.is_match(&url)) {

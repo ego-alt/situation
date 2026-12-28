@@ -25,6 +25,17 @@ pub struct Feed {
     pub one_page: bool,
     /// The links in it that aren't articles.
     pub skip: &'static str,
+    /// What it's written in.
+    pub format: Format,
+}
+
+/// How a feed is written.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Format {
+    /// RSS or Atom.
+    Rss,
+    /// HK01's own page data: it has no feed.
+    Hk01,
 }
 
 impl Feed {
@@ -35,7 +46,7 @@ impl Feed {
 }
 
 const fn world(key: &'static str, name: &'static str, url: &'static str) -> Feed {
-    Feed { key, name, url, local: false, one_page: false, skip: "" }
+    Feed { key, name, url, local: false, one_page: false, skip: "", format: Format::Rss }
 }
 
 const fn local(key: &'static str, name: &'static str, url: &'static str) -> Feed {
@@ -75,6 +86,7 @@ pub static FEEDS: &[Feed] = &[
     local("oncc", "東網", google!(hk, "hk.on.cc/hk/bkn/cnt/news")),
     local("stheadline", "星島頭條", google!(hk, "stheadline.com/society")),
     local("now", "Now 新聞", google!(hk, "news.now.com/home/local")),
+    Feed { format: Format::Hk01, ..local("hk01", "香港01", "https://web-data.api.hk01.com/v2/page/zone/1?bucketId=00000") },
     Feed { one_page: true, ..local("hko", "天文台", "https://rss.weather.gov.hk/rss/WeatherWarningSummaryv2_uc.xml") },
 ];
 
