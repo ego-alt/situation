@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS verdicts (
 	id INTEGER NOT NULL, asker VARCHAR NOT NULL, articles JSON NOT NULL, tier VARCHAR NOT NULL, iso VARCHAR, at DATETIME NOT NULL, PRIMARY KEY (id));
 CREATE TABLE IF NOT EXISTS shown (
 	section VARCHAR NOT NULL, "key" VARCHAR NOT NULL, edition VARCHAR NOT NULL, PRIMARY KEY (section, "key"));
+CREATE TABLE IF NOT EXISTS notified ("key" VARCHAR NOT NULL, at DATETIME NOT NULL, PRIMARY KEY ("key"));
 "#;
 
 /// A connection, with the schema made for a new database.

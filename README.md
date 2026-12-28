@@ -31,6 +31,7 @@ A story climbs as outlets pick it up and sinks once they stop. **Breaking** mark
 - **Signals** are disaster alerts and strong earthquakes, often seen before the news.
 - **Your list**: tap a section's bar to fold it, swipe a headline away (with Undo), and see what's *new* or *updated* since your last visit.
 - **Honest about itself**: the page says when its news is old, a feed has gone quiet or you're signed out.
+- **Notifications, rarely**: a flash story the moment it's breaking, a Hong Kong story eight of its newsrooms take up within three hours, and typhoon signal No. 8 or higher or black rain. Each comes once, to the phones turned on in the dashboard's **Settings → Notifications**, and opens its story.
 
 ## How a story gets on the page
 

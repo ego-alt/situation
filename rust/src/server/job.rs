@@ -17,7 +17,7 @@ use crate::engine::tier::Tier;
 use crate::engine::judge::{self, Verdict};
 use crate::engine::{answers, local, merge, split};
 use crate::ingest::{fetch, signals};
-use crate::server::page;
+use crate::server::{alerts, page};
 use crate::support::db;
 use crate::support::failure::Failure;
 use crate::support::llm::{self, Model};
@@ -48,7 +48,10 @@ pub fn fetch_once(conn: &Connection, now: Time) -> Result<pipeline::RunResult> {
         eprintln!("signals: {e:#}");     // the disaster services are extra: the news goes on without them
     }
     pipeline::prune(conn, now)?;
-    page::publish(conn, now)?;
+    let page = page::publish(conn, now)?;
+    if let Err(e) = alerts::notify(conn, now, &page) {
+        eprintln!("alerts: {e:#}");     // the news goes on without them
+    }
     Ok(result)
 }
 
