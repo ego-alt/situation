@@ -12,13 +12,13 @@ use crate::engine::model::Item;
 use crate::support::failure::Failure;
 use crate::support::llm::{self, Model};
 
-pub const RUBRIC: &str = "These are today's news stories, one headline each. Some are the same story told twice, and some follow on from another: find both.
+pub const RUBRIC: &str = "These are today's news stories, one headline each. Find those told more than once, and those that follow on from another.
 
-Two are the same story when they report the same happening, so that either headline could stand for the other: the same crash, crime, warning, law, visit or match. A topic, a place, a person or a kind of event in common isn't enough: two burglaries, two car crashes, two remarks on the economy or two attacks in one war are different stories. A reaction to an event, or what led up to it, is never the same story as the event.
+The same story reports the same happening, so either headline could stand for the other. A topic, place, person or kind of event in common isn't enough: two crashes, two attacks in one war, or two governments condemning one strike are two stories.
 
-A story is a follow-up of another when it reports what that one event led to: a reaction to it, a response, a consequence or its next step, such as a government condemning a strike or a court ruling on an arrest. It stays a story of its own. Stories on one subject (chips, an election, a war) aren't follow-ups unless one answers the other.
+A follow-up reports what one event led to: a reaction, a response or a consequence, such as a government condemning a strike. It is never the same story as the event, and stories on one subject aren't follow-ups unless one answers the other.
 
-Call same once, with a group for each story told more than once, and follow_ups for each event that others follow on from: the event's number, and its follow-ups'. Most stories are told once and follow nothing. If unsure, leave them apart.";
+Call same once: a group for each story told more than once, and a follow-up for each event that others follow on from. Most stories are neither. If unsure, leave them apart.";
 
 /// A story as the model reads it: its headline, and its articles by id.
 pub type Told = (String, Vec<i64>);
@@ -26,7 +26,7 @@ pub type Told = (String, Vec<i64>);
 fn tool() -> Value {
     json!({
         "name": "same",
-        "description": "Record the stories told more than once.",
+        "description": "Record the stories told more than once, and the follow-ups.",
         "input_schema": {
             "type": "object",
             "properties": {"groups": {"type": "array", "items": {
