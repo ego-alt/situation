@@ -852,13 +852,14 @@
         return `<ul class="sources">${rows}</ul>`;
     }
 
-    /** A running story's developments, the newest first: three at a glance (not the one
-     * it's named for), every one once it's open, and a development's outlets once it's tapped. */
+    /** A running story's developments as a timeline, the latest to break first, each by when it
+     * broke: three at a glance (not the one it's named for), every one once it's open, and a
+     * development's outlets once it's tapped. */
     function developmentsHtml(s) {
         let glance = 0;
         const rows = (s.developments || []).map((d) => {
             const more = d.headline === s.headline || glance++ >= 3;
-            return `<li${more ? ' class="more"' : ''}><button type="button" class="development" data-development="${d.id}" aria-expanded="${openDevelopments.has(d.id)}"><span class="n">${d.outlets} src</span><span>${esc(d.headline)}</span></button>${sourcesHtml(d.sources)}</li>`;
+            return `<li${more ? ' class="more"' : ''}><button type="button" class="development" data-development="${d.id}" aria-expanded="${openDevelopments.has(d.id)}"><span class="n" title="${d.first_seen ? esc(FULL.format(new Date(d.first_seen))) : ''}">${ago(d.first_seen)}</span><span class="h">${esc(d.headline)}</span><span class="n src">${d.outlets} src</span></button>${sourcesHtml(d.sources)}</li>`;
         }).join('');
         const rest = s.events - (s.developments || []).length;
         return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} earlier ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';

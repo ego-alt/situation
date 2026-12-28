@@ -269,6 +269,8 @@ button.section-head:focus-visible { outline: 1px solid var(--color-accent); outl
 .item.open .development { color: var(--color-text-primary); }
 .item .development[aria-expanded="false"] + .sources { display: none; }
 .development:focus-visible { outline: 1px solid var(--color-accent); outline-offset: 2px; }
+.developments .h { flex: 1; min-width: 0; }
+.developments .src { min-width: 0; text-align: right; }
 .developments .n { flex: none; min-width: 5.5ch; font: var(--text-xs)/var(--leading-label) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .developments .sources { margin: var(--space-2) 0 var(--space-1) calc(5.5ch + var(--space-2)); padding-left: var(--space-3); border-left: 1px solid var(--color-border); }
 .developments .sources li { padding: var(--space-2) 0; }

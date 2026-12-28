@@ -148,7 +148,8 @@ fn outlets(s: &Story, articles: &HashMap<i64, Article>) -> Vec<Value> {
 fn development(e: &Story, articles: &HashMap<i64, Article>, now: Time) -> Value {
     let (joined, breaking) = momentum::pickup(e.impact(), &e.reports(articles), now);
     json!({"id": e.id, "headline": e.headline, "tier": e.tier.name(), "outlets": e.outlets, "place": e.place,
-           "joined": joined, "breaking": breaking, "newest": iso(e.newest), "sources": outlets(e, articles)})
+           "joined": joined, "breaking": breaking, "newest": iso(e.newest), "first_seen": iso(e.first_seen),
+           "sources": outlets(e, articles)})
 }
 
 fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Time) -> Result<Value> {
@@ -177,7 +178,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
     if s.running {
         let events = pipeline::load_stories(
             conn,
-            "WHERE stories.run_id = ? ORDER BY stories.newest DESC, stories.outlets DESC",
+            "WHERE stories.run_id = ? ORDER BY stories.first_seen DESC, stories.id DESC",
             [s.id],
         )?;
         let shown: Vec<Value> = events.iter().filter(|e| is_headline(&e.headline)).map(|e| development(e, articles, now)).collect();
