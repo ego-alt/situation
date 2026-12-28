@@ -1,15 +1,14 @@
 //! The language model's merge: which of the day's stories are one story told twice, that the
-//! rules (cluster, local) kept apart for want of words in common, and which follow on from
-//! another, kept as stories of their own and linked into a thread. It reads every headline in
-//! one call, once split has cut them into single stories.
+//! rules (cluster, local) kept apart for want of words in common, and which are follow-ups of
+//! another, kept as stories of their own. It reads every headline in one call, once split has
+//! cut them into single stories.
 
 use std::collections::HashSet;
 
 use serde_json::{Value, json};
 
-use crate::engine::answers::Answer;
+use crate::engine::answers::{Answer, FollowUp};
 use crate::engine::model::Item;
-use crate::support::common;
 use crate::support::failure::Failure;
 use crate::support::llm::{self, Model};
 
@@ -17,14 +16,9 @@ pub const RUBRIC: &str = "These are today's news stories, one headline each. Som
 
 Two are the same story when they report the same happening, so that either headline could stand for the other: the same crash, crime, warning, law, visit or match. A topic, a place, a person or a kind of event in common isn't enough: two burglaries, two car crashes, two remarks on the economy or two attacks in one war are different stories. A reaction to an event, or what led up to it, is never the same story as the event.
 
-A story follows another when it reports what that one event led to: a reaction to it, a response, a consequence or its next step, such as a government condemning a strike or a court ruling on an arrest. It stays a story of its own, in a thread with the event. Stories on one subject (chips, an election, a war) aren't a thread unless one answers the other.
+A story is a follow-up of another when it reports what that one event led to: a reaction to it, a response, a consequence or its next step, such as a government condemning a strike or a court ruling on an arrest. It stays a story of its own. Stories on one subject (chips, an election, a war) aren't follow-ups unless one answers the other.
 
-Call same once, with a group for each story told more than once and a thread for each event that others follow, the event first. Most stories are told once and follow nothing. If unsure, leave them apart.";
-
-/// What the threads are kept under, beside the groups: they change with the rubric.
-pub fn follows() -> String {
-    format!("{RUBRIC}\n\nthreads")
-}
+Call same once, with a group for each story told more than once, and follow_ups for each event that others follow on from: the event's number, and its follow-ups'. Most stories are told once and follow nothing. If unsure, leave them apart.";
 
 /// A story as the model reads it: its headline, and its articles by id.
 pub type Told = (String, Vec<i64>);
@@ -43,11 +37,11 @@ fn tool() -> Value {
                 },
                 "required": ["event", "stories"],
             }},
-            "threads": {"type": "array", "items": {
+            "follow_ups": {"type": "array", "items": {
                 "type": "object",
                 "properties": {
-                    "event": {"type": "string", "description": "The event the others follow, in a few words."},
-                    "stories": {"type": "array", "items": {"type": "integer"}, "description": "The event first, then those that follow it."},
+                    "event": {"type": "integer", "description": "The story the others follow on from."},
+                    "stories": {"type": "array", "items": {"type": "integer"}, "description": "Its follow-ups."},
                 },
                 "required": ["event", "stories"],
             }}},
@@ -56,26 +50,29 @@ fn tool() -> Value {
     })
 }
 
-/// The stories the model listed, by number, each once in a list.
-fn numbers(lists: &Value) -> Vec<Vec<usize>> {
+/// The stories the model listed, by number, each once in a list: after `first`'s, when the
+/// list has one.
+fn numbers(lists: &Value, first: Option<&str>) -> Vec<Vec<usize>> {
     let listed = |list: &Value| {
         let mut seen = HashSet::new();
-        list["stories"].as_array().into_iter().flatten().filter_map(llm::index).filter(|&n| seen.insert(n)).collect()
+        let first = first.and_then(|key| llm::index(&list[key]));
+        first.into_iter().chain(list["stories"].as_array().into_iter().flatten().filter_map(llm::index)).filter(|&n| seen.insert(n)).collect()
     };
     lists.as_array().into_iter().flatten().map(listed).collect()
 }
 
 /// Every story's articles, those of one story together (a story is only joined once), and
-/// each thread as its stories' articles, two stories at least. A story the model also put in a
-/// thread stays apart: its group is part of the thread instead.
-fn read(input: &Value, stories: &[Told]) -> (Answer, Vec<Answer>) {
-    let mut threads = numbers(&input["threads"]);
+/// each follow-up as its stories' articles, two stories at least. A story the model put in a
+/// follow-up too is never joined: what it grouped it with joins the follow-up instead, as the
+/// model often groups a reaction with its event as well.
+fn read(input: &Value, stories: &[Told]) -> (Answer, Vec<FollowUp>) {
+    let mut follow_ups = numbers(&input["follow_ups"], Some("event"));
     let mut groups = vec![];
-    for group in numbers(&input["groups"]) {
-        match threads.iter_mut().find(|t| group.iter().any(|n| t.contains(n))) {
-            Some(thread) => {
-                let more: Vec<usize> = group.into_iter().filter(|n| !thread.contains(n)).collect();
-                thread.extend(more);
+    for group in numbers(&input["groups"], None) {
+        match follow_ups.iter_mut().find(|f| group.iter().any(|n| f.contains(n))) {
+            Some(follow_up) => {
+                let more: Vec<usize> = group.into_iter().filter(|n| !follow_up.contains(n)).collect();
+                follow_up.extend(more);
             }
             None => groups.push(group),
         }
@@ -84,12 +81,12 @@ fn read(input: &Value, stories: &[Told]) -> (Answer, Vec<Answer>) {
     let mut same: Answer = groups.into_iter().map(|g| g.into_iter().filter_map(|n| left.get_mut(n)?.take()).flatten().copied().collect()).collect();
     same.extend(left.into_iter().flatten().cloned());
     same.retain(|articles| !articles.is_empty());
-    let told = |thread: Vec<usize>| -> Answer { thread.into_iter().filter_map(|n| stories.get(n).map(|(_, a)| a.clone())).collect() };
-    (same, threads.into_iter().map(told).filter(|t| t.len() > 1).collect())
+    let told = |f: Vec<usize>| -> FollowUp { f.into_iter().filter_map(|n| stories.get(n).map(|(_, a)| a.clone())).collect() };
+    (same, follow_ups.into_iter().map(told).filter(|f| f.len() > 1).collect())
 }
 
-/// Ask the model which stories are one, and which follow another; None if it doesn't say.
-pub fn ask(model: &Model, stories: &[Told]) -> Result<Option<(Answer, Vec<Answer>)>, Failure> {
+/// Ask the model which stories are one, and which are follow-ups of another; None if it doesn't say.
+pub fn ask(model: &Model, stories: &[Told]) -> Result<Option<(Answer, Vec<FollowUp>)>, Failure> {
     let lines: Vec<String> = stories.iter().enumerate().map(|(n, (headline, _))| format!("[{}] {headline}", n + 1)).collect();
     Ok(model.ask(RUBRIC, &tool(), &lines.join("\n"))?.map(|input| read(&input, stories)))
 }
@@ -105,15 +102,23 @@ pub fn settled(ids: &[i64], answers: &[Answer]) -> bool {
     answers.iter().any(|a| mostly(ids.iter().copied(), &a.iter().flatten().copied().collect()))
 }
 
-/// The threads among the groups, each as the groups it links: two at least, every thread
-/// the model has seen through them joined into one. A story is found where most of it is now.
-pub fn threads(groups: &[Vec<Item>], answers: &[Answer]) -> Vec<Vec<usize>> {
+/// Each follow-up as the groups its stories are in now, where most of each is: those still
+/// two groups or more.
+pub fn among(groups: &[Vec<Item>], follow_ups: &[FollowUp]) -> Vec<Vec<usize>> {
     let ids: Vec<HashSet<i64>> = groups.iter().map(|g| g.iter().map(|a| a.id).collect()).collect();
-    let pairs = answers.iter().flat_map(|thread| {
-        let found: Vec<usize> = thread.iter().filter_map(|story| ids.iter().position(|g| mostly(story.iter().copied(), g))).collect();
-        found.windows(2).map(|p| (p[0], p[1])).collect::<Vec<_>>()
-    });
-    common::linked(groups.len(), pairs).into_iter().filter(|t| t.len() > 1).collect()
+    let mut out = vec![];
+    for follow_up in follow_ups {
+        let mut found: Vec<usize> = vec![];
+        for k in follow_up.iter().filter_map(|story| ids.iter().position(|g| mostly(story.iter().copied(), g))) {
+            if !found.contains(&k) {
+                found.push(k);
+            }
+        }
+        if found.len() > 1 {
+            out.push(found);
+        }
+    }
+    out
 }
 
 /// The groups joined as the answers say, each where its biggest was.
@@ -161,26 +166,26 @@ mod tests {
     }
 
     #[test]
-    fn a_thread_is_its_stories_each_once_and_two_at_least() {
+    fn a_follow_up_is_its_stories_each_once_and_two_at_least() {
         let stories: Vec<Told> = [vec![1, 2], vec![3], vec![4]].map(|a| (String::new(), a)).to_vec();
-        let said = json!({"groups": [], "threads": [{"event": "a", "stories": [1, 3, 3, 9]}, {"event": "b", "stories": [2]}]});
+        let said = json!({"groups": [], "follow_ups": [{"event": 1, "stories": [3, 3, 1, 9]}, {"event": 2, "stories": []}]});
         assert_eq!(read(&said, &stories).1, [vec![vec![1, 2], vec![4]]]);
     }
 
     #[test]
-    fn a_story_in_a_thread_is_never_joined_its_group_joins_the_thread() {
+    fn a_story_in_a_follow_up_is_never_joined_its_group_joins_the_follow_up() {
         let stories: Vec<Told> = [vec![1], vec![2], vec![3], vec![4]].map(|a| (String::new(), a)).to_vec();
-        let said = json!({"groups": [{"event": "a", "stories": [1, 3]}, {"event": "b", "stories": [2, 4]}], "threads": [{"event": "a", "stories": [3, 2]}]});
-        let (same, threads) = read(&said, &stories);
+        let said = json!({"groups": [{"event": "a", "stories": [1, 3]}, {"event": "b", "stories": [2, 4]}], "follow_ups": [{"event": 3, "stories": [2]}]});
+        let (same, follow_ups) = read(&said, &stories);
         assert_eq!(same, [vec![1], vec![2], vec![3], vec![4]]);
-        assert_eq!(threads, [vec![vec![3], vec![2], vec![1], vec![4]]]);
+        assert_eq!(follow_ups, [vec![vec![3], vec![2], vec![1], vec![4]]]);
     }
 
     #[test]
-    fn threads_link_the_groups_they_are_in_now_and_join_when_they_share_one() {
+    fn follow_ups_are_found_in_the_groups_their_stories_are_in_now() {
         let groups = [group(&[1, 2, 9]), group(&[3]), group(&[4, 5]), group(&[6]), group(&[7])];
-        let answers = [vec![vec![1, 2], vec![3]], vec![vec![4], vec![3]], vec![vec![6], vec![8]]];
-        assert_eq!(threads(&groups, &answers), [vec![0, 1, 2]]);
+        let follow_ups = [vec![vec![1, 2], vec![3]], vec![vec![4], vec![3]], vec![vec![6], vec![8]], vec![vec![1], vec![2, 9]]];
+        assert_eq!(among(&groups, &follow_ups), [vec![0, 1], vec![2, 1]]);
     }
 
     #[test]

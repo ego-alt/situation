@@ -10,7 +10,7 @@ use indexmap::IndexMap;
 use rusqlite::{Connection, params};
 
 use crate::engine::situations;
-use crate::engine::answers::Answer;
+use crate::engine::answers::{Answer, FollowUp};
 use crate::engine::cluster;
 use crate::engine::{answers, judge, local, merge, split};
 use crate::engine::model::{Item, Time};
@@ -124,7 +124,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let model = llm::model();
     let splits = answers::load(&tx, model.as_ref(), split::RUBRIC)?;
     let merges = answers::load(&tx, model.as_ref(), merge::RUBRIC)?;
-    let follows = answers::load(&tx, model.as_ref(), &merge::follows())?;
+    let follow_ups = answers::follow_ups(&tx, model.as_ref(), merge::RUBRIC)?;
     let groups = as_read(cluster::groups(&items), &splits, &merges, cluster::terms);
     let matched = match_itn(&groups, &latest_itn(&tx)?.items);
     let (mut old, holding) = open(&tx, false)?;
@@ -157,7 +157,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     }
     old.retain(|id, _| !claimed.contains(id));
     retire(&tx, old.into_values())?;
-    let runs = regroup_running(&tx, &every, world, &mut events, &topics, &follows, now)?;
+    let runs = regroup_running(&tx, &every, world, &mut events, &topics, &follow_ups, now)?;
     for s in events.iter().filter(|s| s.run_id.is_some()) {
         update_story(&tx, s)?;
     }
@@ -166,31 +166,23 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     Ok(events)
 }
 
-/// The running stories: those found from the day's words, then the threads merge linked among
-/// the events left, each named for its most carried event, the one the others follow.
-/// `groups` are the events', the first `world` of them the world's.
+/// Regroup the running stories (situations::find) and mark their events. `groups` are the
+/// events', the first `world` of them the world's.
 fn regroup_running(
     conn: &Connection,
     groups: &[Vec<Item>],
     world: usize,
     events: &mut [Story],
     topics: &[Topic],
-    follows: &[Answer],
+    follow_ups: &[FollowUp],
     now: Time,
 ) -> Result<Vec<Story>> {
-    let mut found: Vec<(String, Vec<usize>)> = situations::find(&groups[..world], topics).into_iter().map(|f| (f.name, f.events)).collect();
-    let taken: HashSet<usize> = found.iter().flat_map(|(_, members)| members.iter().copied()).collect();
-    for thread in merge::threads(groups, follows) {
-        let members: Vec<usize> = thread.into_iter().filter(|k| !taken.contains(k)).collect();
-        if members.len() > 1 {
-            let lead = *common::max_by(&members, |&&k| events[k].outlets).unwrap();
-            found.push((events[lead].headline.clone(), members));
-        }
-    }
+    let headlines: Vec<String> = events.iter().map(|e| e.headline.clone()).collect();
+    let found = situations::find(groups, world, &headlines, topics, &merge::among(groups, follow_ups));
     let (mut old, holding) = open(conn, true)?;
     let mut claimed = HashSet::new();
     let mut out = vec![];
-    for (name, members) in found {
+    for situations::Found { name, events: members } in found {
         let union: Vec<Item> = members.iter().flat_map(|&k| groups[k].iter().cloned()).collect();
         let mut story = carry_over(&union, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(true, now));
         let gravest = members.iter().map(|&k| events[k].tier).min().unwrap_or(Tier::None);

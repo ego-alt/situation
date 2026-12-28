@@ -1,5 +1,7 @@
-//! Stage 3 of the pipeline: running stories, many events that are part of one thing,
-//! found from words whose use suddenly bursts.
+//! Stage 3 of the pipeline: running stories, events that are part of one thing. Two things link
+//! events: a topic, words whose use suddenly bursts that many events share, and merge's
+//! follow-ups, an event and what it led to. Events linked either way, however indirectly, are
+//! one running story.
 //!
 //! Where words are iterated, it's in sorted order, which only decides ties (which of two
 //! equally used words is a story's main word, say).
@@ -255,8 +257,29 @@ pub struct Found {
     pub events: Vec<usize>,
 }
 
-/// Running stories among a window's events, biggest first.
-pub fn find(groups: &[Vec<Item>], found_topics: &[Topic]) -> Vec<Found> {
+/// The running stories among a window's events (`groups`, the first `world` of them the
+/// world's, each with its headline), biggest first: those a topic links, which only the world's
+/// can share, and those `follow_ups` link, each a list of events. A story is named for the
+/// biggest topic in it, or else for its most carried event.
+pub fn find(groups: &[Vec<Item>], world: usize, headlines: &[String], found_topics: &[Topic], follow_ups: &[Vec<usize>]) -> Vec<Found> {
+    let topical = by_topic(&groups[..world], found_topics);
+    let lists = topical.iter().map(|f| &f.events).chain(follow_ups);
+    let pairs = lists.flat_map(|events| events.windows(2).map(|p| (p[0], p[1])));
+    let mut found: Vec<Found> = common::linked(groups.len(), pairs)
+        .into_iter()
+        .filter(|events| events.len() > 1)
+        .map(|events| {
+            let topic = topical.iter().find(|f| f.events.iter().any(|k| events.contains(k)));
+            let name = topic.map_or_else(|| headlines[*common::max_by(&events, |&&k| outlets(&groups[k])).unwrap()].clone(), |f| f.name.clone());
+            Found { name, events }
+        })
+        .collect();
+    found.sort_by_key(|f| std::cmp::Reverse(outlets(f.events.iter().flat_map(|&k| &groups[k]))));
+    found
+}
+
+/// The running stories topics make, biggest first.
+fn by_topic(groups: &[Vec<Item>], found_topics: &[Topic]) -> Vec<Found> {
     if groups.is_empty() || found_topics.is_empty() {
         return vec![];
     }
@@ -328,4 +351,25 @@ pub fn find(groups: &[Vec<Item>], found_topics: &[Topic]) -> Vec<Found> {
 /// The start of a UTC day.
 pub fn midnight(d: NaiveDate) -> Time {
     d.and_hms_opt(0, 0, 0).unwrap().and_utc()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn event(id: i64, outlets: &[&str]) -> Vec<Item> {
+        let at = chrono::DateTime::from_timestamp(1_792_000_000, 0).unwrap();
+        let item = |(n, s): (usize, &&str)| Item { id: id * 10 + n as i64, source: s.to_string(), title: String::new(), summary: None, url: String::new(), published: at };
+        outlets.iter().enumerate().map(item).collect()
+    }
+
+    #[test]
+    fn events_linked_however_indirectly_are_one_story_named_for_its_most_carried() {
+        let groups = [event(0, &["ap"]), event(1, &["ap", "bbc", "cnn"]), event(2, &["ap", "bbc"]), event(3, &["ap"]), event(4, &["ap"]), event(5, &["ap"])];
+        let headlines: Vec<String> = (0..groups.len()).map(|k| format!("event {k}")).collect();
+        let follow_ups = [vec![1, 0], vec![2, 0], vec![3, 4]];
+        let found = find(&groups, groups.len(), &headlines, &[], &follow_ups);
+        let stories: Vec<(&str, &[usize])> = found.iter().map(|f| (f.name.as_str(), f.events.as_slice())).collect();
+        assert_eq!(stories, [("event 1", &[0, 1, 2][..]), ("event 3", &[3, 4][..])]);
+    }
 }

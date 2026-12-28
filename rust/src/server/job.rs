@@ -123,7 +123,7 @@ fn split(conn: &Connection, model: &Model) -> Result<()> {
         let answer = split::ask(model, &items(conn, s)?).context(SILENT)?;
         asked += 1;
         cut += usize::from(answer.len() > 1);
-        answers::save(conn, model, split::RUBRIC, &answer, db::now_utc())
+        answers::save(conn, model, split::RUBRIC, &answer, None, db::now_utc())
     });
     if asked > 0 {
         eprintln!("split: {asked} stories read, {cut} cut");
@@ -134,11 +134,10 @@ fn split(conn: &Connection, model: &Model) -> Result<()> {
     outcome
 }
 
-/// Join the stories told twice and link those that follow another: a call for the world's
+/// Join the stories told twice and find the follow-ups of others: a call for the world's
 /// headlines and one for Hong Kong's, when there's a new one among them.
 fn merge(conn: &Connection, model: &Model) -> Result<()> {
     let answers = answers::load(conn, Some(model), merge::RUBRIC)?;
-    let follows = merge::follows();
     let (world, local) = to_read(conn)?;
     let (mut joined, mut linked) = (0, 0);
     for stories in [world, local] {
@@ -146,17 +145,14 @@ fn merge(conn: &Connection, model: &Model) -> Result<()> {
             continue;
         }
         let told: Vec<merge::Told> = stories.into_iter().map(|s| (s.headline, s.articles)).collect();
-        if let Some((answer, threads)) = merge::ask(model, &told).context(SILENT)? {
-            answers::save(conn, model, merge::RUBRIC, &answer, db::now_utc())?;
-            for thread in &threads {
-                answers::save(conn, model, &follows, thread, db::now_utc())?;
-            }
+        if let Some((answer, follow_ups)) = merge::ask(model, &told).context(SILENT)? {
+            answers::save(conn, model, merge::RUBRIC, &answer, Some(&follow_ups), db::now_utc())?;
             joined += told.len() - answer.len();
-            linked += threads.len();
+            linked += follow_ups.len();
         }
     }
     if joined + linked > 0 {
-        eprintln!("merge: {joined} stories joined to others, {linked} threads");
+        eprintln!("merge: {joined} stories joined to others, {linked} with follow-ups");
         apply(conn)?;
     }
     Ok(())

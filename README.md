@@ -43,7 +43,7 @@ flowchart TD
     group --> split["<b>LLM 1 · Split</b><br>more than one event?"]
     split --> merge["<b>LLM 2 · Merge</b><br>told twice? follows?"]
     merge --> judge["<b>LLM 3 · Judge</b><br>how far it reaches"]
-    judge --> running["<b>Running stories</b><br>one topic, or one thread"]
+    judge --> running["<b>Running stories</b><br>events linked by a topic or a follow-up"]
     running --> order["<b>Momentum</b><br>impact × coverage"]
     order --> page["<b>The page</b>"]
     classDef llm fill:#1f4e8c,stroke:#1f4e8c,color:#ffffff
