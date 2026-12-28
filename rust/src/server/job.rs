@@ -139,20 +139,22 @@ fn split(conn: &Connection, model: &Model) -> Result<()> {
 fn merge(conn: &Connection, model: &Model) -> Result<()> {
     let answers = answers::load(conn, Some(model), merge::RUBRIC)?;
     let (world, local) = to_read(conn)?;
-    let (mut joined, mut linked) = (0, 0);
-    for stories in [world, local] {
+    let mut changed = false;
+    for (whose, stories) in [("world", world), ("local", local)] {
         if stories.iter().all(|s| merge::settled(&s.articles, &answers)) {
             continue;
         }
         let told: Vec<merge::Told> = stories.into_iter().map(|s| (s.headline, s.articles)).collect();
-        if let Some((answer, follow_ups)) = merge::ask(model, &told).context(SILENT)? {
-            answers::save(conn, model, merge::RUBRIC, &answer, Some(&follow_ups), db::now_utc())?;
-            joined += told.len() - answer.len();
-            linked += follow_ups.len();
-        }
+        let Some((answer, follow_ups)) = merge::ask(model, &told).context(SILENT)? else {
+            eprintln!("merge: {whose}, {} stories read, no answer", told.len());
+            continue;
+        };
+        answers::save(conn, model, merge::RUBRIC, &answer, Some(&follow_ups), db::now_utc())?;
+        let joined = told.len() - answer.len();
+        eprintln!("merge: {whose}, {} stories read, {joined} joined to others, {} with follow-ups", told.len(), follow_ups.len());
+        changed |= joined > 0 || !follow_ups.is_empty();
     }
-    if joined + linked > 0 {
-        eprintln!("merge: {joined} stories joined to others, {linked} with follow-ups");
+    if changed {
         apply(conn)?;
     }
     Ok(())
