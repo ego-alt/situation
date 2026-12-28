@@ -3,12 +3,13 @@
 //! another, kept as stories of their own and linked into a thread. It reads every headline in
 //! one call, once split has cut them into single stories.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use serde_json::{Value, json};
 
 use crate::engine::answers::Answer;
 use crate::engine::model::Item;
+use crate::support::common;
 use crate::support::failure::Failure;
 use crate::support::llm::{self, Model};
 
@@ -108,27 +109,11 @@ pub fn settled(ids: &[i64], answers: &[Answer]) -> bool {
 /// the model has seen through them joined into one. A story is found where most of it is now.
 pub fn threads(groups: &[Vec<Item>], answers: &[Answer]) -> Vec<Vec<usize>> {
     let ids: Vec<HashSet<i64>> = groups.iter().map(|g| g.iter().map(|a| a.id).collect()).collect();
-    let mut root: Vec<usize> = (0..groups.len()).collect();
-    fn top(root: &mut [usize], mut k: usize) -> usize {
-        while root[k] != k {
-            root[k] = root[root[k]];
-            k = root[k];
-        }
-        k
-    }
-    for thread in answers {
+    let pairs = answers.iter().flat_map(|thread| {
         let found: Vec<usize> = thread.iter().filter_map(|story| ids.iter().position(|g| mostly(story.iter().copied(), g))).collect();
-        for pair in found.windows(2) {
-            let (a, b) = (top(&mut root, pair[0]), top(&mut root, pair[1]));
-            root[a.max(b)] = a.min(b);
-        }
-    }
-    let mut linked: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-    for k in 0..groups.len() {
-        let r = top(&mut root, k);
-        linked.entry(r).or_default().push(k);
-    }
-    linked.into_values().filter(|t| t.len() > 1).collect()
+        found.windows(2).map(|p| (p[0], p[1])).collect::<Vec<_>>()
+    });
+    common::linked(groups.len(), pairs).into_iter().filter(|t| t.len() > 1).collect()
 }
 
 /// The groups joined as the answers say, each where its biggest was.

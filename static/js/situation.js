@@ -858,8 +858,7 @@
         let glance = 0;
         const rows = (s.developments || []).map((d) => {
             const more = d.headline === s.headline || glance++ >= 3;
-            const shown = openDevelopments.has(d.id);
-            return `<li${more ? ' class="more"' : ''}><button type="button" class="development" data-development="${d.id}" aria-expanded="${shown}"><span class="n">${d.outlets} src</span><span>${esc(d.headline)}</span></button>${shown ? sourcesHtml(d.sources) : ''}</li>`;
+            return `<li${more ? ' class="more"' : ''}><button type="button" class="development" data-development="${d.id}" aria-expanded="${openDevelopments.has(d.id)}"><span class="n">${d.outlets} src</span><span>${esc(d.headline)}</span></button>${sourcesHtml(d.sources)}</li>`;
         }).join('');
         const rest = s.events - (s.developments || []).length;
         return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} earlier ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';
@@ -868,15 +867,8 @@
     /** Show a development's outlets under it, or put them away. */
     function showOutlets(button) {
         const id = Number(button.dataset.development);
-        const shown = !openDevelopments.has(id);
-        if (shown) {
-            openDevelopments.add(id);
-            const d = data.stories.flatMap((s) => s.developments || []).find((x) => x.id === id);
-            button.insertAdjacentHTML('afterend', sourcesHtml(d?.sources || []));
-        } else {
-            openDevelopments.delete(id);
-            button.nextElementSibling?.remove();
-        }
+        const shown = !openDevelopments.delete(id);
+        if (shown) openDevelopments.add(id);
         button.setAttribute('aria-expanded', shown);
     }
 
@@ -1504,12 +1496,16 @@
         openAsked();
     }
 
-    /** A notification's link names a story (#story-<id>): open it, or the running story it's
-     * a development of, once it's on the page. */
+    /** A notification's link names a story (#story-<id>): open it once it's on the page, or the
+     * running story it's a development of, with its outlets showing. */
     function openAsked() {
         const asked = Number(location.hash.match(/^#story-(\d+)$/)?.[1]);
         const id = asked && data?.stories.find((s) => s.id === asked || (s.developments || []).some((d) => d.id === asked))?.id;
         if (!id) return;
+        if (id !== asked) {
+            openDevelopments.add(asked);
+            drawFeed();
+        }
         history.replaceState(null, '', location.pathname + location.search);
         toggle(id, id);
         document.querySelector(`.item[data-id="${id}"]`)?.scrollIntoView({ block: 'center' });

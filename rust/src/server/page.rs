@@ -124,12 +124,13 @@ pub fn country(conn: &Connection, iso_code: &str, now: Time) -> Result<Option<Va
     Ok(Some(Value::Object(card)))
 }
 
-fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Time) -> Result<Value> {
+/// Each outlet's newest report of a story, the newest first.
+fn outlets(s: &Story, articles: &HashMap<i64, Article>) -> Vec<Value> {
     let mut arts: Vec<&Article> = s.members(articles).collect();
     arts.sort_by_key(|a| std::cmp::Reverse(a.at()));
     let mut seen = std::collections::HashSet::new();
-    let mut sources = vec![];
-    for a in &arts {
+    let mut out = vec![];
+    for a in arts {
         if !seen.insert(a.source.clone()) {
             continue;
         }
@@ -137,9 +138,21 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
             (Some(u), Some(p)) if u - p > Duration::minutes(10) => Some(u),
             _ => None,
         };
-        sources.push(json!({"outlet": sources::name(&a.source), "title": clean_title(&a.title), "url": a.url,
-                            "published": iso(a.at()), "updated": iso(revised)}));
+        out.push(json!({"outlet": sources::name(&a.source), "title": clean_title(&a.title), "url": a.url,
+                        "published": iso(a.at()), "updated": iso(revised)}));
     }
+    out
+}
+
+/// A running story's development: what its row and its alert need.
+fn development(e: &Story, articles: &HashMap<i64, Article>, now: Time) -> Value {
+    let (joined, breaking) = momentum::pickup(e.impact(), &e.reports(articles), now);
+    json!({"id": e.id, "headline": e.headline, "tier": e.tier.name(), "outlets": e.outlets, "place": e.place,
+           "joined": joined, "breaking": breaking, "newest": iso(e.newest), "sources": outlets(e, articles)})
+}
+
+fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Time) -> Result<Value> {
+    let sources = outlets(s, articles);
     let spots = story_spots(s, articles);
     let (x, y) = s.point().unzip();
     let zone = {
@@ -167,7 +180,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
             "WHERE stories.run_id = ? ORDER BY stories.newest DESC, stories.outlets DESC",
             [s.id],
         )?;
-        let shown = events.iter().filter(|e| is_headline(&e.headline)).map(|e| story(conn, e, articles, now)).collect::<Result<Vec<_>>>()?;
+        let shown: Vec<Value> = events.iter().filter(|e| is_headline(&e.headline)).map(|e| development(e, articles, now)).collect();
         let o = out.as_object_mut().unwrap();
         o.insert("running".into(), json!(true));
         o.insert("events".into(), json!(events.len()));

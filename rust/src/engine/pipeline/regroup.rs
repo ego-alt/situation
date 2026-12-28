@@ -143,7 +143,8 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     }
     let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span() && !is_feature(&a.title)).collect();
     let verdicts = judge::load(&tx, model.as_ref(), local::RUBRIC)?;
-    let mut every = groups.clone();
+    let world = groups.len();
+    let mut every = groups;
     for group in as_read(local::groups(&today), &splits, &merges, local::pairs) {
         let mut story = carry_over(&group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
         story.fill(&group, clean_title(&local::lead(&group).unwrap().title), Tier::Local, Some("HK"));
@@ -156,7 +157,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     }
     old.retain(|id, _| !claimed.contains(id));
     retire(&tx, old.into_values())?;
-    let runs = regroup_running(&tx, &every, groups.len(), &mut events, &topics, &follows, now)?;
+    let runs = regroup_running(&tx, &every, world, &mut events, &topics, &follows, now)?;
     for s in events.iter().filter(|s| s.run_id.is_some()) {
         update_story(&tx, s)?;
     }
@@ -166,8 +167,8 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
 }
 
 /// The running stories: those found from the day's words, then the threads merge linked among
-/// the events left, each named for its most carried event, the one the others follow. `groups` are the events', the
-/// first `world` of them the world's.
+/// the events left, each named for its most carried event, the one the others follow.
+/// `groups` are the events', the first `world` of them the world's.
 fn regroup_running(
     conn: &Connection,
     groups: &[Vec<Item>],
@@ -181,7 +182,8 @@ fn regroup_running(
     let taken: HashSet<usize> = found.iter().flat_map(|(_, members)| members.iter().copied()).collect();
     for thread in merge::threads(groups, follows) {
         let members: Vec<usize> = thread.into_iter().filter(|k| !taken.contains(k)).collect();
-        if let Some(&lead) = members.iter().max_by_key(|&&k| (events[k].outlets, std::cmp::Reverse(k))).filter(|_| members.len() > 1) {
+        if members.len() > 1 {
+            let lead = *common::max_by(&members, |&&k| events[k].outlets).unwrap();
             found.push((events[lead].headline.clone(), members));
         }
     }

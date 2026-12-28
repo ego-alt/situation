@@ -138,6 +138,7 @@ fn split(conn: &Connection, model: &Model) -> Result<()> {
 /// headlines and one for Hong Kong's, when there's a new one among them.
 fn merge(conn: &Connection, model: &Model) -> Result<()> {
     let answers = answers::load(conn, Some(model), merge::RUBRIC)?;
+    let follows = merge::follows();
     let (world, local) = to_read(conn)?;
     let (mut joined, mut linked) = (0, 0);
     for stories in [world, local] {
@@ -148,7 +149,7 @@ fn merge(conn: &Connection, model: &Model) -> Result<()> {
         if let Some((answer, threads)) = merge::ask(model, &told).context(SILENT)? {
             answers::save(conn, model, merge::RUBRIC, &answer, db::now_utc())?;
             for thread in &threads {
-                answers::save(conn, model, &merge::follows(), thread, db::now_utc())?;
+                answers::save(conn, model, &follows, thread, db::now_utc())?;
             }
             joined += told.len() - answer.len();
             linked += threads.len();
