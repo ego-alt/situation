@@ -28,7 +28,7 @@ use crate::support::db::t;
 pub use articles::{ARTICLE_COLUMNS, Article, FeedItem, article_row, articles_by_id, store};
 pub use itn::{Itn, latest_itn, save_itn};
 pub use regroup::regroup;
-pub use stories::{Story, current, load_stories};
+pub use stories::{Story, load_stories};
 
 pub fn window() -> Duration {
     Duration::hours(48)
@@ -82,7 +82,7 @@ const TODAY: &str = "stories.closed IS 0 AND stories.newest >= ?";
 /// Whether the page would show a story by itself: it's been judged to matter somewhere. A
 /// running story shows only those of its events too.
 pub fn shown_alone(s: &Story) -> bool {
-    s.tier != Tier::None && s.impact() != Tier::None
+    s.impact() != Tier::None
 }
 
 /// Today's stories as the page has them: the world's, then Hong Kong's, those with the most

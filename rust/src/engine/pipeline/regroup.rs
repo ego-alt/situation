@@ -87,6 +87,19 @@ fn retire(conn: &Connection, gone: impl Iterator<Item = Story>) -> Result<()> {
     Ok(())
 }
 
+/// Take out of their running stories the closed events an open one has taken over: an event
+/// that regroups under a new id is closed, and would show its headline twice. Those closed by
+/// leaving the window stay, as their running story's history.
+fn unlink_taken_over(conn: &Connection) -> Result<()> {
+    conn.execute_batch(
+        "UPDATE stories SET run_id = NULL WHERE closed = 1 AND run_id IS NOT NULL AND id IN (
+           SELECT old.story_id FROM story_articles old
+           JOIN story_articles new ON new.article_id = old.article_id AND new.story_id != old.story_id
+           JOIN stories open ON open.id = new.story_id AND open.closed = 0 AND open.running = 0)",
+    )?;
+    Ok(())
+}
+
 /// The rules' groups as the model has read them: split, then merged. A merged story that grows is
 /// read like any other, so its split holds too.
 fn as_read(groups: Vec<Vec<Item>>, splits: &[Answer], merges: &[Answer], terms: fn(&Item) -> Terms) -> Vec<Vec<Item>> {
@@ -157,6 +170,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     }
     old.retain(|id, _| !claimed.contains(id));
     retire(&tx, old.into_values())?;
+    unlink_taken_over(&tx)?;
     let runs = regroup_running(&tx, &every, world, &mut events, &topics, &follow_ups, now)?;
     for s in events.iter().filter(|s| s.run_id.is_some()) {
         update_story(&tx, s)?;
@@ -276,3 +290,26 @@ fn counted(conn: &Connection, start: Time, end: Time) -> Result<(HashMap<String,
         .collect();
     Ok(situations::baseline(texts.iter().map(|(a, b, c)| (a.as_str(), b.as_str(), *c))))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_event_taken_over_by_an_open_one_leaves_its_running_story() {
+        let conn = db::open(std::path::Path::new(":memory:")).unwrap();
+        conn.execute_batch(
+            "INSERT INTO articles (id, url, source, title, fetched) VALUES (1, 'a', 'ap', 'x', '2026-12-28'), (2, 'b', 'ap', 'y', '2026-12-28');
+             INSERT INTO stories (id, headline, tier, outlets, closed, running, run_id) VALUES
+               (10, 'run', 'priority', 2, 0, 1, NULL), (11, 'new', 'priority', 2, 0, 0, 10),
+               (12, 'taken over', 'priority', 2, 1, 0, 10), (13, 'aged out', 'priority', 2, 1, 0, 10);
+             INSERT INTO story_articles VALUES (11, 1), (12, 1), (13, 2);",
+        )
+        .unwrap();
+        unlink_taken_over(&conn).unwrap();
+        let linked: Vec<i64> =
+            conn.prepare("SELECT id FROM stories WHERE run_id = 10 ORDER BY id").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+        assert_eq!(linked, [11, 13]);
+    }
+}
+

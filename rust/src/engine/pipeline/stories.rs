@@ -171,25 +171,3 @@ pub(super) fn delete_story(conn: &Connection, s: &Story) -> Result<()> {
     conn.prepare_cached("DELETE FROM stories WHERE id = ?")?.execute([s.id])?;
     Ok(())
 }
-
-/// A running story's events less the closed ones an open one has taken over: when an event
-/// regroups under a new id, the old one is closed but stays in the running story, and it would
-/// show the same headline twice. Those that closed by leaving the window stay, as its history.
-pub fn current(events: Vec<Story>) -> Vec<Story> {
-    let held: std::collections::HashSet<i64> = events.iter().filter(|e| !e.closed).flat_map(|e| e.articles.iter().copied()).collect();
-    events.into_iter().filter(|e| !e.closed || !e.articles.iter().any(|a| held.contains(a))).collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_event_taken_over_by_an_open_one_leaves_its_running_story() {
-        let now = crate::support::db::now_utc();
-        let event = |id: i64, closed: bool, articles: &[i64]| Story { id: Some(id), closed, articles: articles.to_vec(), ..Story::new(false, now) };
-        let kept = current(vec![event(2, false, &[1, 2, 3]), event(1, true, &[1, 2]), event(0, true, &[9])]);
-        assert_eq!(kept.iter().map(|e| e.id.unwrap()).collect::<Vec<_>>(), [2, 0]);
-    }
-}
-
