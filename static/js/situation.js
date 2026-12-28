@@ -768,12 +768,12 @@
 
     // ---------- intel panel ----------
 
-    /** "2h ago", with the full local date and time on hover. */
+    /** "2h ago", or "2h" when short, with the full local date and time on hover. */
     const FULL = new Intl.DateTimeFormat([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
-    function stamp(iso, prefix = '') {
+    function stamp(iso, prefix = '', short = false) {
         if (!iso) return '';
         const full = FULL.format(new Date(iso));
-        const rel = ago(iso) === '0m' ? 'just now' : `${ago(iso)} ago`;
+        const rel = short ? ago(iso) : ago(iso) === '0m' ? 'just now' : `${ago(iso)} ago`;
         return `<time datetime="${esc(iso)}" title="${esc(prefix ? `${prefix} ${full}` : full)}">${prefix ? `${prefix.toLowerCase()} ` : ''}${rel}</time>`;
     }
 
@@ -859,7 +859,7 @@
         let glance = 0;
         const rows = (s.developments || []).map((d) => {
             const more = d.headline === s.headline || glance++ >= 3;
-            return `<li${more ? ' class="more"' : ''}><button type="button" class="development" data-development="${d.id}" aria-expanded="${openDevelopments.has(d.id)}"><span class="n" title="${d.first_seen ? esc(FULL.format(new Date(d.first_seen))) : ''}">${ago(d.first_seen)}</span><span class="h">${esc(d.headline)}</span><span class="n src">${d.outlets} src</span></button>${sourcesHtml(d.sources)}</li>`;
+            return `<li${more ? ' class="more"' : ''}><button type="button" class="development" data-development="${d.id}" aria-expanded="${openDevelopments.has(d.id)}"><span class="n">${stamp(d.first_seen, '', true)}</span><span class="h">${esc(d.headline)}</span><span class="n src">${d.outlets} src</span></button>${sourcesHtml(d.sources)}</li>`;
         }).join('');
         const rest = s.events - (s.developments || []).length;
         return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} more ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';

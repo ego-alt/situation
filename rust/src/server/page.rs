@@ -148,7 +148,7 @@ fn outlets(s: &Story, articles: &HashMap<i64, Article>) -> Vec<Value> {
 fn development(e: &Story, articles: &HashMap<i64, Article>, now: Time) -> Value {
     let (joined, breaking) = momentum::pickup(e.impact(), &e.reports(articles), now);
     json!({"id": e.id, "headline": e.headline, "tier": e.tier.name(), "outlets": e.outlets, "place": e.place,
-           "joined": joined, "breaking": breaking, "newest": iso(e.newest), "first_seen": iso(e.first_seen),
+           "joined": joined, "breaking": breaking, "first_seen": iso(e.first_seen),
            "sources": outlets(e, articles)})
 }
 
