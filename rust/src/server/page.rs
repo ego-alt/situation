@@ -181,7 +181,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
             "WHERE stories.run_id = ? ORDER BY stories.first_seen DESC, stories.id DESC",
             [s.id],
         )?;
-        let shown: Vec<Value> = events.iter().filter(|e| is_headline(&e.headline)).map(|e| development(e, articles, now)).collect();
+        let shown: Vec<Value> = events.iter().filter(|e| pipeline::shown_alone(e) && is_headline(&e.headline)).map(|e| development(e, articles, now)).collect();
         let o = out.as_object_mut().unwrap();
         o.insert("running".into(), json!(true));
         o.insert("events".into(), json!(events.len()));

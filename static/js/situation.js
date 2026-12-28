@@ -862,7 +862,7 @@
             return `<li${more ? ' class="more"' : ''}><button type="button" class="development" data-development="${d.id}" aria-expanded="${openDevelopments.has(d.id)}"><span class="n" title="${d.first_seen ? esc(FULL.format(new Date(d.first_seen))) : ''}">${ago(d.first_seen)}</span><span class="h">${esc(d.headline)}</span><span class="n src">${d.outlets} src</span></button>${sourcesHtml(d.sources)}</li>`;
         }).join('');
         const rest = s.events - (s.developments || []).length;
-        return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} earlier ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';
+        return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} more ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';
     }
 
     /** Show a development's outlets under it, or put them away. */

@@ -79,6 +79,12 @@ pub fn last_fetch_ok(conn: &Connection) -> Result<Option<Time>> {
 
 const TODAY: &str = "stories.closed IS 0 AND stories.newest >= ?";
 
+/// Whether the page would show a story by itself: it's been judged to matter somewhere. A
+/// running story shows only those of its events too.
+pub fn shown_alone(s: &Story) -> bool {
+    s.tier != Tier::None && s.impact() != Tier::None
+}
+
 /// Today's stories as the page has them: the world's, then Hong Kong's, those with the most
 /// momentum first and the rest left out. With them, today's articles by id.
 pub fn on_screen(conn: &Connection, now: Time) -> Result<(Vec<Story>, HashMap<i64, Article>)> {
@@ -87,7 +93,7 @@ pub fn on_screen(conn: &Connection, now: Time) -> Result<(Vec<Story>, HashMap<i6
         &format!("WHERE {TODAY} AND stories.tier != ? AND stories.run_id IS NULL ORDER BY stories.outlets DESC, stories.newest DESC"),
         params![t(now - shown_span()), Tier::None],
     )?;
-    today.retain(|s| s.impact() != Tier::None);
+    today.retain(shown_alone);
     let ids: Vec<i64> = today.iter().flat_map(|s| s.articles.iter().copied()).collect();
     let articles = articles_by_id(conn, &ids)?;
     let (local, world): (Vec<Story>, Vec<Story>) = today.into_iter().partition(|s| s.tier == Tier::Local);
