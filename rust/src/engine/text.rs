@@ -31,14 +31,20 @@ pub type Terms = IndexMap<String, i64>;
 /// A unit-length TF-IDF vector, in its document's term order.
 pub type Vector = IndexMap<String, f64>;
 
+/// A word's stem, so a word's forms match: "strike", "strikes" and "striking" are all "strik".
 pub fn stem(word: &str) -> String {
+    let mut out = word.to_string();
     for suffix in ["ings", "ing", "ers", "ies", "ed", "es", "s"] {
         if word.ends_with(suffix) && word.chars().count() >= 4 + suffix.len() {
             let base = &word[..word.len() - suffix.len()];
-            return if suffix == "ies" { format!("{base}y") } else { base.to_string() };
+            out = if suffix == "ies" { format!("{base}y") } else { base.to_string() };
+            break;
         }
     }
-    word.to_string()
+    if out.ends_with('e') && out.chars().count() >= 5 {
+        out.pop();
+    }
+    out
 }
 
 /// Weighted terms: names (capitalised, not sentence-initial) count double.
@@ -147,4 +153,17 @@ fn cased(text: &str) -> (Vec<String>, Vec<String>) {
         if common::first_upper(w) { up.push(t) } else { down.push(t) }
     }
     (up, down)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stem;
+
+    #[test]
+    fn a_words_forms_have_one_stem() {
+        for forms in [["strike", "strikes", "striking"], ["raise", "raised", "raises"], ["party", "parties", "party"]] {
+            assert!(forms.iter().all(|w| stem(w) == stem(forms[0])), "{forms:?}");
+        }
+        assert_eq!(stem("cuba"), "cuba");
+    }
 }
