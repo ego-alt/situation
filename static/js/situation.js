@@ -881,12 +881,12 @@
             </article>`;
     }
 
-    /** A running story's biggest developments, the most carried first: three
+    /** A running story's developments, the newest first: three
      * at a glance, all five once it's open. */
     function developmentsHtml(s) {
         const rows = (s.developments || []).map((d, i) => `<li${i >= 3 ? ' class="more"' : ''}><span class="n">${d.outlets} src</span>${esc(d.headline)}</li>`).join('');
         const rest = s.events - (s.developments || []).length;
-        return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} smaller ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';
+        return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} earlier ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';
     }
 
     const FOLDED_KEY = 'situation.folded';

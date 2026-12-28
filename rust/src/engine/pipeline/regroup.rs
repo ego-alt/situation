@@ -124,6 +124,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let model = llm::model();
     let splits = answers::load(&tx, model.as_ref(), split::RUBRIC)?;
     let merges = answers::load(&tx, model.as_ref(), merge::RUBRIC)?;
+    let follows = answers::load(&tx, model.as_ref(), &merge::follows())?;
     let groups = as_read(cluster::groups(&items), &splits, &merges, cluster::terms);
     let matched = match_itn(&groups, &latest_itn(&tx)?.items);
     let (mut old, holding) = open(&tx, false)?;
@@ -142,18 +143,20 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     }
     let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span() && !is_feature(&a.title)).collect();
     let verdicts = judge::load(&tx, model.as_ref(), local::RUBRIC)?;
+    let mut every = groups.clone();
     for group in as_read(local::groups(&today), &splits, &merges, local::pairs) {
         let mut story = carry_over(&group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
         story.fill(&group, clean_title(&local::lead(&group).unwrap().title), Tier::Local, Some("HK"));
         story.reach = judge::verdict(&ids(&group), &verdicts).map(|v| v.tier);
         events.push(story);
+        every.push(group);
     }
     for s in &mut events {
         write_story(&tx, s)?;
     }
     old.retain(|id, _| !claimed.contains(id));
     retire(&tx, old.into_values())?;
-    let runs = regroup_running(&tx, &groups, &mut events, &topics, now)?;
+    let runs = regroup_running(&tx, &every, groups.len(), &mut events, &topics, &follows, now)?;
     for s in events.iter().filter(|s| s.run_id.is_some()) {
         update_story(&tx, s)?;
     }
@@ -162,27 +165,41 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     Ok(events)
 }
 
+/// The running stories: those found from the day's words, then the threads merge linked among
+/// the events left, each named for its most carried event, the one the others follow. `groups` are the events', the
+/// first `world` of them the world's.
 fn regroup_running(
     conn: &Connection,
     groups: &[Vec<Item>],
+    world: usize,
     events: &mut [Story],
     topics: &[Topic],
+    follows: &[Answer],
     now: Time,
 ) -> Result<Vec<Story>> {
+    let mut found: Vec<(String, Vec<usize>)> = situations::find(&groups[..world], topics).into_iter().map(|f| (f.name, f.events)).collect();
+    let taken: HashSet<usize> = found.iter().flat_map(|(_, members)| members.iter().copied()).collect();
+    for thread in merge::threads(groups, follows) {
+        let members: Vec<usize> = thread.into_iter().filter(|k| !taken.contains(k)).collect();
+        if let Some(&lead) = members.iter().max_by_key(|&&k| (events[k].outlets, std::cmp::Reverse(k))).filter(|_| members.len() > 1) {
+            found.push((events[lead].headline.clone(), members));
+        }
+    }
     let (mut old, holding) = open(conn, true)?;
     let mut claimed = HashSet::new();
     let mut out = vec![];
-    for f in situations::find(groups, topics) {
-        let union: Vec<Item> = f.events.iter().flat_map(|&k| groups[k].iter().cloned()).collect();
+    for (name, members) in found {
+        let union: Vec<Item> = members.iter().flat_map(|&k| groups[k].iter().cloned()).collect();
         let mut story = carry_over(&union, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(true, now));
-        let gravest = f.events.iter().map(|&k| events[k].tier).min().unwrap_or(Tier::None);
+        let gravest = members.iter().map(|&k| events[k].tier).min().unwrap_or(Tier::None);
         let mut countries = Counter::new();
-        for iso in f.events.iter().filter_map(|&k| events[k].iso.clone()) {
+        for iso in members.iter().filter_map(|&k| events[k].iso.clone()) {
             *countries.entry(iso).or_insert(0.0) += 1.0;
         }
-        story.fill(&union, f.name.clone(), gravest, common::most_common(&countries).map(|(iso, _)| iso));
+        story.fill(&union, name, gravest, common::most_common(&countries).map(|(iso, _)| iso));
+        story.reach = members.iter().filter_map(|&k| events[k].reach).min();
         write_story(conn, &mut story)?;
-        for &k in &f.events {
+        for &k in &members {
             events[k].run_id = story.id;
         }
         out.push(story);

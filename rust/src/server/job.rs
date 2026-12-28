@@ -134,24 +134,28 @@ fn split(conn: &Connection, model: &Model) -> Result<()> {
     outcome
 }
 
-/// Join the stories told twice: a call for the world's headlines and one for Hong Kong's, when
-/// there's a new one among them.
+/// Join the stories told twice and link those that follow another: a call for the world's
+/// headlines and one for Hong Kong's, when there's a new one among them.
 fn merge(conn: &Connection, model: &Model) -> Result<()> {
     let answers = answers::load(conn, Some(model), merge::RUBRIC)?;
     let (world, local) = to_read(conn)?;
-    let mut joined = 0;
+    let (mut joined, mut linked) = (0, 0);
     for stories in [world, local] {
         if stories.iter().all(|s| merge::settled(&s.articles, &answers)) {
             continue;
         }
         let told: Vec<merge::Told> = stories.into_iter().map(|s| (s.headline, s.articles)).collect();
-        if let Some(answer) = merge::ask(model, &told).context(SILENT)? {
+        if let Some((answer, threads)) = merge::ask(model, &told).context(SILENT)? {
             answers::save(conn, model, merge::RUBRIC, &answer, db::now_utc())?;
+            for thread in &threads {
+                answers::save(conn, model, &merge::follows(), thread, db::now_utc())?;
+            }
             joined += told.len() - answer.len();
+            linked += threads.len();
         }
     }
-    if joined > 0 {
-        eprintln!("merge: {joined} stories joined to others");
+    if joined + linked > 0 {
+        eprintln!("merge: {joined} stories joined to others, {linked} threads");
         apply(conn)?;
     }
     Ok(())

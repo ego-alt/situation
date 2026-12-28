@@ -165,7 +165,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
     if s.running {
         let events = pipeline::load_stories(
             conn,
-            "WHERE stories.run_id = ? ORDER BY stories.outlets DESC, stories.newest DESC",
+            "WHERE stories.run_id = ? ORDER BY stories.newest DESC, stories.outlets DESC",
             [s.id],
         )?;
         let shown: Vec<Value> = events

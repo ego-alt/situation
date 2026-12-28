@@ -24,6 +24,8 @@ static GRAVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^發出.*(八號|�
 pub struct Alert {
     /// What it's kept under, so it goes once.
     pub key: String,
+    /// What else it tells: a running story's developments, sent already as stories of their own.
+    pub covers: Vec<String>,
     pub title: String,
     pub body: String,
     /// The page it opens, under Situation's own path.
@@ -43,8 +45,10 @@ pub fn due(page: &Value, warnings: &[(String, String)]) -> Vec<Alert> {
         let place = s["place"].as_str().filter(|p| !p.is_empty()).unwrap_or(if local { "Hong Kong" } else { "" });
         let outlets = format!("{} {}", s["outlets"], if local { "newsrooms" } else { "outlets" });
         let body = if place.is_empty() { outlets } else { format!("{place} · {outlets}") };
+        let covers = s["developments"].as_array().into_iter().flatten().filter_map(|d| d["id"].as_i64()).map(|d| format!("story:{d}")).collect();
         alerts.push(Alert {
             key: format!("story:{id}"),
+            covers,
             title: s["headline"].as_str().unwrap_or("").to_string(),
             body,
             url: format!("#story-{id}"),
@@ -55,6 +59,7 @@ pub fn due(page: &Value, warnings: &[(String, String)]) -> Vec<Alert> {
         if GRAVE.is_match(title) && !title.contains("取消") {
             alerts.push(Alert {
                 key: format!("hko:{link}"),
+                covers: vec![],
                 title: title.trim_start_matches("發出").to_string(),
                 body: "香港天文台".into(),
                 url: String::new(),
@@ -82,10 +87,12 @@ fn notify_with(conn: &Connection, now: Time, page: &Value, send: impl Fn(&Alert)
     let keep = |key: &str| conn.execute("INSERT OR IGNORE INTO notified (key, at) VALUES (?, ?)", params![key, t(now)]);
     let first = !known(START);
     for alert in due(page, &warnings).into_iter().filter(|a| !known(&a.key)) {
-        if !first && !send(&alert) {
+        if !first && !alert.covers.iter().any(|k| known(k)) && !send(&alert) {
             break;
         }
-        keep(&alert.key)?;
+        for key in std::iter::once(&alert.key).chain(&alert.covers) {
+            keep(key)?;
+        }
     }
     keep(START)?;
     conn.execute("DELETE FROM notified WHERE at < ? AND key != ?", params![t(now - Duration::days(30)), START])?;
@@ -159,5 +166,10 @@ mod tests {
         notify_with(&conn, now, &page(json!([flash(3)])), |_| false).unwrap();
         notify_with(&conn, now, &page(json!([flash(3)])), send).unwrap();
         assert_eq!(*sent.borrow(), ["story:2", "story:3"]);
+        let mut thread = flash(4);
+        thread["developments"] = json!([{"id": 3}, {"id": 5}]);
+        notify_with(&conn, now, &page(json!([thread])), send).unwrap();
+        notify_with(&conn, now, &page(json!([flash(5)])), send).unwrap();
+        assert_eq!(*sent.borrow(), ["story:2", "story:3"], "a thread of one sent already, and its developments, go quietly");
     }
 }
