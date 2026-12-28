@@ -846,12 +846,6 @@
             return `<div class="item undo" data-undo="${s.id}">Hidden from your list.
                 <button type="button" class="btn btn-ghost undo-button">Undo</button></div>`;
         }
-        const sources = s.sources.map((a) => {
-            const link = webLink(a.url);
-            const title = esc(a.title);
-            const times = [stamp(a.published), stamp(a.updated, 'Updated')].filter(Boolean).join(' · ');
-            return `<li><span class="outlet">${esc(a.outlet)}${times ? ` · ${times}` : ''}</span>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${title}</a>` : title}</li>`;
-        }).join('');
         const fresh = before && !(s.id in before) ? 'New' : before && before[s.id] !== s.headline ? 'Updated' : '';
         const lang = s.tier === 'local' ? ' lang="zh-HK"' : '';
         // The top story has a small map of where it is.
@@ -865,7 +859,7 @@
                 <div class="meta">
                     <span class="impact ${s.impact}" title="${IMPACT[s.impact]}"></span>
                     ${s.breaking ? '<span class="breaking" title="Several outlets picked it up in the last 3 hours">Breaking</span>' : ''}
-                    ${s.running ? '<span class="live" title="A running story: many events that are part of one thing">Live</span>' : ''}
+                    ${s.running ? '<span class="live" title="A running story: events that are part of one thing, or follow one another">Live</span>' : ''}
                     ${fresh ? `<span class="fresh" title="Since your last visit">${fresh}</span>` : ''}
                     ${s.iso && s.tier !== 'local' ? `<span class="where" title="${esc(s.place)}">${esc(countryName(s.iso, s.place))}</span>` : ''}
                     <span class="sep">${ago(s.newest)}</span>
@@ -876,15 +870,29 @@
                 <h3 class="headline"${lang}>${esc(s.headline)}</h3>
                 ${facts.length ? `<p class="facts">${facts.join('<span aria-hidden="true"> · </span>')}</p>` : ''}
                 ${s.opening ? `<p class="opening"${lang}>${esc(s.opening)}</p>` : s.also ? `<p class="also"${lang}><span class="also-tag">${esc(s.also.outlet)} · ${esc(ago(s.also.at))}</span> ${esc(s.also.title)}</p>` : ''}
-                ${s.running ? developmentsHtml(s) : ''}
-                <ul class="sources">${sources}</ul>
+                ${s.running ? developmentsHtml(s) : sourcesHtml(s.sources)}
             </article>`;
     }
 
-    /** A running story's developments, the newest first: three
-     * at a glance, all five once it's open. */
+    /** Each outlet's headline and link, shown once the story is open. */
+    function sourcesHtml(sources) {
+        const rows = sources.map((a) => {
+            const link = webLink(a.url);
+            const title = esc(a.title);
+            const times = [stamp(a.published), stamp(a.updated, 'Updated')].filter(Boolean).join(' · ');
+            return `<li><span class="outlet">${esc(a.outlet)}${times ? ` · ${times}` : ''}</span>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${title}</a>` : title}</li>`;
+        }).join('');
+        return `<ul class="sources">${rows}</ul>`;
+    }
+
+    /** A running story's developments, the newest first: three at a glance (not the one
+     * it's named for), and once it's open every one, each with its own outlets. */
     function developmentsHtml(s) {
-        const rows = (s.developments || []).map((d, i) => `<li${i >= 3 ? ' class="more"' : ''}><span class="n">${d.outlets} src</span>${esc(d.headline)}</li>`).join('');
+        let glance = 0;
+        const rows = (s.developments || []).map((d) => {
+            const more = d.headline === s.headline || glance++ >= 3;
+            return `<li${more ? ' class="more"' : ''}><p class="development"><span class="n">${d.outlets} src</span>${esc(d.headline)}</p>${sourcesHtml(d.sources)}</li>`;
+        }).join('');
         const rest = s.events - (s.developments || []).length;
         return rows ? `<ol class="developments">${rows}</ol>${rest > 0 ? `<p class="developments-rest">and ${rest} earlier ${rest === 1 ? 'report' : 'reports'}</p>` : ''}` : '';
     }
@@ -1230,10 +1238,21 @@
 
     let lastShown = null;   // what the list showed last: a change fades it in
 
+    const SEPARATE_KEY = 'situation.separate';
+    let separate = store(SEPARATE_KEY) === true;   // running stories shown as their developments, each on its own
+
+    /** The switch between running stories and their developments on their own, when there's one. */
+    function arrangeHtml(stories) {
+        if (!stories.some((s) => s.running)) return '';
+        const option = (on, label) => `<button type="button" class="arrange-option" data-separate="${on}" aria-pressed="${separate === on}">${label}</button>`;
+        return `<div class="arrange" role="group" aria-label="How running stories show">${option(false, 'Grouped')}${option(true, 'Separate')}</div>`;
+    }
+
     function drawFeed() {
         const inPlace = (s) => !filter || (filter.ids ? filter.ids.has(s.id) : filter.isos.has(s.iso));
-        const stories = data.stories.filter(inPlace);
-        let html = '';
+        const listed = data.stories.filter(inPlace);
+        const stories = separate ? listed.flatMap((s) => (s.running ? s.developments || [] : [s])) : listed;
+        let html = arrangeHtml(listed);
         if (filter) {
             html += `<div class="filter"><span>Showing <b>${esc(filter.label)}</b></span>
                 <button type="button" class="btn filter-clear">Show all</button></div>`;
@@ -1290,7 +1309,7 @@
     function toggle(id, open) {
         openId = open ?? openId !== id ? id : null;
         document.querySelectorAll('.item[data-id]').forEach((n) => n.classList.toggle('open', Number(n.dataset.id) === openId));
-        const story = openId != null && data.stories.find((s) => s.id === openId);
+        const story = openId != null && data.stories.flatMap((s) => [s, ...(s.developments || [])]).find((s) => s.id === openId);
         if (story && before) {                                   // read now: not new any more
             before[story.id] = story.headline;
             document.querySelector(`.item[data-id="${story.id}"] .fresh`)?.remove();
@@ -1372,6 +1391,12 @@
         if (head) { fold(head); return; }
         if (e.target.closest('a')) return;
         if (e.target.closest('.filter-clear')) return clearFilter();
+        const arrange = e.target.closest('.arrange-option');
+        if (arrange) {
+            separate = arrange.dataset.separate === 'true';
+            store(SEPARATE_KEY, separate);
+            return drawFeed();
+        }
         if (e.target.closest('.retry')) return refresh();
         const undo = e.target.closest('.undo-button');
         if (undo) return restore(Number(undo.closest('[data-undo]').dataset.undo));

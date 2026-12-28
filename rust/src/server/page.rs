@@ -24,7 +24,6 @@ use crate::support::db::t;
 
 /// The stories a country's card counts, those from before the tiers had these names too.
 const SERIOUS: &str = "stories.tier NOT IN ('background', 'none', 'routine', 'local')";
-const DEVELOPMENTS: usize = 5;
 const SPOTS: usize = 8;
 const OPENING_CHARS: usize = 300;
 
@@ -168,12 +167,7 @@ fn story(conn: &Connection, s: &Story, articles: &HashMap<i64, Article>, now: Ti
             "WHERE stories.run_id = ? ORDER BY stories.newest DESC, stories.outlets DESC",
             [s.id],
         )?;
-        let shown: Vec<Value> = events
-            .iter()
-            .filter(|e| is_headline(&e.headline))
-            .take(DEVELOPMENTS)
-            .map(|e| json!({"id": e.id, "headline": e.headline, "outlets": e.outlets, "newest": iso(e.newest)}))
-            .collect();
+        let shown = events.iter().filter(|e| is_headline(&e.headline)).map(|e| story(conn, e, articles, now)).collect::<Result<Vec<_>>>()?;
         let o = out.as_object_mut().unwrap();
         o.insert("running".into(), json!(true));
         o.insert("events".into(), json!(events.len()));
