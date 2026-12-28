@@ -17,6 +17,8 @@ pub struct Endpoint {
 /// An outlet's feed.
 pub struct Feed {
     pub key: &'static str,
+    /// The outlet its articles count for: its own key, or the feed of an outlet with several.
+    pub of: &'static str,
     pub name: &'static str,
     pub url: &'static str,
     /// Hong Kong's own news, in Chinese: LOCAL on the page.
@@ -46,7 +48,7 @@ impl Feed {
 }
 
 const fn world(key: &'static str, name: &'static str, url: &'static str) -> Feed {
-    Feed { key, name, url, local: false, one_page: false, skip: "", format: Format::Rss }
+    Feed { key, of: key, name, url, local: false, one_page: false, skip: "", format: Format::Rss }
 }
 
 const fn local(key: &'static str, name: &'static str, url: &'static str) -> Feed {
@@ -75,6 +77,8 @@ pub static FEEDS: &[Feed] = &[
     world("lemonde", "Le Monde", "https://www.lemonde.fr/en/rss/une.xml"),
     world("euronews", "Euronews", "https://www.euronews.com/rss"),
     Feed { skip: r"/videos?/", ..world("bloomberg", "Bloomberg", "https://www.bloomberg.com/feeds/politics/news.rss") },
+    Feed { of: "bloomberg", skip: r"/videos?/", ..world("bloomberg-markets", "Bloomberg", "https://feeds.bloomberg.com/markets/news.rss") },
+    Feed { of: "bloomberg", skip: r"/videos?/", ..world("bloomberg-economics", "Bloomberg", "https://feeds.bloomberg.com/economics/news.rss") },
     world("scmp", "SCMP", "https://www.scmp.com/rss/91/feed/"),
     world("nikkei", "Nikkei Asia", google!(en, "asia.nikkei.com")),
     world("cna", "CNA", "https://www.channelnewsasia.com/rssfeeds/8395986"),
@@ -172,3 +176,17 @@ pub const ESPN_UFC: Endpoint = Endpoint { key: "dates:ufc", name: "the UFC’s s
 pub const POLYMARKET_EVENTS: Endpoint = Endpoint { key: "forecast", name: "Polymarket", url: "https://gamma-api.polymarket.com/events" };
 /// One Polymarket market, by id: this, then the id (dispatch/forecast/).
 pub const POLYMARKET_MARKET: Endpoint = Endpoint { key: "forecast", name: "Polymarket", url: "https://gamma-api.polymarket.com/markets/" };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_outlet_with_several_feeds_counts_once() {
+        for f in FEEDS {
+            let outlet = by_key(f.of).expect("an outlet that's read");
+            assert_eq!((outlet.of, outlet.name, outlet.local), (outlet.key, f.name, f.local), "{}", f.key);
+        }
+        assert_eq!(FEEDS.iter().filter(|f| f.of == "bloomberg").count(), 3);
+    }
+}

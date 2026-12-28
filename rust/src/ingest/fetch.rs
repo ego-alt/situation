@@ -78,7 +78,7 @@ pub fn fetch_source(source: &Feed) -> Result<Vec<FeedItem>, Failure> {
         }
         items.push(FeedItem {
             url,
-            source: source.key.to_string(),
+            source: source.of.to_string(),
             title,
             summary: Some(summary),
             published: e.published,
