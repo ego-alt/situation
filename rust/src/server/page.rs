@@ -83,13 +83,13 @@ pub fn build(conn: &Connection, now: Time) -> Result<Value> {
 }
 
 /// Make the page up and keep it, as its JSON text.
-pub fn publish(conn: &Connection, now: Time) -> Result<String> {
-    let body = serde_json::to_string(&build(conn, now)?)?;
+pub fn publish(conn: &Connection, now: Time) -> Result<Value> {
+    let page = build(conn, now)?;
     conn.execute(
         "INSERT INTO pages (id, made, body) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET made = excluded.made, body = excluded.body",
-        params![t(now), body],
+        params![t(now), serde_json::to_string(&page)?],
     )?;
-    Ok(body)
+    Ok(page)
 }
 
 /// The page as last made up (now, the first time), and when.
@@ -97,7 +97,7 @@ pub fn published(conn: &Connection, now: Time) -> Result<(String, String)> {
     let kept = conn.query_row("SELECT made, body FROM pages WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
     match kept {
         Some(page) => Ok(page),
-        None => Ok((t(now), publish(conn, now)?)),
+        None => Ok((t(now), serde_json::to_string(&publish(conn, now)?)?)),
     }
 }
 

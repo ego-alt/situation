@@ -21,7 +21,6 @@ const LOCAL_AT_ONCE: u64 = 8;
 /// The Observatory issuing a No. 8 signal or higher, or the black rainstorm warning.
 static GRAVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^發出.*(八號|九號|十號|黑色暴雨)").unwrap());
 
-#[derive(Debug, PartialEq)]
 pub struct Alert {
     /// What it's kept under, so it goes once.
     pub key: String,
@@ -43,10 +42,11 @@ pub fn due(page: &Value, warnings: &[(String, String)]) -> Vec<Alert> {
         let Some(id) = s["id"].as_i64().filter(|_| world || local) else { continue };
         let place = s["place"].as_str().filter(|p| !p.is_empty()).unwrap_or(if local { "Hong Kong" } else { "" });
         let outlets = format!("{} {}", s["outlets"], if local { "newsrooms" } else { "outlets" });
+        let body = if place.is_empty() { outlets } else { format!("{place} · {outlets}") };
         alerts.push(Alert {
             key: format!("story:{id}"),
             title: s["headline"].as_str().unwrap_or("").to_string(),
-            body: [place, &outlets].iter().filter(|p| !p.is_empty()).copied().collect::<Vec<_>>().join(" · "),
+            body,
             url: format!("#story-{id}"),
             tag: format!("situation-story-{id}"),
         });
@@ -65,42 +65,45 @@ pub fn due(page: &Value, warnings: &[(String, String)]) -> Vec<Alert> {
     alerts
 }
 
+/// The row that says alerts have been looked for before.
+const START: &str = "start";
+
 /// After a round: sends what's due and hasn't gone. The first time ever it only takes note,
-/// so what was already on the page doesn't all arrive at once.
-pub fn notify(conn: &Connection, now: Time, page: &str) -> Result<()> {
+/// so what was already on the page doesn't all arrive at once. When the dashboard doesn't take
+/// one, the rest wait for the next round.
+pub fn notify(conn: &Connection, now: Time, page: &Value) -> Result<()> {
     notify_with(conn, now, page, send)
 }
 
-fn notify_with(conn: &Connection, now: Time, page: &str, send: impl Fn(&Alert) -> bool) -> Result<()> {
-    let page: Value = serde_json::from_str(page)?;
+fn notify_with(conn: &Connection, now: Time, page: &Value, send: impl Fn(&Alert) -> bool) -> Result<()> {
     let mut read = conn.prepare("SELECT url, title FROM articles WHERE source = 'hko' AND fetched >= ?")?;
     let warnings = read.query_map([t(now - Duration::hours(1))], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
     let known = |key: &str| conn.query_row("SELECT 1 FROM notified WHERE key = ?", [key], |_| Ok(())).is_ok();
     let keep = |key: &str| conn.execute("INSERT OR IGNORE INTO notified (key, at) VALUES (?, ?)", params![key, t(now)]);
-    let first = !known("start");
-    for alert in due(&page, &warnings).into_iter().filter(|a| !known(&a.key)) {
-        if first || send(&alert) {
-            keep(&alert.key)?;
+    let first = !known(START);
+    for alert in due(page, &warnings).into_iter().filter(|a| !known(&a.key)) {
+        if !first && !send(&alert) {
+            break;
         }
+        keep(&alert.key)?;
     }
-    keep("start")?;
-    conn.execute("DELETE FROM notified WHERE at < ? AND key != 'start'", [t(now - Duration::days(30))])?;
+    keep(START)?;
+    conn.execute("DELETE FROM notified WHERE at < ? AND key != ?", params![t(now - Duration::days(30)), START])?;
     Ok(())
 }
 
 /// Through the dashboard, which knows whose phones to reach. Whether it took it.
 fn send(alert: &Alert) -> bool {
-    let Some(secret) = std::env::var("INTERNAL_AUTH_SECRET").ok().filter(|s| !s.is_empty()) else { return false };
-    let dashboard = std::env::var("DASHBOARD_URL").unwrap_or_else(|_| "http://dashboard:8000".into());
     let root = std::env::var("APPLICATION_ROOT").unwrap_or_else(|_| "/situation".into());
     let body = json!({"app": "situation", "title": alert.title, "body": alert.body,
                       "url": format!("{}/{}", root.trim_end_matches('/'), alert.url), "tag": alert.tag});
-    match http::post(&format!("{}/notify/send", dashboard.trim_end_matches('/')), &[("x-internal-auth", &secret)], &body, 20) {
-        Ok(_) => true,
-        Err(e) => {
+    match http::dashboard("/notify/send", &body, 5) {
+        Some(Ok(_)) => true,
+        Some(Err(e)) => {
             eprintln!("alerts: the dashboard didn't take \"{}\": {}", alert.title, e.short());
             false
         }
+        None => false,
     }
 }
 
@@ -148,13 +151,13 @@ mod tests {
             sent.borrow_mut().push(a.key.clone());
             true
         };
-        notify_with(&conn, now, &page(json!([flash(1)])).to_string(), send).unwrap();
+        notify_with(&conn, now, &page(json!([flash(1)])), send).unwrap();
         assert!(sent.borrow().is_empty());
-        notify_with(&conn, now, &page(json!([flash(1), flash(2)])).to_string(), send).unwrap();
-        notify_with(&conn, now, &page(json!([flash(1), flash(2)])).to_string(), send).unwrap();
+        notify_with(&conn, now, &page(json!([flash(1), flash(2)])), send).unwrap();
+        notify_with(&conn, now, &page(json!([flash(1), flash(2)])), send).unwrap();
         assert_eq!(*sent.borrow(), ["story:2"]);
-        notify_with(&conn, now, &page(json!([flash(3)])).to_string(), |_| false).unwrap();
-        notify_with(&conn, now, &page(json!([flash(3)])).to_string(), send).unwrap();
+        notify_with(&conn, now, &page(json!([flash(3)])), |_| false).unwrap();
+        notify_with(&conn, now, &page(json!([flash(3)])), send).unwrap();
         assert_eq!(*sent.borrow(), ["story:2", "story:3"]);
     }
 }

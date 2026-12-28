@@ -44,7 +44,7 @@ pub fn snapshot(args: &[String]) -> Result<()> {
     let itn = pipeline::Itn { items: strings(&data["itn"]["items"]), ongoing: strings(&data["itn"]["ongoing"]) };
     let conn = db::open(&tmp.join("ref.db"))?;
     let result = pipeline::run(&conn, &items, &itn, now)?;
-    let mut body: Value = serde_json::from_str(&page::publish(&conn, now)?)?;
+    let mut body = page::publish(&conn, now)?;
     body.as_object_mut().context("page")?.remove("sources");   // how many feeds there are, not what they make
     let out = json!({
         "snapshot": snapshot.file_name().unwrap().to_string_lossy(),

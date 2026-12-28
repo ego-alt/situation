@@ -51,9 +51,8 @@ impl Model {
 
 /// Tells the dashboard what a call used, for its split by app; nothing depends on it hearing.
 fn report(usage: &Value) {
-    let Some(secret) = std::env::var("INTERNAL_AUTH_SECRET").ok().filter(|s| !s.is_empty()) else { return };
     let body = call(usage);
-    std::thread::spawn(move || http::post("http://dashboard:8000/models/calls", &[("x-internal-auth", &secret)], &body, 5));
+    std::thread::spawn(move || http::dashboard("/models/calls", &body, 5));
 }
 
 fn call(usage: &Value) -> Value {

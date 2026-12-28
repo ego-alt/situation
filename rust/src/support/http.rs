@@ -173,6 +173,14 @@ pub fn url_path(url: &str) -> &str {
     rest
 }
 
+/// A JSON body posted to the home stack's dashboard, as one of its apps (`DASHBOARD_URL`, with
+/// the stack's shared secret). None when the stack has no secret to send.
+pub fn dashboard(path: &str, body: &Value, timeout: u64) -> Option<Result<Response, Failure>> {
+    let secret = std::env::var("INTERNAL_AUTH_SECRET").ok().filter(|s| !s.is_empty())?;
+    let root = std::env::var("DASHBOARD_URL").unwrap_or_else(|_| "http://dashboard:8000".into());
+    Some(post(&format!("{}{path}", root.trim_end_matches('/')), &[("x-internal-auth", &secret)], body, timeout))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

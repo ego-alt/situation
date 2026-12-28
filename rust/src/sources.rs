@@ -12,6 +12,8 @@ pub struct Endpoint {
     pub url: &'static str,
 }
 
+use crate::ingest::feed::{self, Entry};
+
 // ---------- the news outlets ----------
 
 /// An outlet's feed.
@@ -27,17 +29,8 @@ pub struct Feed {
     pub one_page: bool,
     /// The links in it that aren't articles.
     pub skip: &'static str,
-    /// What it's written in.
-    pub format: Format,
-}
-
-/// How a feed is written.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Format {
-    /// RSS or Atom.
-    Rss,
-    /// HK01's own page data: it has no feed.
-    Hk01,
+    /// How it's read: RSS or Atom, or a site's own page data where it has no feed.
+    pub parse: fn(&[u8]) -> Vec<Entry>,
 }
 
 impl Feed {
@@ -48,12 +41,19 @@ impl Feed {
 }
 
 const fn world(key: &'static str, name: &'static str, url: &'static str) -> Feed {
-    Feed { key, of: key, name, url, local: false, one_page: false, skip: "", format: Format::Rss }
+    Feed { key, of: key, name, url, local: false, one_page: false, skip: "", parse: feed::parse }
 }
 
 const fn local(key: &'static str, name: &'static str, url: &'static str) -> Feed {
     Feed { local: true, ..world(key, name, url) }
 }
+
+/// Another feed of an outlet's, read as that outlet: one story in two of them is one outlet's.
+const fn also(outlet: Feed, key: &'static str, url: &'static str) -> Feed {
+    Feed { key, url, ..outlet }
+}
+
+const BLOOMBERG: Feed = Feed { skip: r"/videos?/", ..world("bloomberg", "Bloomberg", "https://www.bloomberg.com/feeds/politics/news.rss") };
 
 /// The last day of a site's articles, or a section's, from Google News.
 macro_rules! google {
@@ -76,9 +76,9 @@ pub static FEEDS: &[Feed] = &[
     world("npr", "NPR", "https://feeds.npr.org/1004/rss.xml"),
     world("lemonde", "Le Monde", "https://www.lemonde.fr/en/rss/une.xml"),
     world("euronews", "Euronews", "https://www.euronews.com/rss"),
-    Feed { skip: r"/videos?/", ..world("bloomberg", "Bloomberg", "https://www.bloomberg.com/feeds/politics/news.rss") },
-    Feed { of: "bloomberg", skip: r"/videos?/", ..world("bloomberg-markets", "Bloomberg", "https://feeds.bloomberg.com/markets/news.rss") },
-    Feed { of: "bloomberg", skip: r"/videos?/", ..world("bloomberg-economics", "Bloomberg", "https://feeds.bloomberg.com/economics/news.rss") },
+    BLOOMBERG,
+    also(BLOOMBERG, "bloomberg-markets", "https://feeds.bloomberg.com/markets/news.rss"),
+    also(BLOOMBERG, "bloomberg-economics", "https://feeds.bloomberg.com/economics/news.rss"),
     world("scmp", "SCMP", "https://www.scmp.com/rss/91/feed/"),
     world("nikkei", "Nikkei Asia", google!(en, "asia.nikkei.com")),
     world("cna", "CNA", "https://www.channelnewsasia.com/rssfeeds/8395986"),
@@ -91,7 +91,7 @@ pub static FEEDS: &[Feed] = &[
     local("oncc", "東網", google!(hk, "hk.on.cc/hk/bkn/cnt/news")),
     local("stheadline", "星島頭條", google!(hk, "stheadline.com/society")),
     local("now", "Now 新聞", google!(hk, "news.now.com/home/local")),
-    Feed { format: Format::Hk01, ..local("hk01", "香港01", "https://web-data.api.hk01.com/v2/page/zone/1?bucketId=00000") },
+    Feed { parse: feed::parse_hk01, ..local("hk01", "香港01", "https://web-data.api.hk01.com/v2/page/zone/1?bucketId=00000") },
     Feed { one_page: true, ..local("hko", "天文台", "https://rss.weather.gov.hk/rss/WeatherWarningSummaryv2_uc.xml") },
 ];
 
@@ -182,11 +182,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_outlet_with_several_feeds_counts_once() {
-        for f in FEEDS {
-            let outlet = by_key(f.of).expect("an outlet that's read");
-            assert_eq!((outlet.of, outlet.name, outlet.local), (outlet.key, f.name, f.local), "{}", f.key);
-        }
-        assert_eq!(FEEDS.iter().filter(|f| f.of == "bloomberg").count(), 3);
+    fn an_outlets_other_feeds_count_as_it() {
+        let of: Vec<_> = FEEDS.iter().filter(|f| f.of == "bloomberg").map(|f| f.key).collect();
+        assert_eq!(of, ["bloomberg", "bloomberg-markets", "bloomberg-economics"]);
+        assert!(FEEDS.iter().all(|f| by_key(f.of).is_some()));
     }
 }
