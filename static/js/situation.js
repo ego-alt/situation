@@ -1204,21 +1204,10 @@
 
     let lastShown = null;   // what the list showed last: a change fades it in
 
-    const SEPARATE_KEY = 'situation.separate';
-    let separate = store(SEPARATE_KEY) === true;   // running stories shown as their developments, each on its own
-
-    /** The switch between running stories and their developments on their own, when there's one. */
-    function arrangeHtml(stories) {
-        if (!stories.some((s) => s.running)) return '';
-        const option = (on, label) => `<button type="button" class="arrange-option" data-separate="${on}" aria-pressed="${separate === on}">${label}</button>`;
-        return `<div class="arrange" role="group" aria-label="How running stories show">${option(false, 'Grouped')}${option(true, 'Separate')}</div>`;
-    }
-
     function drawFeed() {
         const inPlace = (s) => !filter || (filter.ids ? filter.ids.has(s.id) : filter.isos.has(s.iso));
-        const listed = data.stories.filter(inPlace);
-        const stories = separate ? listed.flatMap((s) => (s.running ? s.developments || [] : [s])) : listed;
-        let html = arrangeHtml(listed);
+        const stories = data.stories.filter(inPlace);
+        let html = '';
         if (filter) {
             html += `<div class="filter"><span>Showing <b>${esc(filter.label)}</b></span>
                 <button type="button" class="btn filter-clear">Show all</button></div>`;
@@ -1275,7 +1264,7 @@
     function toggle(id, open) {
         openId = open ?? openId !== id ? id : null;
         document.querySelectorAll('.item[data-id]').forEach((n) => n.classList.toggle('open', Number(n.dataset.id) === openId));
-        const story = openId != null && data.stories.flatMap((s) => [s, ...(s.developments || [])]).find((s) => s.id === openId);
+        const story = openId != null && data.stories.find((s) => s.id === openId);
         if (story && before) {                                   // read now: not new any more
             before[story.id] = story.headline;
             document.querySelector(`.item[data-id="${story.id}"] .fresh`)?.remove();
@@ -1357,12 +1346,6 @@
         if (head) { fold(head); return; }
         if (e.target.closest('a')) return;
         if (e.target.closest('.filter-clear')) return clearFilter();
-        const arrange = e.target.closest('.arrange-option');
-        if (arrange) {
-            separate = arrange.dataset.separate === 'true';
-            store(SEPARATE_KEY, separate);
-            return drawFeed();
-        }
         if (e.target.closest('.retry')) return refresh();
         const undo = e.target.closest('.undo-button');
         if (undo) return restore(Number(undo.closest('[data-undo]').dataset.undo));
@@ -1502,10 +1485,12 @@
         openAsked();
     }
 
-    /** A notification's link names a story (#story-<id>): open it once it's on the page. */
+    /** A notification's link names a story (#story-<id>): open it, or the running story it's
+     * a development of, once it's on the page. */
     function openAsked() {
-        const id = Number(location.hash.match(/^#story-(\d+)$/)?.[1]);
-        if (!id || !data?.stories.some((s) => s.id === id)) return;
+        const asked = Number(location.hash.match(/^#story-(\d+)$/)?.[1]);
+        const id = asked && data?.stories.find((s) => s.id === asked || (s.developments || []).some((d) => d.id === asked))?.id;
+        if (!id) return;
         history.replaceState(null, '', location.pathname + location.search);
         toggle(id, id);
         document.querySelector(`.item[data-id="${id}"]`)?.scrollIntoView({ block: 'center' });
