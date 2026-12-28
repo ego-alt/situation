@@ -801,37 +801,6 @@
         try { return regionNames?.of(iso) || fallback; } catch (_) { return fallback; }
     }
 
-    /** The box round a country's biggest piece of land (the US without Alaska and the
-     * Aleutians, which cross the date line), from its map path. */
-    function mainland(d) {
-        let best = null;
-        for (const part of d.split('M').slice(1)) {
-            const n = part.match(/-?[\d.]+/g)?.map(Number) || [];
-            const xs = n.filter((_, i) => i % 2 === 0);
-            const ys = n.filter((_, i) => i % 2 === 1);
-            const b = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-            if (!best || (b[2] - b[0]) * (b[3] - b[1]) > (best[2] - best[0]) * (best[3] - best[1])) best = b;
-        }
-        return best;
-    }
-
-    /** The lead story's locator: its country, tinted, among its neighbours. */
-    function locatorHtml(s, kind) {
-        const shape = world?.countries.find((c) => c.iso === s.iso);
-        const b = shape && mainland(shape.d);
-        if (!b) return '';
-        const pad = Math.max(b[2] - b[0], b[3] - b[1], 24) * 0.6;
-        const v = [b[0] - pad, b[1] - pad, b[2] - b[0] + 2 * pad, b[3] - b[1] + 2 * pad];
-        const side = Math.max(v[2], v[3]);
-        const [x, y] = [v[0] - (side - v[2]) / 2, v[1] - (side - v[3]) / 2];
-        const near = world.countries.filter((c) => {
-            const o = box(c.iso);
-            return o && o[0] < x + side && o[2] > x && o[1] < y + side && o[3] > y;
-        });
-        const paths = near.map((c) => `<path d="${c.d}" class="${c.iso === s.iso ? `here ${kind}` : ''}"/>`).join('');
-        return `<svg class="locator" viewBox="${x} ${y} ${side} ${side}" aria-hidden="true">${paths}</svg>`;
-    }
-
     /** When each outlet reported, over the last day: a mark for each on a line that ends now. */
     function dayHtml(s) {
         const marks = s.sources.map((a) => 1 - (Date.now() - new Date(a.published)) / 864e5).filter((at) => at >= 0)
@@ -841,21 +810,19 @@
 
     const IMPACT = { flash: 'Grave, and just happened', priority: 'Reaches well beyond where it happened', routine: 'Stays with one place or company' };
 
-    function itemHtml(s, place) {
+    function itemHtml(s) {
         if (s.id === hiding) {
             return `<div class="item undo" data-undo="${s.id}">Hidden from your list.
                 <button type="button" class="btn btn-ghost undo-button">Undo</button></div>`;
         }
         const fresh = before && !(s.id in before) ? 'New' : before && before[s.id] !== s.headline ? 'Updated' : '';
         const lang = s.tier === 'local' ? ' lang="zh-HK"' : '';
-        // The top story has a small map of where it is.
-        const lead = !filter && place === 0 && s.tier !== 'local';
         // Kept for when it's opened: the time there, and Wikipedia's notice.
         const signal = (data.signals || []).find((g) => g.story_id === s.id);
         const facts = [localTime(s.newest, s.zone), s.itn ? '<span>In Wikipedia\'s In the news</span>' : '',
             signal?.lead ? `<span>${esc(signal.source)} saw it ${signal.lead < 90 ? `${signal.lead} min` : `${Math.round(signal.lead / 60)}h`} before the first report</span>` : ''].filter(Boolean);
         return `
-            <article class="item ${s.impact}${lead ? ' lead' : ''}${openId === s.id ? ' open' : ''}" data-id="${s.id}" data-iso="${esc(s.iso || '')}" tabindex="0">
+            <article class="item ${s.impact}${openId === s.id ? ' open' : ''}" data-id="${s.id}" data-iso="${esc(s.iso || '')}" tabindex="0">
                 <div class="meta">
                     <span class="impact ${s.impact}" title="${IMPACT[s.impact]}"></span>
                     ${s.breaking ? '<span class="breaking" title="Several outlets picked it up in the last 3 hours">Breaking</span>' : ''}
@@ -866,7 +833,6 @@
                     <span class="sep">${s.outlets} outlet${s.outlets === 1 ? '' : 's'}${s.joined && s.joined < s.outlets ? ` <span class="joined" title="Joined in the last 3 hours">+${s.joined}</span>` : ''}</span>
                     ${dayHtml(s)}
                 </div>
-                ${lead ? locatorHtml(s, s.tier) : ''}
                 <h3 class="headline"${lang}>${esc(s.headline)}</h3>
                 ${facts.length ? `<p class="facts">${facts.join('<span aria-hidden="true"> · </span>')}</p>` : ''}
                 ${s.opening ? `<p class="opening"${lang}>${esc(s.opening)}</p>` : s.also ? `<p class="also"${lang}><span class="also-tag">${esc(s.also.outlet)} · ${esc(ago(s.also.at))}</span> ${esc(s.also.title)}</p>` : ''}
@@ -1592,7 +1558,6 @@
             drawMap();
             startGestures();
             render();
-            if (data) drawFeed();   // the lead's locator needs the map
             drawZones();
         } catch (_) {
             $('map').outerHTML = '<p class="map-missing">The map didn’t load. The stories are all in the list.</p>';
