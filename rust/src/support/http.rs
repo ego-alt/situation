@@ -142,6 +142,11 @@ pub fn get(url: &str, params: &[(&str, String)]) -> Result<Response, Failure> {
     get_with(url, params, TIMEOUT)
 }
 
+/// Whether there's something at an address: a HEAD request answered without an error status.
+pub fn exists(url: &str) -> bool {
+    url_with(url, &[]).ok().and_then(|u| send("HEAD", &u, TIMEOUT).ok()).is_some_and(|r| r.status < 400)
+}
+
 /// An address's path: after the scheme and host, before any query or fragment, without the
 /// last segment's ";params" (the news model's url tokens are cut from it).
 pub fn url_path(url: &str) -> &str {

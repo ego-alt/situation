@@ -93,7 +93,8 @@ pub fn print(conn: &Connection, edition: &str, report: &mut Report) -> Result<Op
         let found = first(conn, "print", &keys, edition, 3, |k| {
             let record = http::get(&format!("{}{k}", CLEVELAND_ART.url), &[])?.json()?;
             let record = record.at("data")?;
-            Ok(if worth(record)? { Some(print_of(record)?) } else { None })
+            let print = if worth(record)? { Some(print_of(record)?) } else { None };
+            Ok(print.filter(|p| http::exists(s(p, "figure"))))
         })?;
         report.push(("print:cma".into(), if found.is_some() { sheets.len() } else { 0 }, found.is_none().then(|| "nothing to show".into())));
         Ok(found)
