@@ -22,6 +22,8 @@ mod reader;
 mod server;
 mod sources;
 mod support;
+#[cfg(test)]
+mod tests;
 mod tools;
 
 use anyhow::Result;
