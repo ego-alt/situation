@@ -3,15 +3,19 @@
 //! another, kept as stories of their own. It reads every headline in one call, once split has
 //! cut them into single stories.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde_json::{Value, json};
 
 use crate::engine::answers::{Answer, FollowUp, Reading};
 use crate::engine::model::Item;
 use crate::engine::text::countries;
+use crate::engine::{cluster, local};
 use crate::support::failure::Failure;
 use crate::support::llm::{self, Model};
+
+/// A word one group in this many uses, or fewer, is one few use.
+const RARE: usize = 10;
 
 pub const RUBRIC: &str = "These are today's news stories, one headline each. Find those told more than once, and those that follow on from another.
 
@@ -107,7 +111,7 @@ pub fn settled(ids: &[i64], answers: &[Answer]) -> bool {
 /// Merge reads a pair of stories again at every new headline, so a pair is linked only when most
 /// of the readings that had them both linked them: one bad answer doesn't link them for good.
 /// Nor does any answer link two that name no country in common, as what follows on from an
-/// event names its place.
+/// event names its place, or two that name none and share no word few others use.
 pub fn among(groups: &[Vec<Item>], readings: &[Reading]) -> Vec<Vec<usize>> {
     let ids: Vec<HashSet<i64>> = groups.iter().map(|g| g.iter().map(|a| a.id).collect()).collect();
     let place = |story: &Vec<i64>| ids.iter().position(|g| mostly(story.iter().copied(), g));
@@ -125,15 +129,32 @@ pub fn among(groups: &[Vec<Item>], readings: &[Reading]) -> Vec<Vec<usize>> {
         }
         seen.push(read.iter().filter_map(place).collect());
     }
+    let words = std::cell::OnceCell::new();
     let near = |a: usize, b: usize| {
-        let (a, b) = (countries(&groups[a]), countries(&groups[b]));
-        if a.is_empty() && b.is_empty() { true } else { a.keys().any(|iso| b.contains_key(iso)) }
+        let (ca, cb) = (countries(&groups[a]), countries(&groups[b]));
+        if !ca.is_empty() || !cb.is_empty() {
+            return ca.keys().any(|iso| cb.contains_key(iso));
+        }
+        let (by_group, rare) = words.get_or_init(|| rare_words(groups));
+        by_group[a].intersection(&by_group[b]).any(|w| rare.contains(w))
     };
     linked
         .into_iter()
         .filter(|&((a, b), n)| 2 * n > seen.iter().filter(|s| s.contains(&a) && s.contains(&b)).count() && near(a, b))
         .map(|((a, b), _)| vec![a, b])
         .collect()
+}
+
+/// Each group's words, and those few groups use: a word to English, two characters to Chinese.
+fn rare_words(groups: &[Vec<Item>]) -> (Vec<HashSet<String>>, HashSet<String>) {
+    let by_group: Vec<HashSet<String>> =
+        groups.iter().map(|g| g.iter().flat_map(|a| cluster::terms(a).into_keys().chain(local::pairs(a).into_keys())).collect()).collect();
+    let mut used: HashMap<&String, usize> = HashMap::new();
+    for w in by_group.iter().flatten() {
+        *used.entry(w).or_default() += 1;
+    }
+    let rare = used.into_iter().filter(|&(_, n)| n * RARE <= groups.len()).map(|(w, _)| w.clone()).collect();
+    (by_group, rare)
 }
 
 /// The groups joined as the answers say, each where its biggest was.
@@ -164,7 +185,7 @@ mod tests {
 
     fn group(ids: &[i64]) -> Vec<Item> {
         let at = chrono::DateTime::from_timestamp(1_792_000_000, 0).unwrap();
-        let item = |&id: &i64| Item { id, source: "ap".into(), title: String::new(), summary: None, url: String::new(), published: at };
+        let item = |&id: &i64| Item { id, source: "ap".into(), title: "Cuba".into(), summary: None, url: String::new(), published: at };
         ids.iter().map(item).collect()
     }
 
@@ -220,6 +241,27 @@ mod tests {
         let read = vec![vec![1], vec![2], vec![3], vec![4]];
         let said = vec![vec![vec![1], vec![2]], vec![vec![3], vec![4]]];
         assert_eq!(among(&groups, &[(read, said)]), [vec![2, 3]]);
+    }
+
+    #[test]
+    fn stories_that_name_no_country_are_follow_ups_only_with_a_word_few_others_use() {
+        let mut groups: Vec<Vec<Item>> = [
+            "渣打銀行個別市場網上及手機銀行服務曾受阻 稱大部分已陸續恢復",
+            "livi App轉數快服務恢復正常 未發現未經授權資金轉帳 銀行稱",
+            "九龍灣麗晶花園有單位電暖爐起火 3人吸入濃煙不適送院",
+        ]
+        .iter()
+        .zip(1..)
+        .map(|(title, id)| {
+            let mut g = group(&[id]);
+            g[0].title = (*title).into();
+            g
+        })
+        .collect();
+        groups.extend((10..40).map(|id| group(&[id])));
+        let read = vec![vec![1], vec![2], vec![3]];
+        let said = vec![vec![vec![1], vec![2], vec![3]]];
+        assert_eq!(among(&groups, &[(read, said)]), [vec![0, 1]]);
     }
 
     #[test]
