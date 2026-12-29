@@ -1,5 +1,5 @@
 //! Stage 3 of the pipeline: running stories, events that are part of one thing. The model says
-//! what each event follows from (follows.rs); events linked so, however indirectly, are one
+//! what each event follows from (relate.rs); events linked so, however indirectly, are one
 //! running story, named for the phrase most of its events use.
 //!
 //! Where words are iterated, it's in sorted order, which only decides ties.

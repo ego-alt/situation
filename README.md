@@ -41,13 +41,13 @@ flowchart TD
     feeds --> news["<b>Is it news?</b>"]
     news --> group["<b>Group by event</b>"]
     group --> split["<b>LLM 1 · Split</b><br>more than one event?"]
-    split --> merge["<b>LLM 2 · Merge</b><br>told twice? follows?"]
-    merge --> judge["<b>LLM 3 · Judge</b><br>how far it reaches"]
+    split --> relate["<b>LLM 2 · Relate</b><br>same as an earlier event? follows one?"]
+    relate --> judge["<b>LLM 3 · Judge</b><br>how far it reaches"]
     judge --> running["<b>Running stories</b><br>events linked by what each follows from"]
     running --> order["<b>Momentum</b><br>impact × coverage"]
     order --> page["<b>The page</b>"]
     classDef llm fill:#1f4e8c,stroke:#1f4e8c,color:#ffffff
-    class split,merge,judge llm
+    class split,relate,judge llm
 ```
 
 Blue is the language model, on the Mac mini. Everything else runs on the Pi.
@@ -60,11 +60,11 @@ Every story takes the same steps, whether or not it ends up on the page. Only wh
 | **Group** | By shared words, over 48 hours | By shared characters, over 24 hours |
 | **Go on to the model** | With two outlets | With one |
 | **Split** | One call a story with two reports or more | The same |
-| **Merge** | One call for all the headlines | The same |
+| **Relate** | One call a new event, beside the earlier ones naming its country | Beside those sharing its uncommon words |
 | **Judge** | Reach in the world, and the country: one call a story | Reach in the city: one call for every 40 |
-| **Running stories** | Found | Not looked for |
+| **Running stories** | Found | The same |
 
-A list is merged again only when there's a new story in it, and a story is read again only when reports join it. The page never waits for the model: it's made up by the rules first, then again with the answers, which are kept for the next rounds. It only sorts: every headline is an outlet's own.
+A story is read again only when reports join it. The page never waits for the model: it's made up by the rules first, then again with the answers, which are kept for the next rounds. It only sorts: every headline is an outlet's own.
 
 ## The map
 
