@@ -27,7 +27,7 @@ It reads as a front page: **World**, then **Hong Kong**, each in the order of it
 
 A story climbs as outlets pick it up and sinks once they stop. **Breaking** marks a flash or priority story that three or more outlets have just taken up, within 3 hours. Sport, ceremonies and celebrity life are left out. A world story needs two outlets; Hong Kong's is in Chinese, from its newsrooms and the Observatory.
 
-- **Stories** carry a second newsroom's headline (Hong Kong's, how the story begins) and a line of their last 24 hours, with a mark for when each outlet reported. They open to every outlet's headline and link. Many small events that are part of one thing, like an election night, show as one running story, and so does an event with what followed it, like a strike and the reactions to it. Opened, it lists every headline, and a tapped headline shows its own outlets.
+- **Stories** carry a second newsroom's headline (Hong Kong's, how the story begins) and a line of their last 24 hours, with a mark for when each outlet reported. They open to every outlet's headline and link. An event and what followed it, like a strike, the reactions to it and the reactions to those, show as one running story. Opened, it lists every headline, and a tapped headline shows its own outlets.
 - **Signals** are disaster alerts and strong earthquakes, often seen before the news.
 - **Your list**: tap a section's bar to fold it, swipe a headline away (with Undo), and see what's *new* or *updated* since your last visit.
 - **Honest about itself**: the page says when its news is old, a feed has gone quiet or you're signed out.
@@ -43,7 +43,7 @@ flowchart TD
     group --> split["<b>LLM 1 · Split</b><br>more than one event?"]
     split --> merge["<b>LLM 2 · Merge</b><br>told twice? follows?"]
     merge --> judge["<b>LLM 3 · Judge</b><br>how far it reaches"]
-    judge --> running["<b>Running stories</b><br>events linked by a topic or a follow-up"]
+    judge --> running["<b>Running stories</b><br>events linked by what each follows from"]
     running --> order["<b>Momentum</b><br>impact × coverage"]
     order --> page["<b>The page</b>"]
     classDef llm fill:#1f4e8c,stroke:#1f4e8c,color:#ffffff

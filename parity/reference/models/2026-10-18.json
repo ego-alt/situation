@@ -4,7 +4,7 @@
   "run": {
     "fetched": 504,
     "new": 504,
-    "stories": 146,
+    "stories": 143,
     "shown": 9
   },
   "articles": [
@@ -16601,12 +16601,11 @@
     },
     {
       "urls": [
-        "https://www.aljazeera.com/news/2026/10/18/venezuela-opposition-renews-support-for-maria-corina-machado-as-leader?traffic_source=rss",
-        "https://www.nytimes.com/2026/10/15/world/americas/venezuela-machado-trump-oil-deal.html"
+        "https://www.aljazeera.com/news/2026/10/18/venezuela-opposition-renews-support-for-maria-corina-machado-as-leader?traffic_source=rss"
       ],
       "headline": "Venezuela opposition renews support for Maria Corina Machado as leader",
       "tier": "none",
-      "outlets": 2,
+      "outlets": 1,
       "itn": null,
       "iso": "VE",
       "place": "Venezuela",
@@ -17898,25 +17897,6 @@
     },
     {
       "urls": [
-        "https://www.lemonde.fr/en/economy/article/2026/10/17/french-supermarket-fridge-cyberattack-a-warning-for-the-industry-that-highlights-cybersecurity-flaws_6758705_19.html"
-      ],
-      "headline": "French supermarket fridge cyberattack: A warning for the industry that highlights cybersecurity flaws",
-      "tier": "none",
-      "outlets": 1,
-      "itn": null,
-      "iso": "FR",
-      "place": "France",
-      "lat": 46.696113,
-      "lon": 2.552275,
-      "x": 507.09,
-      "y": 130.6,
-      "closed": false,
-      "shown": false,
-      "running": false,
-      "run": null
-    },
-    {
-      "urls": [
         "https://www.lemonde.fr/en/france/article/2026/10/18/october-17-french-protests-crowds-marched-through-the-streets-before-violence-looting-and-chaos-broke-out_6758725_7.html"
       ],
       "headline": "October 17 French protests: Crowds marched through the streets before violence, looting and chaos broke out",
@@ -18206,25 +18186,6 @@
         "https://www.nytimes.com/2026/10/18/world/europe/france-protests-shock-arson.html"
       ],
       "headline": "France in Shock After Protests Turn Into Riots, Damaging Buildings and Shops",
-      "tier": "none",
-      "outlets": 1,
-      "itn": null,
-      "iso": "FR",
-      "place": "France",
-      "lat": 46.696113,
-      "lon": 2.552275,
-      "x": 507.09,
-      "y": 130.6,
-      "closed": false,
-      "shown": false,
-      "running": false,
-      "run": null
-    },
-    {
-      "urls": [
-        "https://www.nytimes.com/2026/10/18/world/france-limoges-fire-arson-protests.html"
-      ],
-      "headline": "The French City of Limoges Wasn’t Known for Unrest. Then Rioters Set Fire to Its City Hall.",
       "tier": "none",
       "outlets": 1,
       "itn": null,
@@ -18900,25 +18861,6 @@
       "lon": 134.04972,
       "x": 872.36,
       "y": 339.05,
-      "closed": false,
-      "shown": false,
-      "running": false,
-      "run": null
-    },
-    {
-      "urls": [
-        "https://www.theguardian.com/news/ng-interactive/2026/oct/18/4000-people-minding-our-own-business-four-decades-on-falklands-again-face-a-hostile-argentina"
-      ],
-      "headline": "‘4,000 people minding our own business’: four decades on, Falklands again face a hostile Argentina",
-      "tier": "none",
-      "outlets": 1,
-      "itn": null,
-      "iso": "AR",
-      "place": "Argentina",
-      "lat": -33.501159,
-      "lon": -64.173331,
-      "x": 321.74,
-      "y": 367.05,
       "closed": false,
       "shown": false,
       "running": false,

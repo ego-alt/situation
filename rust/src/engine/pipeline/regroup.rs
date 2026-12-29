@@ -2,26 +2,22 @@
 //! ones they continue so a story keeps its id, and tiered; the rest closed.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
 
 use anyhow::Result;
-use chrono::{Duration, NaiveDate, Timelike};
 use indexmap::IndexMap;
-use rusqlite::{Connection, params};
+use rusqlite::Connection;
 
 use crate::engine::situations;
 use crate::engine::answers::{Answer, Reading};
 use crate::engine::cluster;
-use crate::engine::{answers, judge, local, merge, split};
+use crate::engine::{answers, follows, judge, local, merge, split};
 use crate::engine::model::{Item, Time};
-use crate::engine::news::{is_news, news_only};
-use crate::engine::situations::Topic;
+use crate::engine::news::news_only;
 use crate::engine::text::{Terms, main_country};
 use crate::engine::tier::{Tier, clean_title, headline, is_feature, match_itn, world};
 use crate::sources::is_local;
 use crate::support::common::{self, Counter};
-use crate::support::{db, llm};
-use crate::support::db::t;
+use crate::support::llm;
 
 use super::articles::{Article, in_window};
 use super::itn::latest_itn;
@@ -116,28 +112,11 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let tx = conn.unchecked_transaction()?;
     let articles = in_window(&tx, now)?;
     let (own, every): (Vec<Item>, Vec<Item>) = articles.iter().map(Article::as_item).partition(|a| is_local(&a.source));
-    let mut items = news_only(&every);
-    let day_start = now - situations::day();
-    let day: Vec<Item> = every.iter().filter(|a| a.published >= day_start).cloned().collect();
-    let usual = usual_words(&tx, now)?;
-    let topics = situations::topics(&day, &usual.0, usual.1);
-    if !topics.is_empty() {
-        let kept: HashSet<i64> = items.iter().map(|a| a.id).collect();
-        let extra: Vec<Item> = every
-            .iter()
-            .filter(|a| {
-                !kept.contains(&a.id)
-                    && is_news(a)
-                    && topics.iter().any(|tp| situations::matches(&situations::words(&a.title, a.summary()), tp))
-            })
-            .cloned()
-            .collect();
-        items.extend(extra);
-    }
+    let items = news_only(&every);
     let model = llm::model();
     let splits = answers::load(&tx, model.as_ref(), split::RUBRIC)?;
     let merges = answers::load(&tx, model.as_ref(), merge::RUBRIC)?;
-    let readings = answers::readings(&tx, model.as_ref(), merge::RUBRIC)?;
+    let readings = answers::readings(&tx, model.as_ref(), follows::RUBRIC)?;
     let groups = as_read(cluster::groups(&items), &splits, &merges, cluster::terms);
     let matched = match_itn(&groups, &latest_itn(&tx)?.items);
     let (mut old, holding) = open(&tx, false)?;
@@ -156,7 +135,6 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     }
     let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span() && !is_feature(&a.title)).collect();
     let verdicts = judge::load(&tx, model.as_ref(), local::RUBRIC)?;
-    let world = groups.len();
     let mut every = groups;
     for group in as_read(local::groups(&today), &splits, &merges, local::pairs) {
         let mut story = carry_over(&group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
@@ -171,7 +149,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     old.retain(|id, _| !claimed.contains(id));
     retire(&tx, old.into_values())?;
     unlink_taken_over(&tx)?;
-    let runs = regroup_running(&tx, &every, world, &mut events, &topics, &readings, now)?;
+    let runs = regroup_running(&tx, &every, &mut events, &readings, now)?;
     for s in events.iter().filter(|s| s.run_id.is_some()) {
         update_story(&tx, s)?;
     }
@@ -180,19 +158,10 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     Ok(events)
 }
 
-/// Regroup the running stories (situations::find) and mark their events. `groups` are the
-/// events', the first `world` of them the world's.
-fn regroup_running(
-    conn: &Connection,
-    groups: &[Vec<Item>],
-    world: usize,
-    events: &mut [Story],
-    topics: &[Topic],
-    readings: &[Reading],
-    now: Time,
-) -> Result<Vec<Story>> {
+/// Regroup the running stories (situations::find) and mark their events, `groups` the events'.
+fn regroup_running(conn: &Connection, groups: &[Vec<Item>], events: &mut [Story], readings: &[Reading], now: Time) -> Result<Vec<Story>> {
     let headlines: Vec<String> = events.iter().map(|e| e.headline.clone()).collect();
-    let found = situations::find(groups, world, &headlines, topics, &merge::among(groups, readings));
+    let found = situations::find(groups, &headlines, &follows::links(groups, readings));
     let (mut old, holding) = open(conn, true)?;
     let mut claimed = HashSet::new();
     let mut out = vec![];
@@ -217,83 +186,10 @@ fn regroup_running(
     Ok(out)
 }
 
-type Usual = Arc<(HashMap<String, f64>, usize)>;
-
-/// What usual_words has worked out: each whole day's counts (a day that's over doesn't
-/// change), and the fortnight's, by the hour it ends.
-struct UsualCache {
-    days: std::collections::BTreeMap<NaiveDate, Usual>,
-    usual: Option<(Time, Usual)>,
-}
-
-static USUAL: Mutex<UsualCache> = Mutex::new(UsualCache { days: std::collections::BTreeMap::new(), usual: None });
-
-/// How the fortnight before the last day used each word (situations.baseline), worked out
-/// once an hour: the whole days in it counted once each, the part days at its ends afresh.
-fn usual_words(conn: &Connection, now: Time) -> Result<Usual> {
-    let end = now - situations::day();
-    let end = end.with_minute(0).and_then(|e| e.with_second(0)).and_then(|e| e.with_nanosecond(0)).unwrap();
-    let mut cache = USUAL.lock().unwrap_or_else(|p| p.into_inner());
-    if let Some((at, usual)) = &cache.usual
-        && *at == end
-    {
-        return Ok(usual.clone());
-    }
-    let start = end - Duration::days(situations::BASELINE_DAYS);
-    let mut total: HashMap<String, f64> = HashMap::new();
-    let mut days = 0;
-    let mut whole = HashSet::new();
-    let mut d = start.date_naive();
-    while d <= end.date_naive() {
-        let midnight = situations::midnight(d);
-        let (lo, hi) = (start.max(midnight), end.min(midnight + Duration::days(1)));
-        let part = if lo == midnight && hi == midnight + Duration::days(1) {
-            whole.insert(d);
-            match cache.days.get(&d) {
-                Some(c) => Some(c.clone()),
-                None => {
-                    let c = Arc::new(counted(conn, lo, hi)?);
-                    cache.days.insert(d, c.clone());
-                    Some(c)
-                }
-            }
-        } else if lo < hi {
-            Some(Arc::new(counted(conn, lo, hi)?))
-        } else {
-            None
-        };
-        if let Some(part) = part {
-            for (k, v) in &part.0 {
-                *total.entry(k.clone()).or_insert(0.0) += v;
-            }
-            days += part.1;
-        }
-        d += Duration::days(1);
-    }
-    cache.days.retain(|d, _| whole.contains(d));
-    let usual = Arc::new((total, days));
-    cache.usual = Some((end, usual.clone()));
-    Ok(usual)
-}
-
-/// situations.baseline over the articles out from `start` to `end`.
-fn counted(conn: &Connection, start: Time, end: Time) -> Result<(HashMap<String, f64>, usize)> {
-    let mut stmt = conn.prepare(
-        "SELECT articles.title, articles.summary, articles.published FROM articles \
-         WHERE articles.published >= ? AND articles.published < ?",
-    )?;
-    let rows: Vec<(String, Option<String>, Option<String>)> =
-        stmt.query_map(params![t(start), t(end)], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
-    let texts: Vec<(String, String, NaiveDate)> = rows
-        .into_iter()
-        .filter_map(|(ti, s, p)| Some((ti, s.unwrap_or_default(), db::opt_time(p)?.date_naive())))
-        .collect();
-    Ok(situations::baseline(texts.iter().map(|(a, b, c)| (a.as_str(), b.as_str(), *c))))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::support::db;
 
     #[test]
     fn an_event_taken_over_by_an_open_one_leaves_its_running_story() {

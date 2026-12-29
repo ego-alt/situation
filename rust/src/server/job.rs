@@ -1,6 +1,6 @@
 //! The loop the server runs: every FETCH_EVERY_MINUTES the news, then Dispatch and the forecast
 //! if they're due, then the language model's reading of the day's events (engine/split.rs,
-//! merge.rs, judge.rs); and the Sync button, which joins a fetch already running and spares the
+//! merge.rs, judge.rs, follows.rs); and the Sync button, which joins a fetch already running and spares the
 //! news sites one moments after the last.
 
 use std::sync::Mutex;
@@ -15,7 +15,7 @@ use crate::engine::model::{Item, Time};
 use crate::engine::pipeline::{self, Story};
 use crate::engine::tier::Tier;
 use crate::engine::judge::{self, Verdict};
-use crate::engine::{answers, local, merge, split};
+use crate::engine::{answers, follows, local, merge, split};
 use crate::ingest::{fetch, signals};
 use crate::server::{alerts, page};
 use crate::support::db;
@@ -85,14 +85,15 @@ pub fn after_news(conn: &Connection, now: Time, rng: &mut Random) {
 const SILENT: &str = "the model didn't answer";
 
 /// Have the model read the stories it hasn't yet, the same way for all and each step once: split
-/// those that are several events, merge those told twice, judge how far each reaches. Nothing
-/// is held while it's asked, so Sync goes on.
+/// those that are several events, merge those told twice, judge how far each reaches, then say
+/// what each follows from. Nothing is held while it's asked, so Sync goes on.
 pub fn read(conn: &Connection, model: &Model) -> Result<()> {
     split(conn, model)?;
     merge(conn, model)?;
     let (world, local) = to_read(conn)?;
     judge(conn, model, "world", world, judge::RUBRIC, judge::AT_ONCE, judge::ask)?;
-    judge(conn, model, "local", local, local::RUBRIC, local::AT_ONCE, local::ask)
+    judge(conn, model, "local", local, local::RUBRIC, local::AT_ONCE, local::ask)?;
+    follows(conn, model)
 }
 
 /// The world's stories for the model to read, and Hong Kong's.
@@ -134,8 +135,8 @@ fn split(conn: &Connection, model: &Model) -> Result<()> {
     outcome
 }
 
-/// Join the stories told twice and find the follow-ups of others: a call for the world's
-/// headlines and one for Hong Kong's, when there's a new one among them.
+/// Join the stories told twice: a call for the world's headlines and one for Hong Kong's, when
+/// there's a new one among them.
 fn merge(conn: &Connection, model: &Model) -> Result<()> {
     let answers = answers::load(conn, Some(model), merge::RUBRIC)?;
     let (world, local) = to_read(conn)?;
@@ -145,14 +146,43 @@ fn merge(conn: &Connection, model: &Model) -> Result<()> {
             continue;
         }
         let told: Vec<merge::Told> = stories.into_iter().map(|s| (s.headline, s.articles)).collect();
-        let Some((answer, follow_ups)) = merge::ask(model, &told).context(SILENT)? else {
+        let Some(answer) = merge::ask(model, &told).context(SILENT)? else {
             eprintln!("merge: {whose}, {} stories read, no answer", told.len());
             continue;
         };
-        answers::save(conn, model, merge::RUBRIC, &answer, Some(&follow_ups), db::now_utc())?;
+        answers::save(conn, model, merge::RUBRIC, &answer, None, db::now_utc())?;
         let joined = told.len() - answer.len();
-        eprintln!("merge: {whose}, {} stories read, {joined} joined to others, {} with follow-ups", told.len(), follow_ups.len());
-        changed |= joined > 0 || !follow_ups.is_empty();
+        eprintln!("merge: {whose}, {} stories read, {joined} joined to others", told.len());
+        changed |= joined > 0;
+    }
+    if changed {
+        apply(conn)?;
+    }
+    Ok(())
+}
+
+/// Ask what each event the page would show follows from, those not asked about yet, beside the
+/// window's others: a call for the world's and one for Hong Kong's.
+fn follows(conn: &Connection, model: &Model) -> Result<()> {
+    let readings = answers::readings(conn, Some(model), follows::RUBRIC)?;
+    let (world, local) = to_read(conn)?;
+    let mut changed = false;
+    for (whose, mut stories) in [("world", world), ("local", local)] {
+        stories.retain(pipeline::shown_alone);
+        stories.sort_by_key(|s| (s.first_seen, s.id));
+        let new: Vec<usize> = (0..stories.len()).filter(|&n| !follows::settled(&stories[n].articles, &readings)).collect();
+        if new.is_empty() {
+            continue;
+        }
+        let when = |s: &Story| s.first_seen.map(|at| at.format("%m-%d %H:%M ").to_string()).unwrap_or_default();
+        let told: Vec<merge::Told> = stories.into_iter().map(|s| (format!("{}{}", when(&s), s.headline), s.articles)).collect();
+        let Some((asked, links)) = follows::ask(model, &told, &new).context(SILENT)? else {
+            eprintln!("follows: {whose}, {} new of {}, no answer", new.len(), told.len());
+            continue;
+        };
+        answers::save(conn, model, follows::RUBRIC, &asked, Some(&links), db::now_utc())?;
+        eprintln!("follows: {whose}, {} new of {}, {} follow another", new.len(), told.len(), links.len());
+        changed = true;
     }
     if changed {
         apply(conn)?;
