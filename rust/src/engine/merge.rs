@@ -3,11 +3,11 @@
 //! another, kept as stories of their own. It reads every headline in one call, once split has
 //! cut them into single stories.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use serde_json::{Value, json};
 
-use crate::engine::answers::{Answer, FollowUp};
+use crate::engine::answers::{Answer, FollowUp, Reading};
 use crate::engine::model::Item;
 use crate::support::failure::Failure;
 use crate::support::llm::{self, Model};
@@ -102,23 +102,31 @@ pub fn settled(ids: &[i64], answers: &[Answer]) -> bool {
     answers.iter().any(|a| mostly(ids.iter().copied(), &a.iter().flatten().copied().collect()))
 }
 
-/// Each follow-up as the groups its stories are in now, where most of each is: those still
-/// two groups or more.
-pub fn among(groups: &[Vec<Item>], follow_ups: &[FollowUp]) -> Vec<Vec<usize>> {
+/// The groups follow-ups link now, two at a time, each story in the group where most of it is.
+/// Merge reads a pair of stories again at every new headline, so a pair is linked only when most
+/// of the readings that had them both linked them: one bad answer doesn't link them for good.
+pub fn among(groups: &[Vec<Item>], readings: &[Reading]) -> Vec<Vec<usize>> {
     let ids: Vec<HashSet<i64>> = groups.iter().map(|g| g.iter().map(|a| a.id).collect()).collect();
-    let mut out = vec![];
-    for follow_up in follow_ups {
-        let mut found: Vec<usize> = vec![];
-        for k in follow_up.iter().filter_map(|story| ids.iter().position(|g| mostly(story.iter().copied(), g))) {
-            if !found.contains(&k) {
-                found.push(k);
-            }
+    let place = |story: &Vec<i64>| ids.iter().position(|g| mostly(story.iter().copied(), g));
+    let mut seen: Vec<BTreeSet<usize>> = vec![];
+    let mut linked: BTreeMap<(usize, usize), usize> = BTreeMap::new();
+    for (read, follow_ups) in readings {
+        let mut pairs = BTreeSet::new();
+        for follow_up in follow_ups {
+            let mut at = follow_up.iter().filter_map(place);
+            let Some(event) = at.next() else { continue };
+            pairs.extend(at.filter(|&k| k != event).map(|k| (event.min(k), event.max(k))));
         }
-        if found.len() > 1 {
-            out.push(found);
+        for pair in pairs {
+            *linked.entry(pair).or_default() += 1;
         }
+        seen.push(read.iter().filter_map(place).collect());
     }
-    out
+    linked
+        .into_iter()
+        .filter(|&((a, b), n)| 2 * n > seen.iter().filter(|s| s.contains(&a) && s.contains(&b)).count())
+        .map(|((a, b), _)| vec![a, b])
+        .collect()
 }
 
 /// The groups joined as the answers say, each where its biggest was.
@@ -184,8 +192,20 @@ mod tests {
     #[test]
     fn follow_ups_are_found_in_the_groups_their_stories_are_in_now() {
         let groups = [group(&[1, 2, 9]), group(&[3]), group(&[4, 5]), group(&[6]), group(&[7])];
-        let follow_ups = [vec![vec![1, 2], vec![3]], vec![vec![4], vec![3]], vec![vec![6], vec![8]], vec![vec![1], vec![2, 9]]];
-        assert_eq!(among(&groups, &follow_ups), [vec![0, 1], vec![2, 1]]);
+        let read = vec![vec![1, 2], vec![3], vec![4], vec![6], vec![8], vec![9]];
+        let follow_ups = vec![vec![vec![1, 2], vec![3]], vec![vec![4], vec![3]], vec![vec![6], vec![8]], vec![vec![1], vec![2, 9]]];
+        assert_eq!(among(&groups, &[(read, follow_ups)]), [vec![0, 1], vec![1, 2]]);
+    }
+
+    #[test]
+    fn a_pair_is_linked_only_while_most_readings_of_it_link_it() {
+        let groups = [group(&[1]), group(&[2]), group(&[3])];
+        let read = || vec![vec![1], vec![2], vec![3]];
+        let once: Reading = (read(), vec![vec![vec![1], vec![2]], vec![vec![3], vec![2]]]);
+        let apart: Reading = (read(), vec![vec![vec![3], vec![2]]]);
+        assert_eq!(among(&groups, std::slice::from_ref(&once)), [vec![0, 1], vec![1, 2]]);
+        assert_eq!(among(&groups, &[once.clone(), apart.clone()]), [vec![1, 2]]);
+        assert_eq!(among(&groups, &[once, apart, (vec![vec![1]], vec![])]), [vec![1, 2]], "a reading without both says nothing");
     }
 
     #[test]

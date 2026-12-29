@@ -16,19 +16,22 @@ pub type Answer = Vec<Vec<i64>>;
 /// One event and the stories that follow on from it, the event first, each by its articles.
 pub type FollowUp = Vec<Vec<i64>>;
 
+/// One reading of merge's: the stories it read, and the follow-ups it found among them.
+pub type Reading = (Answer, Vec<FollowUp>);
+
 /// The answers this model has given to a rubric, oldest first; none without a model.
 pub fn load(conn: &Connection, model: Option<&Model>, rubric: &str) -> Result<Vec<Answer>> {
-    column(conn, model, rubric, "events")
+    column(conn, model, rubric, "events", "events")
 }
 
-/// Every follow-up in the answers this model has given to a rubric, oldest first.
-pub fn follow_ups(conn: &Connection, model: Option<&Model>, rubric: &str) -> Result<Vec<FollowUp>> {
-    Ok(column::<Vec<FollowUp>>(conn, model, rubric, "follow_ups")?.into_iter().flatten().collect())
+/// Each of this model's readings that names follow-ups, oldest first.
+pub fn readings(conn: &Connection, model: Option<&Model>, rubric: &str) -> Result<Vec<Reading>> {
+    column(conn, model, rubric, "json_array(json(events), json(follow_ups))", "follow_ups")
 }
 
-fn column<T: serde::de::DeserializeOwned>(conn: &Connection, model: Option<&Model>, rubric: &str, name: &str) -> Result<Vec<T>> {
+fn column<T: serde::de::DeserializeOwned>(conn: &Connection, model: Option<&Model>, rubric: &str, name: &str, present: &str) -> Result<Vec<T>> {
     let Some(model) = model else { return Ok(vec![]) };
-    let sql = format!("SELECT {name} FROM reviews WHERE asker = ? AND {name} IS NOT NULL ORDER BY id");
+    let sql = format!("SELECT {name} FROM reviews WHERE asker = ? AND {present} IS NOT NULL ORDER BY id");
     let mut stmt = conn.prepare(&sql)?;
     let rows = stmt.query_map([model.asker(rubric)], |r| r.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(rows.iter().map(|e| serde_json::from_str(e)).collect::<serde_json::Result<_>>()?)
@@ -67,6 +70,8 @@ mod tests {
         save(&conn, &model, "merge?", &vec![vec![4], vec![5]], Some(&[]), now).unwrap();
         save(&conn, &model, "merge?", &vec![vec![6], vec![7]], Some(&[vec![vec![6], vec![7]]]), now).unwrap();
         assert_eq!(load(&conn, Some(&model), "merge?").unwrap().len(), 3);
-        assert_eq!(follow_ups(&conn, Some(&model), "merge?").unwrap(), [vec![vec![1], vec![2]], vec![vec![6], vec![7]]]);
+        let read = readings(&conn, Some(&model), "merge?").unwrap();
+        assert_eq!(read[0], (vec![vec![1], vec![2], vec![3]], vec![vec![vec![1], vec![2]]]));
+        assert_eq!(read.iter().map(|r| r.1.len()).collect::<Vec<_>>(), [1, 0, 1]);
     }
 }

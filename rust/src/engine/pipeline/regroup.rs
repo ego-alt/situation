@@ -10,7 +10,7 @@ use indexmap::IndexMap;
 use rusqlite::{Connection, params};
 
 use crate::engine::situations;
-use crate::engine::answers::{Answer, FollowUp};
+use crate::engine::answers::{Answer, Reading};
 use crate::engine::cluster;
 use crate::engine::{answers, judge, local, merge, split};
 use crate::engine::model::{Item, Time};
@@ -137,7 +137,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let model = llm::model();
     let splits = answers::load(&tx, model.as_ref(), split::RUBRIC)?;
     let merges = answers::load(&tx, model.as_ref(), merge::RUBRIC)?;
-    let follow_ups = answers::follow_ups(&tx, model.as_ref(), merge::RUBRIC)?;
+    let readings = answers::readings(&tx, model.as_ref(), merge::RUBRIC)?;
     let groups = as_read(cluster::groups(&items), &splits, &merges, cluster::terms);
     let matched = match_itn(&groups, &latest_itn(&tx)?.items);
     let (mut old, holding) = open(&tx, false)?;
@@ -171,7 +171,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     old.retain(|id, _| !claimed.contains(id));
     retire(&tx, old.into_values())?;
     unlink_taken_over(&tx)?;
-    let runs = regroup_running(&tx, &every, world, &mut events, &topics, &follow_ups, now)?;
+    let runs = regroup_running(&tx, &every, world, &mut events, &topics, &readings, now)?;
     for s in events.iter().filter(|s| s.run_id.is_some()) {
         update_story(&tx, s)?;
     }
@@ -188,11 +188,11 @@ fn regroup_running(
     world: usize,
     events: &mut [Story],
     topics: &[Topic],
-    follow_ups: &[FollowUp],
+    readings: &[Reading],
     now: Time,
 ) -> Result<Vec<Story>> {
     let headlines: Vec<String> = events.iter().map(|e| e.headline.clone()).collect();
-    let found = situations::find(groups, world, &headlines, topics, &merge::among(groups, follow_ups));
+    let found = situations::find(groups, world, &headlines, topics, &merge::among(groups, readings));
     let (mut old, holding) = open(conn, true)?;
     let mut claimed = HashSet::new();
     let mut out = vec![];
