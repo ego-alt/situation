@@ -4,7 +4,7 @@
   "run": {
     "fetched": 533,
     "new": 533,
-    "stories": 299,
+    "stories": 298,
     "shown": 14
   },
   "articles": [
@@ -10352,7 +10352,7 @@
     },
     {
       "url": "https://www.npr.org/2026/10/19/g-s1-148733/up-first-newsletter-ukraine-russia-campaign-finances-france-protests",
-      "is_news": true,
+      "is_news": false,
       "formats": {
         "video": false,
         "advertorial": false,
@@ -20374,25 +20374,6 @@
       "lon": 68.545632,
       "x": 690.4,
       "y": 186.83,
-      "closed": false,
-      "shown": false,
-      "running": false,
-      "run": null
-    },
-    {
-      "urls": [
-        "https://www.npr.org/2026/10/19/g-s1-148733/up-first-newsletter-ukraine-russia-campaign-finances-france-protests"
-      ],
-      "headline": "2026 midterms could be the most expensive on record. And, Macron condemns protests",
-      "tier": "none",
-      "outlets": 1,
-      "itn": null,
-      "iso": "FR",
-      "place": "France",
-      "lat": 46.696113,
-      "lon": 2.552275,
-      "x": 507.09,
-      "y": 130.6,
       "closed": false,
       "shown": false,
       "running": false,

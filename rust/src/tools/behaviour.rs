@@ -302,6 +302,9 @@ fn what_counts_as_news() {
         assert_eq!(is_news(&item(title, "https://example.com/world/1")), news, "{title}");
         assert!(!is_news(&item(title, "https://example.com/opinion/1")), "{title}");
     }
+    let npr = "https://www.npr.org/2026/12/28/g-s1-161274/up-first-newsletter-trump-cuba-strikes-megaspeed-nvidia";
+    assert!(!is_news(&item("U.S. launched strike on Cuba. And, Megaspeed charged for chip transfers", npr)), "a newsletter's address");
+    assert!(!is_news(&item("FirstFT: How Trump's strikes against Cuba unfolded", "https://www.ft.com/content/1035e3b4")));
 }
 
 #[test]

@@ -33,6 +33,9 @@ static RESULTS: LazyLock<Regex> = LazyLock::new(|| re(concat!(
     r"(?i)\b(?:election|primary|midterm|referendum|race)s?\b.*\bresults?(?:\s+20\d\d)?\s*\n?\z|",
     r"^20\d\d\b.*\bresults?\s*\n?\z")));
 
+static NEWSLETTER_PATH: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)(^|[/-])newsletters?([/-]|\z)"));
+static NEWSLETTER_HEADLINE: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)^\W*firstft\b"));
+
 static VIDEO_PATH: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)/(videos?|tv-shows|programs?|programmes|audio)/|/replay-"));
 static VIDEO_HEADLINE: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)^\W*(video|watch|replay|live video)\b\s*[:|-]|^footage shows\b"));
 
@@ -48,8 +51,13 @@ pub fn results_page(title: &str) -> bool {
     RESULTS.is_match(title.trim())
 }
 
+/// A newsletter's round-up of the day, several stories in one: never news, whoever decides.
+pub fn newsletter(a: &Item) -> bool {
+    NEWSLETTER_HEADLINE.is_match(&a.title) || NEWSLETTER_PATH.is_match(crate::support::http::url_path(&a.url))
+}
+
 pub fn is_news(a: &Item) -> bool {
-    !(headline_says_not_news(&a.title) || url_says_not_news(&a.url) || results_page(&a.title))
+    !(headline_says_not_news(&a.title) || url_says_not_news(&a.url) || results_page(&a.title) || newsletter(a))
 }
 
 pub fn video_page(title: &str, url: &str) -> bool {
@@ -236,7 +244,7 @@ pub fn news_only(items: &[Item]) -> Vec<Item> {
     match (p, model) {
         (Some(p), Some(m)) => {
             let threshold = m["threshold"].as_f64().unwrap_or(0.5);
-            items.iter().zip(p).filter(|(a, c)| *c < threshold && !results_page(&a.title)).map(|(a, _)| a.clone()).collect()
+            items.iter().zip(p).filter(|(a, c)| *c < threshold && !results_page(&a.title) && !newsletter(a)).map(|(a, _)| a.clone()).collect()
         }
         _ => items.iter().filter(|a| is_news(a)).cloned().collect(),
     }
