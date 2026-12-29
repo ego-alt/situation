@@ -305,6 +305,13 @@ fn what_counts_as_news() {
     let npr = "https://www.npr.org/2026/12/28/g-s1-161274/up-first-newsletter-trump-cuba-strikes-megaspeed-nvidia";
     assert!(!is_news(&item("U.S. launched strike on Cuba. And, Megaspeed charged for chip transfers", npr)), "a newsletter's address");
     assert!(!is_news(&item("FirstFT: How Trump's strikes against Cuba unfolded", "https://www.ft.com/content/1035e3b4")));
+    let hk = "https://example.com/news/1";
+    for roundup in ["晨早新聞重點｜美國突襲古巴首都哈瓦那／飛鵝山護土牆山泥傾瀉", "今日新聞8分鐘｜私家車掉頭鐵騎士直撼｜教官帶學生批鬥聖誕老人", "《東方日報》今日要聞", "【重溫】2026年12月29日《報章摘要》"] {
+        assert!(!is_news(&item(roundup, hk)), "{roundup}");
+    }
+    for story in ["飛鵝山工傷｜工會譴責失聯僱主 促政府檢視私人斜坡工程的審批", "東方日報B1：機械人股失靈 恒指插水", "612基金案︱何韻詩內地歌迷法院內拍照被票控"] {
+        assert!(!crate::engine::news::newsletter(&item(story, hk)), "{story}");
+    }
 }
 
 #[test]

@@ -34,7 +34,8 @@ static RESULTS: LazyLock<Regex> = LazyLock::new(|| re(concat!(
     r"^20\d\d\b.*\bresults?\s*\n?\z")));
 
 static NEWSLETTER_PATH: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)(^|[/-])newsletters?([/-]|\z)"));
-static NEWSLETTER_HEADLINE: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)^\W*firstft\b"));
+static NEWSLETTER_HEADLINE: LazyLock<Regex> =
+    LazyLock::new(|| re(r"(?i)^\W*firstft\b|^[^｜|]{2,12}[｜|][^／｜|]+[／｜|]|今日要聞|摘要》|^【重溫】"));
 
 static VIDEO_PATH: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)/(videos?|tv-shows|programs?|programmes|audio)/|/replay-"));
 static VIDEO_HEADLINE: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)^\W*(video|watch|replay|live video)\b\s*[:|-]|^footage shows\b"));
@@ -51,7 +52,8 @@ pub fn results_page(title: &str) -> bool {
     RESULTS.is_match(title.trim())
 }
 
-/// A newsletter's round-up of the day, several stories in one: never news, whoever decides.
+/// A round-up of the day, several stories in one, a newsletter's or a programme's: never news,
+/// whoever decides, the world's or Hong Kong's.
 pub fn newsletter(a: &Item) -> bool {
     NEWSLETTER_HEADLINE.is_match(&a.title) || NEWSLETTER_PATH.is_match(crate::support::http::url_path(&a.url))
 }

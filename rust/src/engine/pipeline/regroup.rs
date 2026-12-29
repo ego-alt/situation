@@ -12,7 +12,7 @@ use crate::engine::answers::{Answer, Reading};
 use crate::engine::cluster;
 use crate::engine::{answers, judge, local, relate, split};
 use crate::engine::model::{Item, Time};
-use crate::engine::news::news_only;
+use crate::engine::news::{news_only, newsletter};
 use crate::engine::text::{Terms, main_country};
 use crate::engine::tier::{Tier, clean_title, headline, is_feature, match_itn, world};
 use crate::sources::is_local;
@@ -131,7 +131,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
         story.run_id = None;
         events.push(story);
     }
-    let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span() && !is_feature(&a.title)).collect();
+    let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span() && !is_feature(&a.title) && !newsletter(a)).collect();
     let verdicts = judge::load(&tx, model.as_ref(), local::RUBRIC)?;
     let mut every = groups;
     for group in as_read(local::groups(&today), &splits, &same, local::pairs) {
