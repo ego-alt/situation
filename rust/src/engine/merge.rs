@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use crate::engine::answers::{Answer, FollowUp, Reading};
 use crate::engine::model::Item;
+use crate::engine::text::countries;
 use crate::support::failure::Failure;
 use crate::support::llm::{self, Model};
 
@@ -105,6 +106,8 @@ pub fn settled(ids: &[i64], answers: &[Answer]) -> bool {
 /// The groups follow-ups link now, two at a time, each story in the group where most of it is.
 /// Merge reads a pair of stories again at every new headline, so a pair is linked only when most
 /// of the readings that had them both linked them: one bad answer doesn't link them for good.
+/// Nor does any answer link two that name no country in common, as what follows on from an
+/// event names its place.
 pub fn among(groups: &[Vec<Item>], readings: &[Reading]) -> Vec<Vec<usize>> {
     let ids: Vec<HashSet<i64>> = groups.iter().map(|g| g.iter().map(|a| a.id).collect()).collect();
     let place = |story: &Vec<i64>| ids.iter().position(|g| mostly(story.iter().copied(), g));
@@ -122,9 +125,13 @@ pub fn among(groups: &[Vec<Item>], readings: &[Reading]) -> Vec<Vec<usize>> {
         }
         seen.push(read.iter().filter_map(place).collect());
     }
+    let near = |a: usize, b: usize| {
+        let (a, b) = (countries(&groups[a]), countries(&groups[b]));
+        if a.is_empty() && b.is_empty() { true } else { a.keys().any(|iso| b.contains_key(iso)) }
+    };
     linked
         .into_iter()
-        .filter(|&((a, b), n)| 2 * n > seen.iter().filter(|s| s.contains(&a) && s.contains(&b)).count())
+        .filter(|&((a, b), n)| 2 * n > seen.iter().filter(|s| s.contains(&a) && s.contains(&b)).count() && near(a, b))
         .map(|((a, b), _)| vec![a, b])
         .collect()
 }
@@ -195,6 +202,24 @@ mod tests {
         let read = vec![vec![1, 2], vec![3], vec![4], vec![6], vec![8], vec![9]];
         let follow_ups = vec![vec![vec![1, 2], vec![3]], vec![vec![4], vec![3]], vec![vec![6], vec![8]], vec![vec![1], vec![2, 9]]];
         assert_eq!(among(&groups, &[(read, follow_ups)]), [vec![0, 1], vec![1, 2]]);
+    }
+
+    #[test]
+    fn stories_that_name_no_country_in_common_are_never_follow_ups() {
+        let titled = |id: i64, title: &str| {
+            let mut g = group(&[id]);
+            g[0].title = title.into();
+            g
+        };
+        let groups = [
+            titled(1, "Ousted Bangladesh PM Hasina arrives at India border ahead of risky return home"),
+            titled(2, "Student movement-backed Saicic wins Serbian presidency, vows to be president for all"),
+            titled(3, "US military launches precision strike against Cuba"),
+            titled(4, "South Africa condemns US military strikes against Cuba, foreign ministry says"),
+        ];
+        let read = vec![vec![1], vec![2], vec![3], vec![4]];
+        let said = vec![vec![vec![1], vec![2]], vec![vec![3], vec![4]]];
+        assert_eq!(among(&groups, &[(read, said)]), [vec![2, 3]]);
     }
 
     #[test]
