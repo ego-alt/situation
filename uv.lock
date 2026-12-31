@@ -286,7 +286,7 @@ wheels = [
 [[package]]
 name = "llm-caller"
 version = "0.1.0"
-source = { git = "https://github.com/ego-alt/llm-caller?rev=main#94e939ff03e25c90379293c6bfba6cf5dcd0f7ac" }
+source = { git = "https://github.com/ego-alt/llm-caller?rev=main#26c681951d0915b324bcce110d24988be3bd2c9f" }
 dependencies = [
     { name = "anthropic" },
 ]

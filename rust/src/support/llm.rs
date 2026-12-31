@@ -41,34 +41,9 @@ impl Model {
             "messages": [{"role": "user", "content": text}],
         });
         let url = format!("{}/v1/messages", self.url.trim_end_matches('/'));
-        let headers = [("x-api-key", self.key.as_str()), ("anthropic-version", "2023-06-01")];
+        let headers = [("x-api-key", self.key.as_str()), ("anthropic-version", "2023-06-01"), ("x-home-app", "situation")];
         let answer = http::post(&url, &headers, &body, TIMEOUT)?.json()?;
-        report(&answer["usage"]);
         let blocks = answer["content"].as_array().cloned().unwrap_or_default();
         Ok(blocks.into_iter().find(|b| b["type"] == "tool_use" && b["name"] == tool["name"]).map(|mut b| b["input"].take()))
-    }
-}
-
-/// Tells the dashboard what a call used, for its split by app; nothing depends on it hearing.
-fn report(usage: &Value) {
-    let body = call(usage);
-    std::thread::spawn(move || http::dashboard("/models/calls", &body, 5));
-}
-
-fn call(usage: &Value) -> Value {
-    let count = |name: &str| usage[name].as_u64().unwrap_or(0);
-    let cached = count("cache_read_input_tokens");
-    json!({"app": "situation", "input": count("input_tokens") + cached, "cached": cached, "output": count("output_tokens")})
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_reported_calls_input_includes_what_was_cached() {
-        let usage = json!({"input_tokens": 32, "cache_read_input_tokens": 896, "output_tokens": 3});
-        assert_eq!(call(&usage), json!({"app": "situation", "input": 928, "cached": 896, "output": 3}));
-        assert_eq!(call(&Value::Null)["input"], 0);
     }
 }
