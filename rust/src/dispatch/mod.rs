@@ -102,7 +102,6 @@ pub fn publish(conn: &Connection, now: Time) -> Result<Option<String>> {
     let at = out(&edition).unwrap();
     let day = now.date_naive();
     let tx = conn.unchecked_transaction()?;
-    tx.execute("DELETE FROM issues WHERE issues.edition < ?", [db::date(day - Duration::days(6))])?;
     let mut report = vec![];
     let mut sections = Map::new();
     let taken = [
@@ -121,6 +120,7 @@ pub fn publish(conn: &Connection, now: Time) -> Result<Option<String>> {
             sections.insert(name.into(), v);
         }
     }
+    tx.execute("DELETE FROM issues WHERE issues.edition < ?", [db::date(day - Duration::days(6))])?;
     tx.execute(
         "INSERT INTO issues (edition, out, sections) VALUES (?, ?, ?)",
         params![edition, t(at), db::json_text(&Value::Object(sections))],

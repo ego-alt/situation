@@ -16,6 +16,9 @@ use crate::support::html::clean;
 
 use super::{caught, first};
 
+/// Seconds to wait for the collection's list, which the museum can take a minute to make up.
+const PATIENCE: u64 = 180;
+
 /// A print's width over height, if it has a picture to show.
 fn shape(a: &Value) -> Result<Option<f64>, Failure> {
     let image = a.get("images").filter(|v| truthy(v)).and_then(|i| i.get("web")).filter(|v| truthy(v));
@@ -78,7 +81,7 @@ pub fn print(conn: &Connection, edition: &str, report: &mut Report) -> Result<Op
                 ("cc0", "1".to_string()), ("has_image", "1".into()), ("type", "Print".into()), ("department", department.into()),
                 ("limit", "1000".into()), ("fields", "accession_number,description,images".into()),
             ];
-            let listed = http::get(CLEVELAND_ART.url, &params)?.json()?;
+            let listed = http::get_with(CLEVELAND_ART.url, &params, PATIENCE)?.json()?;
             for a in listed.at("data")?.as_array().ok_or_else(|| bad("data"))? {
                 if worth(a)? {
                     let acc = match a.at("accession_number")? {
