@@ -138,6 +138,7 @@ fn split(conn: &Connection, model: &Model) -> Result<()> {
 /// call. Each answer is kept as it comes, so a failure loses none.
 fn relate(conn: &Connection, model: &Model) -> Result<()> {
     let answers = answers::load(conn, Some(model), relate::RUBRIC)?;
+    let splits = answers::load(conn, Some(model), split::RUBRIC)?;
     let (world, local) = to_read(conn)?;
     let mut changed = false;
     for (whose, stories) in [("world", world), ("local", local)] {
@@ -152,6 +153,7 @@ fn relate(conn: &Connection, model: &Model) -> Result<()> {
             }
             let earlier: Vec<&relate::Told> = near[n].iter().map(|&j| &told[j]).collect();
             let Some(relation) = relate::ask(model, event, &earlier).context(SILENT)? else { continue };
+            let relation = relate::given(relation, event, &earlier, &splits);
             let (asked, followed) = relate::reading(event, &earlier, &relation);
             answers::save(conn, model, relate::RUBRIC, &asked, followed.as_ref(), db::now_utc())?;
             match relation {

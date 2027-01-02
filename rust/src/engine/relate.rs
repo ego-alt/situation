@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::engine::answers::{Answer, Reading};
 use crate::engine::model::{Item, Time};
 use crate::engine::text::countries;
-use crate::engine::{cluster, local};
+use crate::engine::{cluster, local, split};
 use crate::support::failure::Failure;
 use crate::support::llm::{self, Model};
 
@@ -99,6 +99,15 @@ pub fn ask(model: &Model, event: &Told, earlier: &[&Told]) -> Result<Option<Rela
     Ok(model.ask(RUBRIC, &tool(), &prompt(event, earlier))?.map(|input| read(&input, earlier.len())))
 }
 
+/// The relation, given what the splits say: one the same as an event they have it apart from
+/// follows it.
+pub fn given(relation: Relation, event: &Told, earlier: &[&Told], splits: &[Answer]) -> Relation {
+    match relation {
+        Relation::Same(n) if split::parted(&earlier[n].1, &event.1, splits) => Relation::Follows(n),
+        other => other,
+    }
+}
+
 /// What's kept of an answer: the event, joined with the one it is the same as, and what it
 /// follows, if any. Same only joins: what the joined event follows is the earlier one's to say.
 pub fn reading(event: &Told, earlier: &[&Told], relation: &Relation) -> (Answer, Option<Answer>) {
@@ -126,27 +135,31 @@ fn mostly(ids: &[i64], among: &HashSet<i64>) -> bool {
     ids.iter().filter(|i| among.contains(i)).count() * 2 >= ids.len()
 }
 
-/// Whether the model has been asked about this event as it stands.
+/// Whether the model has been asked about this event as it stands, not about one it was only a
+/// small part of.
 pub fn settled(ids: &[i64], answers: &[Answer]) -> bool {
-    answers.iter().flatten().any(|event| mostly(ids, &event.iter().copied().collect()))
+    let now: HashSet<i64> = ids.iter().copied().collect();
+    answers.iter().flatten().any(|event| mostly(ids, &event.iter().copied().collect()) && mostly(event, &now))
 }
 
-/// The groups joined as the answers say, each where its biggest was.
-pub fn apply(mut groups: Vec<Vec<Item>>, answers: &[Answer]) -> Vec<Vec<Item>> {
+/// The groups joined as the answers say, each where its biggest was, however far one has grown
+/// since; never two that `splits` have apart.
+pub fn apply(mut groups: Vec<Vec<Item>>, answers: &[Answer], splits: &[Answer]) -> Vec<Vec<Item>> {
     for event in answers.iter().flatten().filter(|s| s.len() > 1) {
         let ids: HashSet<i64> = event.iter().copied().collect();
-        let mut home: Option<usize> = None;
+        let mut home: Option<(usize, Vec<i64>)> = None;
         for n in 0..groups.len() {
             let these: Vec<i64> = groups[n].iter().map(|a| a.id).collect();
-            if these.is_empty() || !mostly(&these, &ids) {
+            if these.is_empty() || !(mostly(&these, &ids) || mostly(event, &these.iter().copied().collect())) {
                 continue;
             }
-            match home {
-                None => home = Some(n),
-                Some(h) => {
+            match &home {
+                None => home = Some((n, these)),
+                Some((h, first)) if !split::parted(first, &these, splits) => {
                     let more = std::mem::take(&mut groups[n]);
-                    groups[h].extend(more);
+                    groups[*h].extend(more);
                 }
+                Some(_) => {}
             }
         }
     }
@@ -225,8 +238,18 @@ mod tests {
     #[test]
     fn events_the_same_are_joined_and_stay_joined_as_they_grow() {
         let answers = [vec![vec![1, 2, 4], vec![3]]];
-        assert_eq!(ids(&apply(vec![group(&[1, 2, 7]), group(&[3]), group(&[4])], &answers)), [vec![1, 2, 7, 4], vec![3]]);
-        assert_eq!(ids(&apply(vec![group(&[4, 5, 6]), group(&[1, 2])], &answers)), [vec![4, 5, 6], vec![1, 2]], "mostly other reports");
+        assert_eq!(ids(&apply(vec![group(&[1, 2, 7]), group(&[3]), group(&[4])], &answers, &[])), [vec![1, 2, 7, 4], vec![3]]);
+        assert_eq!(ids(&apply(vec![group(&[4, 5, 6]), group(&[1])], &answers, &[])), [vec![4, 5, 6], vec![1]], "mostly other reports");
+        assert_eq!(ids(&apply(vec![group(&[1, 2, 7, 8, 9]), group(&[4])], &answers, &[])), [vec![1, 2, 7, 8, 9, 4]], "one has outgrown the answer");
+    }
+
+    #[test]
+    fn events_split_apart_are_not_joined_but_linked() {
+        let (answers, splits) = ([vec![vec![1, 2, 3]]], [vec![vec![1, 2], vec![3]]]);
+        assert_eq!(ids(&apply(vec![group(&[1, 2]), group(&[3])], &answers, &splits)), [vec![1, 2], vec![3]]);
+        let (a, new): (Told, Told) = ((String::new(), vec![1, 2]), (String::new(), vec![3]));
+        assert_eq!(given(Relation::Same(0), &new, &[&a], &splits), Relation::Follows(0));
+        assert_eq!(given(Relation::Same(0), &new, &[&a], &[]), Relation::Same(0));
     }
 
     #[test]
@@ -234,6 +257,7 @@ mod tests {
         let answers: Vec<Answer> = vec![vec![vec![1, 2]]];
         assert!(settled(&[1, 2], &answers) && settled(&[1, 2, 3, 4], &answers));
         assert!(!settled(&[1, 3, 4, 5], &answers) && !settled(&[9], &answers));
+        assert!(!settled(&[1], &[vec![vec![1, 2, 3]]]), "a small part of the event asked about");
     }
 
     #[test]

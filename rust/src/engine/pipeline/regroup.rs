@@ -96,9 +96,10 @@ fn unlink_taken_over(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// The rules' groups as the model has read them: split, then those the same joined.
+/// The rules' groups as the model has read them: split, then those the same joined, but for
+/// those split apart.
 fn as_read(groups: Vec<Vec<Item>>, splits: &[Answer], same: &[Answer], terms: fn(&Item) -> Terms) -> Vec<Vec<Item>> {
-    relate::apply(split::apply(groups, splits, terms), same)
+    relate::apply(split::apply(groups, splits, terms), same, splits)
 }
 
 /// Regroup the window's articles into stories, carrying each over from the last round where

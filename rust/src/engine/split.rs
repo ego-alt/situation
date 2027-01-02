@@ -96,6 +96,12 @@ pub fn settled(ids: &[i64], answers: &[Answer]) -> bool {
     answers.iter().any(|a| a.len() == 1 && ids.iter().all(|i| a[0].contains(i)))
 }
 
+/// Whether the newest answer that knows both of these events has them apart.
+pub fn parted(a: &[i64], b: &[i64], answers: &[Answer]) -> bool {
+    let part = |ids: &[i64], answer: &Answer| answer.iter().position(|e| ids.iter().filter(|i| e.contains(i)).count() * 2 >= ids.len());
+    answers.iter().rev().find_map(|answer| Some(part(a, answer)? != part(b, answer)?)).unwrap_or(false)
+}
+
 /// The groups cut as the answers (oldest first) say, biggest first. `terms` are what the
 /// groups' reports are compared by.
 pub fn apply(groups: Vec<Vec<Item>>, answers: &[Answer], terms: fn(&Item) -> Terms) -> Vec<Vec<Item>> {
@@ -209,6 +215,15 @@ mod tests {
         assert!(settled(&[1, 2], &answers));
         assert!(!settled(&[3, 5], &answers));
         assert!(!settled(&[1, 2, 6], &answers));
+    }
+
+    #[test]
+    fn events_are_apart_as_the_newest_answer_that_knows_both_says() {
+        let (apart, together): (Answer, Answer) = (vec![vec![1, 2], vec![3]], vec![vec![1, 2, 3]]);
+        assert!(parted(&[1, 2], &[3], std::slice::from_ref(&apart)));
+        assert!(parted(&[1, 2], &[3], &[together.clone(), apart.clone(), vec![vec![1], vec![9]]]));
+        assert!(!parted(&[1, 2], &[3], &[apart.clone(), together]));
+        assert!(!parted(&[1, 2], &[7], &[apart]) && !parted(&[1], &[2], &[]));
     }
 
     #[test]
