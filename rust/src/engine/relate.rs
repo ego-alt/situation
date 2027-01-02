@@ -135,11 +135,11 @@ fn mostly(ids: &[i64], among: &HashSet<i64>) -> bool {
     ids.iter().filter(|i| among.contains(i)).count() * 2 >= ids.len()
 }
 
-/// Whether the model has been asked about this event as it stands, not about one it was only a
-/// small part of.
-pub fn settled(ids: &[i64], answers: &[Answer]) -> bool {
+/// Whether the model has said what this event follows, if anything, as it stands: not only what
+/// it is the same as, nor of one it was a small part of.
+pub fn settled(ids: &[i64], readings: &[Reading]) -> bool {
     let now: HashSet<i64> = ids.iter().copied().collect();
-    answers.iter().flatten().any(|event| mostly(ids, &event.iter().copied().collect()) && mostly(event, &now))
+    readings.iter().flat_map(|(asked, _)| asked).any(|event| mostly(ids, &event.iter().copied().collect()) && mostly(event, &now))
 }
 
 /// The groups joined as the answers say, each where its biggest was, however far one has grown
@@ -254,10 +254,10 @@ mod tests {
 
     #[test]
     fn an_event_is_asked_once_until_articles_join_it() {
-        let answers: Vec<Answer> = vec![vec![vec![1, 2]]];
+        let answers: Vec<Reading> = vec![(vec![vec![1, 2]], vec![])];
         assert!(settled(&[1, 2], &answers) && settled(&[1, 2, 3, 4], &answers));
         assert!(!settled(&[1, 3, 4, 5], &answers) && !settled(&[9], &answers));
-        assert!(!settled(&[1], &[vec![vec![1, 2, 3]]]), "a small part of the event asked about");
+        assert!(!settled(&[1], &[(vec![vec![1, 2, 3]], vec![])]), "a small part of the event asked about");
     }
 
     #[test]

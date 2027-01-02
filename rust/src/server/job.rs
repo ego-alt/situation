@@ -137,7 +137,7 @@ fn split(conn: &Connection, model: &Model) -> Result<()> {
 /// Ask how each event not asked about yet relates to the earlier ones it could, one event to a
 /// call. Each answer is kept as it comes, so a failure loses none.
 fn relate(conn: &Connection, model: &Model) -> Result<()> {
-    let answers = answers::load(conn, Some(model), relate::RUBRIC)?;
+    let readings = answers::readings(conn, Some(model), relate::RUBRIC)?;
     let splits = answers::load(conn, Some(model), split::RUBRIC)?;
     let (world, local) = to_read(conn)?;
     let mut changed = false;
@@ -148,7 +148,7 @@ fn relate(conn: &Connection, model: &Model) -> Result<()> {
         let near = relate::candidates(&events.into_iter().map(|(reports, _)| reports).collect::<Vec<_>>());
         let (mut same, mut follows, mut neither) = (0, 0, 0);
         for (n, event) in told.iter().enumerate() {
-            if near[n].is_empty() || relate::settled(&event.1, &answers) {
+            if near[n].is_empty() || relate::settled(&event.1, &readings) {
                 continue;
             }
             let earlier: Vec<&relate::Told> = near[n].iter().map(|&j| &told[j]).collect();
