@@ -1,15 +1,16 @@
-//! The language model's split: is a story one event, or several the rules (cluster, local) ran
-//! together? A story is asked about whole, its answer kept (answers.rs), and every regrouping
-//! cuts its groups as the answers say. The parts of a cut story are asked about the next round,
-//! like any story that has changed. With no answers the rules' groups stand.
+//! The language model's split: does a group the rules (cluster, local) made tell one story, or
+//! several? A group is asked about whole, its answer kept (answers.rs), and every regrouping cuts
+//! its groups as the answers say; asked again only when articles join it. With no answers the
+//! rules' groups stand.
 
 use std::cmp::Reverse;
 use std::collections::HashSet;
+use std::sync::LazyLock;
 
 use serde_json::{Value, json};
 
 use crate::engine::answers::Answer;
-use crate::engine::model::Item;
+use crate::engine::model::{Item, STORY};
 use crate::engine::text::{Terms, cosine, tfidf};
 use crate::support::common;
 use crate::support::failure::Failure;
@@ -17,37 +18,28 @@ use crate::support::llm::{self, Model};
 
 const SUMMARY_WORDS: usize = 35;
 
-pub const RUBRIC: &str = r#"These news articles were put together because they share names, places or words. Sort them into the stories they tell.
-
-A story is one thing a reader follows from start to finish: what led up to it, the event itself, and all that came of it (a rising toll, arrests, reactions, breaches, calls for more, tributes, effects on markets). All of that is one story, however long it runs and however many turns it takes. Never split it into stages, angles or places.
-
-Two stories are different when each would have happened without the other. Sharing a war, a country, a leader or a topic doesn't make them one, nor does an article that mentions both: put that under the one its headline is mostly about.
-
-Examples:
-- "Quake kills 40 in Nepal", "Nepal quake toll passes 100", "India sends rescue teams to Nepal": one story.
-- "Strikes kill 9 hours before truce", "Truce begins", "Both sides report breaches", "Leaders urge a longer truce": one story.
-- "Quake kills 40 in Nepal", "Quake shakes Chile, no damage reported": two stories.
-- "Singer dies at 80", "Stars pay tribute to singer", "A life in pictures": one story.
-- "Singer dies at 80", "Remembering singer, president says he has no plan for war": two stories.
-- "President and Modi agree trade deal", "President sacks finance minister": two stories.
-
-First settle what the separate stories are, then place each article. Answer only by calling record_events, once, with every article in exactly one of them."#;
+pub static RUBRIC: LazyLock<String> = LazyLock::new(|| {
+    format!(
+        "Sort these news articles into stories. They were put together because they share words.\n\n{STORY}\n\n\
+         Put each article in exactly one story, the one its headline is about. Answer only by calling record_stories, once."
+    )
+});
 
 fn tool() -> Value {
     json!({
-        "name": "record_events",
-        "description": "Record how the articles split into events.",
+        "name": "record_stories",
+        "description": "Record the stories the articles tell.",
         "input_schema": {
             "type": "object",
-            "properties": {"events": {"type": "array", "items": {
+            "properties": {"stories": {"type": "array", "items": {
                 "type": "object",
                 "properties": {
-                    "event": {"type": "string", "description": "What happened, in a few words."},
-                    "articles": {"type": "array", "items": {"type": "integer"}, "description": "The numbers of all the articles that report it."},
+                    "story": {"type": "string", "description": "What happened, in a few words."},
+                    "articles": {"type": "array", "items": {"type": "integer"}, "description": "The numbers of all the articles that tell it."},
                 },
-                "required": ["event", "articles"],
+                "required": ["story", "articles"],
             }}},
-            "required": ["events"],
+            "required": ["stories"],
         },
     })
 }
@@ -70,7 +62,7 @@ fn prompt(articles: &[&Item]) -> String {
 /// story when there's only one, and otherwise placed by likeness (sorted).
 fn read(input: &Value, articles: &[&Item]) -> Option<Answer> {
     let id = |n: &Value| Some(articles.get(llm::index(n)?)?.id);
-    let events = input["events"].as_array()?.iter();
+    let events = input["stories"].as_array()?.iter();
     let mut events: Answer = events.map(|e| e["articles"].as_array()?.iter().map(id).collect()).collect::<Option<_>>()?;
     events.retain(|e| !e.is_empty());
     if events.len() < 2 {
@@ -87,19 +79,13 @@ fn read(input: &Value, articles: &[&Item]) -> Option<Answer> {
 pub fn ask(model: &Model, story: &[Item]) -> Result<Answer, Failure> {
     let mut articles: Vec<&Item> = story.iter().collect();
     articles.sort_by_key(|a| (a.published, a.id));
-    let answer = model.ask(RUBRIC, &tool(), &prompt(&articles))?.and_then(|input| read(&input, &articles));
+    let answer = model.ask(&RUBRIC, &tool(), &prompt(&articles))?.and_then(|input| read(&input, &articles));
     Ok(answer.unwrap_or_else(|| vec![articles.iter().map(|a| a.id).collect()]))
 }
 
-/// Whether the model has said these articles are one event.
+/// Whether the model has said these articles tell one story.
 pub fn settled(ids: &[i64], answers: &[Answer]) -> bool {
-    answers.iter().any(|a| a.len() == 1 && ids.iter().all(|i| a[0].contains(i)))
-}
-
-/// Whether the newest answer that knows both of these events has them apart.
-pub fn parted(a: &[i64], b: &[i64], answers: &[Answer]) -> bool {
-    let part = |ids: &[i64], answer: &Answer| answer.iter().position(|e| ids.iter().filter(|i| e.contains(i)).count() * 2 >= ids.len());
-    answers.iter().rev().find_map(|answer| Some(part(a, answer)? != part(b, answer)?)).unwrap_or(false)
+    answers.iter().flatten().any(|story| ids.iter().all(|i| story.contains(i)))
 }
 
 /// The groups cut as the answers (oldest first) say, biggest first. `terms` are what the
@@ -185,8 +171,8 @@ mod tests {
 
     /// An answer as the model gives it.
     fn said(events: Value) -> Value {
-        let events: Vec<Value> = events.as_array().unwrap().iter().map(|e| json!({"event": "what happened", "articles": e})).collect();
-        json!({"events": events})
+        let events: Vec<Value> = events.as_array().unwrap().iter().map(|e| json!({"story": "what happened", "articles": e})).collect();
+        json!({"stories": events})
     }
 
     #[test]
@@ -210,20 +196,10 @@ mod tests {
     }
 
     #[test]
-    fn a_story_is_settled_once_said_to_be_one_event() {
-        let answers = [vec![vec![1, 2, 4], vec![3, 5]], vec![vec![1, 2, 4]]];
-        assert!(settled(&[1, 2], &answers));
-        assert!(!settled(&[3, 5], &answers));
-        assert!(!settled(&[1, 2, 6], &answers));
-    }
-
-    #[test]
-    fn events_are_apart_as_the_newest_answer_that_knows_both_says() {
-        let (apart, together): (Answer, Answer) = (vec![vec![1, 2], vec![3]], vec![vec![1, 2, 3]]);
-        assert!(parted(&[1, 2], &[3], std::slice::from_ref(&apart)));
-        assert!(parted(&[1, 2], &[3], &[together.clone(), apart.clone(), vec![vec![1], vec![9]]]));
-        assert!(!parted(&[1, 2], &[3], &[apart.clone(), together]));
-        assert!(!parted(&[1, 2], &[7], &[apart]) && !parted(&[1], &[2], &[]));
+    fn a_story_is_settled_until_articles_join_it() {
+        let answers = [vec![vec![1, 2, 4], vec![3, 5]]];
+        assert!(settled(&[1, 2], &answers) && settled(&[3, 5], &answers));
+        assert!(!settled(&[1, 2, 6], &answers) && !settled(&[1, 3], &answers));
     }
 
     #[test]
@@ -236,7 +212,7 @@ mod tests {
         for bad in [json!([[1, 2], [2, 3]]), json!([[0, 1, 2, 3]]), json!([[1], [2], [3]])] {
             assert_eq!(read(&said(bad.clone()), &articles), None, "{bad}");
         }
-        assert_eq!(read(&json!({"events": "all"}), &articles), None);
+        assert_eq!(read(&json!({"stories": "all"}), &articles), None);
     }
 
     /// A model that gives these answers in turn, then closes; None is an error status.
@@ -259,7 +235,7 @@ mod tests {
                     }
                 }
                 let status = if answer.is_some() { "200 OK" } else { "503 Service Unavailable" };
-                let body = json!({"content": [{"type": "tool_use", "name": "record_events", "input": answer.map(said)}]}).to_string();
+                let body = json!({"content": [{"type": "tool_use", "name": "record_stories", "input": answer.map(said)}]}).to_string();
                 write!(to, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
             }
         });

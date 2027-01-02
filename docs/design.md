@@ -20,11 +20,11 @@ Sources are in `rust/src/sources.rs`: the wires, a dozen world desks, Asian outl
 | Stage | Question | Ground truth | Metric | Method |
 |---|---|---|---|---|
 | **1. News** | Is this a report of something happening? | a model's labels | precision and recall of what's dropped | learned model (`engine/news.rs`), hand rules behind it |
-| **2. Event** | Do these articles report one thing? | a model's labels, weekly | B-cubed, all articles and headline-size events | rules (`engine/cluster.rs`, `local.rs`), checked by the model (`split.rs`, `relate.rs`) |
-| **3. Situation** | Are these events one running story? | the model with your rubric, and your checks | each headline event under the right story | what the model says each event follows (`situations.rs`) |
+| **2. Event** | Do these articles report one thing? | a model's labels, weekly | B-cubed, all articles and headline-size events | rules (`engine/cluster.rs`, `local.rs`), cut by the model (`split.rs`) |
+| **3. Situation** | Are these events one running story? | the model with your rubric, and your checks | each headline event under the right story | which earlier event the model says each comes of (`relate.rs`, `situations.rs`) |
 | **4. Tier** | Flash, priority, routine or nothing? | you, reading the page | is the page right | the model with your rubric (`judge.rs`), two rules (`tier.rs`), order by `momentum.rs` |
 
-The model also names each event's country: right for 93% of a labelled week's stories, against 74% for the country the articles name most. Errors flow downstream, so each stage is measured on its own and the page as a whole.
+The model also names each event's country: right for 93% of a labelled week's stories, against 74% for the country the articles name most. Split and relate share one definition (`STORY` in `engine/model.rs`): two stories are different when each would have happened without the other. Change the definition, not one prompt. Errors flow downstream, so each stage is measured on its own and the page as a whole.
 
 ## How it's measured
 

@@ -1,6 +1,5 @@
-//! What the language model said of which articles tell one story, in split and in relate: kept,
-//! so it's asked once, and read at every regrouping. Relate also says which event one follows,
-//! kept in the same row.
+//! What the language model said of the news's events, kept so it's asked once and read at every
+//! regrouping: the events in a story (split), and the earlier event one comes of (relate).
 
 use anyhow::Result;
 use rusqlite::{Connection, params};
@@ -13,33 +12,36 @@ use crate::support::llm::Model;
 /// One answer: the articles asked about, by id, as the stories they tell.
 pub type Answer = Vec<Vec<i64>>;
 
-/// One reading of relate's: the event asked about, and the event it follows, or none.
-pub type Reading = (Answer, Answer);
+/// One reading of relate's: the event asked about, and the earlier one it comes of, or nothing.
+pub type Reading = (Vec<i64>, Vec<i64>);
 
-/// The answers this model has given to a rubric, oldest first; none without a model.
-pub fn load(conn: &Connection, model: Option<&Model>, rubric: &str) -> Result<Vec<Answer>> {
-    column(conn, model, rubric, "events", "events")
+/// The splits this model has given by a rubric, oldest first; none without a model.
+pub fn splits(conn: &Connection, model: Option<&Model>, rubric: &str) -> Result<Vec<Answer>> {
+    load(conn, model, rubric, "events")
 }
 
-/// Each of this model's readings that says what an event follows, oldest first.
+/// This model's readings by a rubric, oldest first; none without a model.
 pub fn readings(conn: &Connection, model: Option<&Model>, rubric: &str) -> Result<Vec<Reading>> {
-    column(conn, model, rubric, "json_array(json(events), json(follow_ups))", "follow_ups")
+    load(conn, model, rubric, "json_array(json(events), json(follow_ups))")
 }
 
-fn column<T: serde::de::DeserializeOwned>(conn: &Connection, model: Option<&Model>, rubric: &str, name: &str, present: &str) -> Result<Vec<T>> {
+fn load<T: serde::de::DeserializeOwned>(conn: &Connection, model: Option<&Model>, rubric: &str, answer: &str) -> Result<Vec<T>> {
     let Some(model) = model else { return Ok(vec![]) };
-    let sql = format!("SELECT {name} FROM reviews WHERE asker = ? AND {present} IS NOT NULL ORDER BY id");
-    let mut stmt = conn.prepare(&sql)?;
+    let mut stmt = conn.prepare(&format!("SELECT {answer} FROM reviews WHERE asker = ? ORDER BY id"))?;
     let rows = stmt.query_map([model.asker(rubric)], |r| r.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(rows.iter().map(|e| serde_json::from_str(e)).collect::<serde_json::Result<_>>()?)
 }
 
-/// Keep an answer, and with relate's, what it follows.
-pub fn save(conn: &Connection, model: &Model, rubric: &str, answer: &Answer, follows: Option<&Answer>, now: Time) -> Result<()> {
-    conn.execute(
-        "INSERT INTO reviews (asker, events, follow_ups, at) VALUES (?, ?, ?, ?)",
-        params![model.asker(rubric), db::json_text(&json!(answer)), follows.map(|f| db::json_text(&json!(f))), t(now)],
-    )?;
+pub fn save_split(conn: &Connection, model: &Model, rubric: &str, answer: &Answer, now: Time) -> Result<()> {
+    save(conn, model, rubric, db::json_text(&json!(answer)), None, now)
+}
+
+pub fn save_reading(conn: &Connection, model: &Model, rubric: &str, (event, of): &Reading, now: Time) -> Result<()> {
+    save(conn, model, rubric, db::json_text(&json!(event)), Some(db::json_text(&json!(of))), now)
+}
+
+fn save(conn: &Connection, model: &Model, rubric: &str, events: String, of: Option<String>, now: Time) -> Result<()> {
+    conn.execute("INSERT INTO reviews (asker, events, follow_ups, at) VALUES (?, ?, ?, ?)", params![model.asker(rubric), events, of, t(now)])?;
     Ok(())
 }
 
@@ -47,25 +49,27 @@ pub fn save(conn: &Connection, model: &Model, rubric: &str, answer: &Answer, fol
 mod tests {
     use super::*;
 
-    #[test]
-    fn another_models_answers_are_not_used() {
-        let conn = crate::support::db::open(std::path::Path::new(":memory:")).unwrap();
-        let model = |name: &str| Model { url: String::new(), key: String::new(), name: name.into() };
-        let answer = vec![vec![1, 2], vec![3]];
-        save(&conn, &model("a"), "split or merge?", &answer, None, chrono::Utc::now()).unwrap();
-        assert_eq!(load(&conn, Some(&model("a")), "split or merge?").unwrap(), [answer]);
-        assert!(load(&conn, Some(&model("b")), "split or merge?").unwrap().is_empty());
-        assert!(load(&conn, None, "split or merge?").unwrap().is_empty());
+    fn model(name: &str) -> Model {
+        Model { url: String::new(), key: String::new(), name: name.into() }
     }
 
     #[test]
-    fn what_an_event_follows_is_kept_with_it_and_read_together() {
-        let conn = crate::support::db::open(std::path::Path::new(":memory:")).unwrap();
-        let model = Model { url: String::new(), key: String::new(), name: "a".into() };
-        let now = chrono::Utc::now();
-        save(&conn, &model, "relate?", &vec![vec![2]], Some(&vec![vec![1]]), now).unwrap();
-        save(&conn, &model, "relate?", &vec![vec![3, 4]], Some(&vec![]), now).unwrap();
-        assert_eq!(load(&conn, Some(&model), "relate?").unwrap(), [vec![vec![2]], vec![vec![3, 4]]]);
-        assert_eq!(readings(&conn, Some(&model), "relate?").unwrap(), [(vec![vec![2]], vec![vec![1]]), (vec![vec![3, 4]], vec![])]);
+    fn another_models_answers_are_not_used() {
+        let conn = db::open(std::path::Path::new(":memory:")).unwrap();
+        let answer = vec![vec![1, 2], vec![3]];
+        save_split(&conn, &model("a"), "split?", &answer, chrono::Utc::now()).unwrap();
+        assert_eq!(splits(&conn, Some(&model("a")), "split?").unwrap(), [answer]);
+        assert!(splits(&conn, Some(&model("b")), "split?").unwrap().is_empty());
+        assert!(splits(&conn, None, "split?").unwrap().is_empty());
+    }
+
+    #[test]
+    fn what_an_event_comes_of_is_kept_with_it() {
+        let conn = db::open(std::path::Path::new(":memory:")).unwrap();
+        let kept: [Reading; 2] = [(vec![2], vec![1]), (vec![3, 4], vec![])];
+        for reading in &kept {
+            save_reading(&conn, &model("a"), "relate?", reading, chrono::Utc::now()).unwrap();
+        }
+        assert_eq!(readings(&conn, Some(&model("a")), "relate?").unwrap(), kept);
     }
 }

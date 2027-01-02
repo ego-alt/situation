@@ -1,5 +1,5 @@
 //! Stage 3 of the pipeline: running stories, events that are part of one thing. The model says
-//! what each event follows from (relate.rs); events linked so, however indirectly, are one
+//! which earlier event each comes of (relate.rs); events linked so, however indirectly, are one
 //! running story, named for the phrase most of its events use.
 //!
 //! Where words are iterated, it's in sorted order, which only decides ties.
@@ -121,10 +121,9 @@ pub struct Found {
 }
 
 /// The running stories among a window's events (`groups`, each with its headline), biggest
-/// first: those `links` join, however indirectly, each a list of events.
-pub fn find(groups: &[Vec<Item>], headlines: &[String], links: &[Vec<usize>]) -> Vec<Found> {
-    let pairs = links.iter().flat_map(|events| events.windows(2).map(|p| (p[0], p[1])));
-    let mut found: Vec<Found> = common::linked(groups.len(), pairs)
+/// first: those `links` join, however indirectly.
+pub fn find(groups: &[Vec<Item>], headlines: &[String], links: &[(usize, usize)]) -> Vec<Found> {
+    let mut found: Vec<Found> = common::linked(groups.len(), links.iter().copied())
         .into_iter()
         .filter(|events| events.len() > 1)
         .map(|events| Found { name: story_name(groups, headlines, &events), events })
@@ -174,7 +173,7 @@ mod tests {
     fn events_linked_however_indirectly_are_one_story_named_for_its_most_carried() {
         let groups = [event(0, &["ap"], ""), event(1, &["ap", "bbc", "cnn"], ""), event(2, &["ap", "bbc"], ""), event(3, &["ap"], ""), event(4, &["ap"], ""), event(5, &["ap"], "")];
         let headlines: Vec<String> = (0..groups.len()).map(|k| format!("event {k}")).collect();
-        let found = find(&groups, &headlines, &[vec![1, 0], vec![2, 0], vec![3, 4]]);
+        let found = find(&groups, &headlines, &[(1, 0), (2, 0), (3, 4)]);
         let stories: Vec<(&str, &[usize])> = found.iter().map(|f| (f.name.as_str(), f.events.as_slice())).collect();
         assert_eq!(stories, [("event 1", &[0, 1, 2][..]), ("event 3", &[3, 4][..])]);
     }
@@ -187,6 +186,6 @@ mod tests {
             event(2, &["ap"], "Australia does not support US strikes on Cuba"),
         ];
         let headlines: Vec<String> = (0..groups.len()).map(|k| format!("event {k}")).collect();
-        assert_eq!(find(&groups, &headlines, &[vec![0, 1], vec![0, 2]])[0].name, "US strikes on Cuba");
+        assert_eq!(find(&groups, &headlines, &[(0, 1), (0, 2)])[0].name, "US strikes on Cuba");
     }
 }

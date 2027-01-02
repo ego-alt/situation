@@ -58,23 +58,11 @@ fn dropped_command(conn: &Connection, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// The groups after the model has looked at every headline-size one, as the page's are.
+/// The groups after the model has split the headline-size ones, as the page's are.
 fn as_split(groups: Vec<Vec<Item>>, model: &llm::Model) -> Result<Vec<Vec<Item>>> {
-    let mut answers = vec![];
-    loop {
-        let now = split::apply(groups.clone(), &answers, cluster::terms);
-        let due: Vec<&Vec<Item>> = now
-            .iter()
-            .filter(|g| situations::outlets(g.iter()) >= metrics::HEADLINE_OUTLETS)
-            .filter(|g| !split::settled(&g.iter().map(|a| a.id).collect::<Vec<_>>(), &answers))
-            .collect();
-        if due.is_empty() {
-            return Ok(now);
-        }
-        eprintln!("asking about {} stories", due.len());
-        let next = due.iter().map(|g| split::ask(model, g)).collect::<Result<Vec<_>, _>>()?;
-        answers.extend(next);
-    }
+    let big = groups.iter().filter(|g| situations::outlets(g.iter()) >= metrics::HEADLINE_OUTLETS);
+    let answers = big.map(|g| split::ask(model, g)).collect::<Result<Vec<_>, _>>()?;
+    Ok(split::apply(groups, &answers, cluster::terms))
 }
 
 fn grouping_command(by_model: bool) -> Result<()> {

@@ -8,12 +8,12 @@ use indexmap::IndexMap;
 use rusqlite::Connection;
 
 use crate::engine::situations;
-use crate::engine::answers::{Answer, Reading};
+use crate::engine::answers::Reading;
 use crate::engine::cluster;
 use crate::engine::{answers, judge, local, relate, split};
 use crate::engine::model::{Item, Time};
 use crate::engine::news::{news_only, newsletter};
-use crate::engine::text::{Terms, main_country};
+use crate::engine::text::main_country;
 use crate::engine::tier::{Tier, clean_title, headline, is_feature, match_itn, world};
 use crate::sources::is_local;
 use crate::support::common::{self, Counter};
@@ -96,12 +96,6 @@ fn unlink_taken_over(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// The rules' groups as the model has read them: split, then those the same joined, but for
-/// those split apart.
-fn as_read(groups: Vec<Vec<Item>>, splits: &[Answer], same: &[Answer], terms: fn(&Item) -> Terms) -> Vec<Vec<Item>> {
-    relate::apply(split::apply(groups, splits, terms), same, splits)
-}
-
 /// Regroup the window's articles into stories, carrying each over from the last round where
 /// it continues one; returns every story it made, the events first, then the running stories.
 ///
@@ -113,10 +107,9 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let (own, every): (Vec<Item>, Vec<Item>) = articles.iter().map(Article::as_item).partition(|a| is_local(&a.source));
     let items = news_only(&every);
     let model = llm::model();
-    let splits = answers::load(&tx, model.as_ref(), split::RUBRIC)?;
-    let same = answers::load(&tx, model.as_ref(), relate::RUBRIC)?;
-    let readings = answers::readings(&tx, model.as_ref(), relate::RUBRIC)?;
-    let groups = as_read(cluster::groups(&items), &splits, &same, cluster::terms);
+    let splits = answers::splits(&tx, model.as_ref(), &split::RUBRIC)?;
+    let readings = answers::readings(&tx, model.as_ref(), &relate::RUBRIC)?;
+    let groups = split::apply(cluster::groups(&items), &splits, cluster::terms);
     let matched = match_itn(&groups, &latest_itn(&tx)?.items);
     let (mut old, holding) = open(&tx, false)?;
     let mut claimed = HashSet::new();
@@ -135,7 +128,7 @@ pub fn regroup(conn: &Connection, now: Time) -> Result<Vec<Story>> {
     let today: Vec<Item> = own.into_iter().filter(|a| a.published >= now - shown_span() && !is_feature(&a.title) && !newsletter(a)).collect();
     let verdicts = judge::load(&tx, model.as_ref(), local::RUBRIC)?;
     let mut every = groups;
-    for group in as_read(local::groups(&today), &splits, &same, local::pairs) {
+    for group in split::apply(local::groups(&today), &splits, local::pairs) {
         let mut story = carry_over(&group, &old, &holding, &mut claimed).unwrap_or_else(|| Story::new(false, now));
         story.fill(&group, clean_title(&local::lead(&group).unwrap().title), Tier::Local, Some("HK"));
         story.reach = judge::verdict(&ids(&group), &verdicts).map(|v| v.tier);

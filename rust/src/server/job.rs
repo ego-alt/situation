@@ -85,7 +85,7 @@ pub fn after_news(conn: &Connection, now: Time, rng: &mut Random) {
 const SILENT: &str = "the model didn't answer";
 
 /// Have the model read the stories it hasn't yet, the same way for all and each step once: split
-/// those that are several events, say how each relates to the others, then judge how far each
+/// those that are several events, say which earlier one each comes of, then judge how far each
 /// reaches. Nothing is held while it's asked, so Sync goes on.
 pub fn read(conn: &Connection, model: &Model) -> Result<()> {
     split(conn, model)?;
@@ -115,7 +115,7 @@ fn items(conn: &Connection, story: &Story) -> Result<Vec<Item>> {
 
 /// Cut apart the stories that are several events. What it said before failing counts.
 fn split(conn: &Connection, model: &Model) -> Result<()> {
-    let answers = answers::load(conn, Some(model), split::RUBRIC)?;
+    let answers = answers::splits(conn, Some(model), &split::RUBRIC)?;
     let mut stories = pipeline::to_read(conn, db::now_utc())?;
     stories.retain(|s| s.articles.len() > 1 && !split::settled(&s.articles, &answers));
     let (mut asked, mut cut) = (0, 0);
@@ -123,7 +123,7 @@ fn split(conn: &Connection, model: &Model) -> Result<()> {
         let answer = split::ask(model, &items(conn, s)?).context(SILENT)?;
         asked += 1;
         cut += usize::from(answer.len() > 1);
-        answers::save(conn, model, split::RUBRIC, &answer, None, db::now_utc())
+        answers::save_split(conn, model, &split::RUBRIC, &answer, db::now_utc())
     });
     if asked > 0 {
         eprintln!("split: {asked} stories read, {cut} cut");
@@ -134,40 +134,30 @@ fn split(conn: &Connection, model: &Model) -> Result<()> {
     outcome
 }
 
-/// Ask how each event not asked about yet relates to the earlier ones it could, one event to a
-/// call. Each answer is kept as it comes, so a failure loses none.
+/// Ask which earlier event each one not asked about yet comes of, one event to a call. Each
+/// answer is kept as it comes, so a failure loses none.
 fn relate(conn: &Connection, model: &Model) -> Result<()> {
-    let readings = answers::readings(conn, Some(model), relate::RUBRIC)?;
-    let splits = answers::load(conn, Some(model), split::RUBRIC)?;
+    let readings = answers::readings(conn, Some(model), &relate::RUBRIC)?;
     let (world, local) = to_read(conn)?;
-    let mut changed = false;
-    for (whose, stories) in [("world", world), ("local", local)] {
+    let (mut asked, mut linked) = (0, 0);
+    for stories in [world, local] {
         let mut events = stories.into_iter().map(|s| Ok((items(conn, &s)?, s))).collect::<Result<Vec<_>>>()?;
         events.sort_by_key(|(reports, s)| (relate::broke(reports), s.id));
         let told: Vec<relate::Told> = events.iter().map(|(reports, s)| (relate::line(&s.headline, reports), s.articles.clone())).collect();
         let near = relate::candidates(&events.into_iter().map(|(reports, _)| reports).collect::<Vec<_>>());
-        let (mut same, mut follows, mut neither) = (0, 0, 0);
-        for (n, event) in told.iter().enumerate() {
-            if near[n].is_empty() || relate::settled(&event.1, &readings) {
+        for (event, near) in told.iter().zip(near) {
+            if near.is_empty() || relate::settled(&event.1, &readings) {
                 continue;
             }
-            let earlier: Vec<&relate::Told> = near[n].iter().map(|&j| &told[j]).collect();
-            let Some(relation) = relate::ask(model, event, &earlier).context(SILENT)? else { continue };
-            let relation = relate::given(relation, event, &earlier, &splits);
-            let (asked, followed) = relate::reading(event, &earlier, &relation);
-            answers::save(conn, model, relate::RUBRIC, &asked, followed.as_ref(), db::now_utc())?;
-            match relation {
-                relate::Relation::Same(_) => same += 1,
-                relate::Relation::Follows(_) => follows += 1,
-                relate::Relation::Neither => neither += 1,
-            }
-        }
-        if same + follows + neither > 0 {
-            eprintln!("relate: {whose}, {same} the same as an earlier event, {follows} follow one, {neither} neither");
-            changed = true;
+            let earlier: Vec<&relate::Told> = near.iter().map(|&j| &told[j]).collect();
+            let of = relate::ask(model, event, &earlier).context(SILENT)?.map_or(vec![], |n| earlier[n].1.clone());
+            asked += 1;
+            linked += usize::from(!of.is_empty());
+            answers::save_reading(conn, model, &relate::RUBRIC, &(event.1.clone(), of), db::now_utc())?;
         }
     }
-    if changed {
+    if asked > 0 {
+        eprintln!("relate: {asked} events read, {linked} come of an earlier one");
         apply(conn)?;
     }
     Ok(())

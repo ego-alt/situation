@@ -4,6 +4,9 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+/// What a story is, as split and relate both tell the language model.
+pub const STORY: &str = "A story is one thing a reader follows from start to finish: what led up to it, the event itself and all that came of it. Two stories are different when each would have happened without the other, even if they share a war, a country, a person or a subject.";
+
 pub type Time = DateTime<Utc>;
 
 /// An article as the pipeline reads it (Article::as_item): `published` is when it
